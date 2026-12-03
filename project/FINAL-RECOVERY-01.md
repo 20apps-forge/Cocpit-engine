@@ -95,3 +95,6 @@ Approved input 294a7badec5488a8349bd1d048fa0e8b9e46eaa0, tree bc98f98ceb639b38c4
 
 ### Phase 02 version preparation
 Six public manifests and SDK constant updated to 0.1.0, no behavior changes, no dependency specifier or lock resolution changes; 15 historical changesets consumed (correction to planning count 14), package changelogs added. No final acceptance yet.
+
+### Phase 02 qualification gates
+All prior 28 check gates and three Docker targets retained. New hosted checks: exact tracked folder inventories and draft-only internal Astro records; six packed version/entry/dependency checks; SDK ESM/CJS and browser version; 8 same-run before/after Chromium visual pairs using actual immutable pre-recovery Toast source and candidate component/CSS, controlled identical data (Playground context fixture, not provider interaction); isolated dashboard seeder; read-only Changesets plan; reproducible baseline report and new benchmark report. No production source/feature changes, no deployment. Automated comparison is not independent human approval.

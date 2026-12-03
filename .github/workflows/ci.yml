@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.0
@@ -155,7 +156,7 @@ jobs:
                           ("cjs", '<script src="/cjs-browser.js"></script><script>run(SdkCjs,true)</script>')
                       ]:
                           events.clear()
-                          page = '<!doctype html><html><body><button id="normal">normal</button><button id="ignored" data-cocpit-ignore>ignored</button><input id="password" type="password" value="private-marker"><script>const MODE='+json.dumps(name)+';const opts='+options+';async function run(sdk,start){try{if(start)sdk.init(opts);document.querySelector("#normal").click();document.querySelector("#ignored").click();document.querySelector("#password").click();sdk.track("ci-"+MODE);await sdk.flush();document.body.dataset.status="pass";sdk.destroy()}catch(e){document.body.dataset.status="fail";document.body.dataset.error=String(e)}}</script>'+script+'</body></html>'
+                          page = '<!doctype html><html><body><button id="normal">normal</button><button id="ignored" data-cocpit-ignore>ignored</button><input id="password" type="password" value="private-marker"><script>const MODE='+json.dumps(name)+';const opts='+options+';async function run(sdk,start){try{if(sdk.version!=="0.1.0")throw Error("unexpected SDK version");if(start)sdk.init(opts);document.querySelector("#normal").click();document.querySelector("#ignored").click();document.querySelector("#password").click();sdk.track("ci-"+MODE);await sdk.flush();document.body.dataset.status="pass";sdk.destroy()}catch(e){document.body.dataset.status="fail";document.body.dataset.error=String(e)}}</script>'+script+'</body></html>'
                           (tmp / f"{name}.html").write_text(page)
                           dom = browser(f"http://127.0.0.1:{server.server_port}/{name}.html", name, tmp)
                           assert '<body data-status="pass"' in dom, f"{name}: browser script did not complete"
@@ -255,7 +256,181 @@ jobs:
             test "$iife" -lt 15360 && test "$esm" -lt 12288 && test "$core" -lt 25600
           }
           run_gate gzip-budget gzip_budget || true
+          cat > "$RUNNER_TEMP/cocpit-phase02.py" <<'PY'
+          import hashlib, html, json, os, pathlib, re, shutil, struct, subprocess, sys, tarfile, tempfile
+          from html.parser import HTMLParser
+          
+          root = pathlib.Path.cwd()
+          evidence = root / "recovery-evidence"
+          mode = sys.argv[1]
+          def call(args, **kw):
+              return subprocess.check_output(args, cwd=root, **kw)
+          def get_paths():
+              out = call(["git", "ls-tree", "-r", "-t", "-z", "HEAD"])
+              items = {}
+              for row in out.split(b"\0"):
+                  if row:
+                      meta, name = row.decode().split("\t", 1)
+                      items[name] = meta.split()[1]
+              return items
+          
+          if mode == "inventory":
+              items = get_paths()
+              dirs = [""] + [p for p, t in items.items() if t == "tree"]
+              for d in dirs:
+                  prefix = d + "/" if d else ""
+                  for filename in ("README.md", "MANIFEST.md"):
+                      assert items.get(prefix + filename) == "blob", prefix + filename
+                  manifest = (root / (prefix + "MANIFEST.md")).read_text()
+                  actual = sorted(p[len(prefix):] for p in items if p.startswith(prefix) and p != d and "/" not in p[len(prefix):])
+                  documented = sorted(re.findall(r"^\| \x60([^\x60]+)\x60 \|", manifest, re.M))
+                  assert actual == documented, (d, actual, documented)
+              for p in items:
+                  if p.startswith("apps/docs/src/content/docs/") and p.endswith(("/README.md", "/MANIFEST.md")):
+                      assert "draft: true" in (root / p).read_text().split("---")[1], p
+              for p in (root / "apps/docs/dist").rglob("index.html"):
+                  assert not re.search(r"/(?:readme|manifest)/index\.html$", str(p), re.I), str(p)
+              print(f"{len(dirs)} exact direct inventories, README coverage and no published internal folder pages PASS")
+          
+          elif mode == "versions":
+              pkgs = ["types", "config", "core", "sdk", "react", "cli"]
+              archives = sorted((evidence / "packages").glob("*.tgz"))
+              assert len(archives) == len(pkgs)
+              def paths(v):
+                  if isinstance(v, str):
+                      yield v
+                  elif isinstance(v, dict):
+                      for x in v.values():
+                          yield from paths(x)
+                  elif isinstance(v, list):
+                      for x in v:
+                          yield from paths(x)
+              report = []
+              for pkg in pkgs:
+                  src = json.loads((root / f"packages/{pkg}/package.json").read_text())
+                  assert src["version"] == "0.1.0"
+                  f = evidence / "packages" / f"cocpit-{pkg}-0.1.0.tgz"
+                  with tarfile.open(f, "r:gz") as tar:
+                      names = set(tar.getnames())
+                      packed = json.load(tar.extractfile("package/package.json"))
+                      assert packed["name"] == "@cocpit/" + pkg and packed["version"] == "0.1.0"
+                      for section in ["dependencies", "optionalDependencies", "peerDependencies"]:
+                          for name, spec in src.get(section, {}).items():
+                              actual = packed[section][name]
+                              assert actual == ("0.1.0" if spec == "workspace:*" else spec), (pkg, name, spec, actual)
+                      for key in ["main", "module", "types", "exports", "bin", "unpkg", "jsdelivr"]:
+                          for path in paths(packed.get(key)):
+                              assert "package/" + path.removeprefix("./") in names, (pkg, key, path)
+                      report.append({"package":packed["name"],"version":packed["version"],"sha256":hashlib.sha256(f.read_bytes()).hexdigest(),"files":len(names)})
+              assert call(["node","--input-type=module","-e",'import {version} from "./packages/sdk/dist/cocpit-sdk.js"; console.log(version)'], text=True).strip() == "0.1.0"
+              assert call(["node","-e",'console.log(require("./packages/sdk/dist/cocpit-sdk.cjs").version)'], text=True).strip() == "0.1.0"
+              (evidence / "packed-versions.json").write_text(json.dumps(report, indent=2))
+              print("Six packed 0.1.0 manifests, actual export targets, packed workspace dependencies, SDK ESM/CJS version PASS")
+          
+          elif mode == "visual":
+              chrome = shutil.which("google-chrome") or shutil.which("chromium")
+              assert chrome
+              base = "48dc857595be7088296cc21c23449f78463fd256"
+              class Body(HTMLParser):
+                  def __init__(self):
+                      super().__init__()
+                      self.metrics = None
+                  def handle_starttag(self, tag, attrs):
+                      if tag == "body":
+                          data = dict(attrs)
+                          if "data-metrics" in data:
+                              self.metrics = json.loads(data["data-metrics"])
+              with tempfile.TemporaryDirectory(prefix="cocpit-visual-") as d:
+                  tmp = pathlib.Path(d)
+                  for app in ("dashboard", "playground"):
+                      folder = root / "apps" / app / "src" / "ui"
+                      component = folder / ".phase02-toast-component.tsx"
+                      entry = folder / ".phase02-toast-render.tsx"
+                      stub = folder / ".phase02-toast-state.ts"
+                      assert not any(p.exists() for p in (component, entry, stub))
+                      css_path = f"apps/{app}/src/styles.css"
+                      comp_path = f"apps/{app}/src/ui/Toast.tsx"
+                      original = call(["git","show",base+":"+comp_path], text=True)
+                      current = (root / comp_path).read_text()
+                      css = (root / css_path).read_text()
+                      old_css = call(["git","show",base+":"+css_path], text=True)
+                      toasts = '[{id:1,tone:"info",text:"Information"},{id:2,tone:"success",text:"Saved route"},{id:3,tone:"error",text:"Example error"}]'
+                      try:
+                          markup = {}
+                          for name, source, stylesheet in [("before",original,old_css),("after",current,css)]:
+                              if app == "playground":
+                                  assert "../state/routes-store" in source
+                                  source = source.replace("../state/routes-store","./.phase02-toast-state")
+                                  stub.write_text("export function useRoutesStore(){return {state:{toasts:"+toasts+"},dismissToast:()=>{}}}\n")
+                                  render = 'import {ToastStack} from "./.phase02-toast-component"; console.log(renderToStaticMarkup(<ToastStack/>));'
+                              else:
+                                  render = 'import {Toast} from "./.phase02-toast-component"; console.log(renderToStaticMarkup(<Toast toasts={'+toasts+'} onDismiss={()=>{}}/>));'
+                              component.write_text(source)
+                              entry.write_text('import {renderToStaticMarkup} from "react-dom/server";\n'+render)
+                              out = tmp / "render.cjs"
+                              subprocess.run(["pnpm","exec","esbuild",str(entry),"--bundle","--platform=node","--format=cjs","--jsx=automatic","--outfile="+str(out)],cwd=root,check=True)
+                              markup[name] = call(["node",str(out)],text=True).strip()
+                              assert markup[name].count('class="toast toast-') == 3
+                              assert markup[name].count('aria-label="Dismiss notification"') == 3
+                              script = """<script>document.body.dataset.metrics=JSON.stringify({dark:matchMedia('(prefers-color-scheme: dark)').matches,width:innerWidth,height:innerHeight,items:[...document.querySelectorAll('.toast-stack,.toast,.toast-close')].map(e=>{let r=e.getBoundingClientRect(),s=getComputedStyle(e);return [r.x,r.y,r.width,r.height,s.display,s.color,s.backgroundColor,s.borderColor,s.fontSize,s.padding,s.gap]})})</script>"""
+                              (tmp / f"{app}-{name}.html").write_text('<!doctype html><html><head><meta charset="utf-8"><style>'+stylesheet+'</style></head><body>'+markup[name]+script+'</body></html>')
+                          assert '<div class="toast-stack" role="status"' in markup["before"]
+                          assert '<output class="toast-stack" aria-live="polite"' in markup["after"]
+                          results = []
+                          for width,height in [(1280,800),(640,720)]:
+                              for theme in ("light","dark"):
+                                  values = {}
+                                  for name in ("before","after"):
+                                      label = f"{app}-{width}-{theme}-{name}"
+                                      common = [chrome,"--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--disable-background-networking","--hide-scrollbars",f"--window-size={width},{height}","--user-data-dir="+str(tmp/label)]
+                                      if theme == "dark": common.append("--force-dark-mode")
+                                      url = (tmp / f"{app}-{name}.html").as_uri()
+                                      dom = subprocess.run(common+["--dump-dom",url],capture_output=True,text=True,timeout=40,check=True)
+                                      parser = Body()
+                                      parser.feed(dom.stdout)
+                                      assert parser.metrics and len(parser.metrics["items"]) == 7, label
+                                      assert parser.metrics["dark"] == (theme == "dark"), label
+                                      shot = evidence / (label+".png")
+                                      subprocess.run(common+["--screenshot="+str(shot),url],capture_output=True,timeout=40,check=True)
+                                      data = shot.read_bytes()
+                                      assert data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",data[16:24]) == (width,height), label
+                                      values[name] = {"metrics":parser.metrics,"sha256":hashlib.sha256(data).hexdigest()}
+                                  assert values["before"] == values["after"], (app,width,theme,values)
+                                  results.append({"width":width,"height":height,"theme":theme,**values})
+                          (evidence / (app+"-toast-visual.json")).write_text(json.dumps(results,indent=2))
+                          print(app, "4 before/after Chromium raster and computed geometry comparisons PASS")
+                      finally:
+                          for p in (component,entry,stub): p.unlink(missing_ok=True)
+          
+          elif mode == "seed":
+              with tempfile.TemporaryDirectory(prefix="cocpit-seed-") as d:
+                  f = pathlib.Path(d) / "events.jsonl"
+                  subprocess.run(["pnpm","--filter","@cocpit-dashboard/dashboard","seed","--count=100"],env={**os.environ,"DASHBOARD_FILE":str(f)},check=True,cwd=root)
+                  events = [json.loads(line) for line in f.read_text().splitlines()]
+                  assert len(events) == 100
+                  assert all(e.get("type") in ("pageview","click","error","custom") for e in events)
+                  print("Dashboard seeder produced 100 local JSONL events in isolated directory")
+          
+          else:
+              raise ValueError(mode)
+          PY
+          run_gate folder-inventory python3 "$RUNNER_TEMP/cocpit-phase02.py" inventory || true
+          run_gate packed-version python3 "$RUNNER_TEMP/cocpit-phase02.py" versions || true
+          run_gate toast-visual python3 "$RUNNER_TEMP/cocpit-phase02.py" visual || true
+          run_gate dashboard-seed python3 "$RUNNER_TEMP/cocpit-phase02.py" seed || true
+          changeset_plan() {
+            if ! git show-ref --verify --quiet refs/heads/main; then git branch main origin/main || return 1; fi
+            pnpm exec changeset status --output="$evidence/changeset-plan.json" || return 1
+            node -e 'const p=require(process.argv[1]); if(p.releases.length!==0) process.exit(1)' "$evidence/changeset-plan.json"
+          }
+          run_gate changeset-plan changeset_plan || true
+          baseline_report() {
+            pnpm bench:report && git diff --exit-code -- docs/BENCHMARKS.md
+          }
+          run_gate baseline-report baseline_report || true
           run_gate bench pnpm bench || true
+          run_gate benchmark-report pnpm bench:report || true
+          cp docs/BENCHMARKS.md "$evidence/BENCHMARKS.md"
           find notes/benchmarks -name '*.json' -exec cp {} "$evidence/" \;
           git ls-files '*test.ts' '*test.tsx' > "$evidence/test-inventory.txt"
           test "$(wc -l < "$evidence/test-inventory.txt")" -ge 43
@@ -269,7 +444,7 @@ jobs:
           test -d node_modules || exit 0
           mkdir -p recovery-evidence
           git restore --worktree -- .
-          mapfile -t paths < <(sed -n '/^### Phase 01 consolidated allowlist/,/^Optional new bench workflow/p' notes/006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md | grep -E '^[a-zA-Z.][^ ]*\.(ts|tsx|mjs|json|css)$')
+          mapfile -t paths < <(awk '/^### Phase 02 effective exact allowlist/{s=1;next} s==1&&/^```text/{s=2;next} s==2&&/^```/{exit} s==2{print}' notes/006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md | grep -E '^[a-zA-Z.][^ ]*\.(ts|tsx|mjs|json|css)
           pnpm exec biome check --write --max-diagnostics=none "${paths[@]}" > recovery-evidence/lint-proposal.log 2>&1 || true
           git diff --binary > recovery-evidence/lint-proposal.patch
           while IFS= read -r path; do
@@ -280,7 +455,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: final-recovery-01-phase01-check
+          name: final-recovery-01-phase02-check
           path: recovery-evidence/
           if-no-files-found: error
           retention-days: 14
@@ -329,7 +504,71 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-recovery-01-phase01-docker
+          name: final-recovery-01-phase02-docker
+          path: docker-evidence/
+          if-no-files-found: error
+          retention-days: 14
+ | while IFS= read -r p; do test ! -f "$p" || printf '%s\n' "$p"; done)
+          pnpm exec biome check --write --max-diagnostics=none "${paths[@]}" > recovery-evidence/lint-proposal.log 2>&1 || true
+          git diff --binary > recovery-evidence/lint-proposal.patch
+          while IFS= read -r path; do
+            printf 'FORMAT_PROPOSAL %s %s\n' "$path" "$(base64 -w0 "$path")"
+          done < <(git diff --name-only)
+          git restore --worktree -- .
+      - name: Upload exact candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-recovery-01-phase02-check
+          path: recovery-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run all existing container targets
+        shell: bash
+        run: |
+          mkdir -p docker-evidence
+          printf 'commit=%s\ntree=%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" > docker-evidence/provenance.txt
+          docker network create cocpit-ci
+          trap 'docker rm -f cocpit-ci-app cocpit-ci-origin >/dev/null 2>&1 || true; docker network rm cocpit-ci >/dev/null 2>&1 || true' EXIT
+          docker run -d --name cocpit-ci-origin --network cocpit-ci node:20-alpine node -e 'require("http").createServer((q,s)=>{s.setHeader("content-type","text/html");s.end("<html><head></head><body><img src=\"/logo.png\">CI fixture</body></html>")}).listen(8081,"0.0.0.0")'
+          failed=0
+          for target in docker/Dockerfile examples/docker-vps/Dockerfile examples/coolify/Dockerfile; do
+            name="$(dirname "$target" | tr / -)"
+            if ! docker build -f "$target" -t "cocpit-ci:$name" . > "docker-evidence/$name-build.log" 2>&1; then
+              tail -n 60 "docker-evidence/$name-build.log"; failed=1; continue
+            fi
+            docker rm -f cocpit-ci-app >/dev/null 2>&1 || true
+            if ! docker run -d --name cocpit-ci-app --network cocpit-ci -p 127.0.0.1::3000 -e GROUPER_ORIGIN=http://cocpit-ci-origin:8081 -e MAIN_DOMAIN=http://localhost "cocpit-ci:$name"; then
+              failed=1; continue
+            fi
+            port="$(docker port cocpit-ci-app 3000/tcp | sed 's/.*://')"
+            ready=0
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent --show-error --max-time 5 "http://127.0.0.1:$port/tools/grouper" -o "docker-evidence/$name-body.html" 2>>"docker-evidence/$name-probe.log" &&
+                 grep -q '/tools/grouper/logo.png' "docker-evidence/$name-body.html"; then
+                ready=1; break
+              fi
+              if [ "$(docker inspect -f '{{.State.Running}}' cocpit-ci-app)" != true ]; then break; fi
+              sleep 1
+            done
+            if [ "$ready" -ne 1 ]; then failed=1; fi
+            docker inspect -f '{{json .State}}' cocpit-ci-app > "docker-evidence/$name-state.json"
+            docker logs cocpit-ci-app > "docker-evidence/$name-runtime.log" 2>&1
+            docker rm -f cocpit-ci-app
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-recovery-01-phase02-docker
           path: docker-evidence/
           if-no-files-found: error
           retention-days: 14
