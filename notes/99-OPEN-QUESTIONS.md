@@ -10,6 +10,12 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 
 - [ ] **CI workflow lockfile mode (`.github/workflows/ci.yml`):** Because development runs directly via GitHub without a local PC, `.github/workflows/ci.yml` needs `pnpm install --no-frozen-lockfile` (plus `pnpm --filter @cocpit/sdk size` and `dist/` grep checks) updated once by a repo maintainer with `workflow` token scope so CI runs cleanly on every PR and push.
 
+## Blocking — Phase 02/03 verification
+
+- [ ] **Commands:** `pnpm install && pnpm build && pnpm test && pnpm lint && pnpm typecheck && pnpm --filter @cocpit/sdk size`
+  - **Error / Blocker:** Cannot execute in the sandbox VM because outbound internet access and package installation are disabled in settings (no local repo clone or npm registry access). Additionally, the GitHub MCP Server lacks Actions workflow-run inspection tools and `workflow` OAuth scope (returned `403 Forbidden` when updating `.github/workflows/ci.yml`).
+  - **Hypothesis / Manual intervention required:** Either (a) enable internet access for the remote computer in settings so `pnpm install` can run, (b) update `.github/workflows/ci.yml` on GitHub UI to use `pnpm install --no-frozen-lockfile` + `pnpm --filter @cocpit/sdk size` and inspect the Actions run, or (c) run the 6 commands once in an online environment and push the updated `pnpm-lock.yaml` to `main`.
+
 ## Per-phase
 
 - [ ] **OQ-2 — Collect endpoint ownership (Phase 11 / 12):** Built-in `createCollector()` and `onEvents` hook exist; decide configurable webhook/analytics sink options.
