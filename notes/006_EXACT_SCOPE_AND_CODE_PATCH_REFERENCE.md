@@ -22,7 +22,7 @@ Source 48dc857595be7088296cc21c23449f78463fd256/fc32de6b75a7d45afef1b94e22f62e53
 | R15 | packages/core/package.json; packages/config/package.json; packages/types/package.json; packages/sdk/package.json; packages/react/package.json; packages/cli/package.json; packages/core/tsup.config.ts; packages/sdk/tsup.config.ts; scripts/bench/baselines.json; docs/BENCHMARKS.md; packages/core/PARITY.md; vitest.config.ts; turbo.json |
 | R16 | project/07-FEATURES.md; project/06-HOW-IT-WORKS.md; project/10-CONFIG-REFERENCE.md; project/14-CONSTRAINTS.md; project/19-OPEN-QUESTIONS.md; notes/audit/known-issues.md; apps/docs/src/content/docs/reference/config-reference.md; apps/docs/src/content/docs/concepts/how-it-works.md; apps/docs/src/content/docs/reference/core-api.md; apps/docs/src/content/docs/reference/sdk-api.md; packages/core/README.md; packages/sdk/README.md; packages/react/README.md; packages/cli/README.md; docs/guides/config-reference.md; docs/guides/deployment.md; docs/guides/sdk-reference.md |
 
-### Phase 01 consolidated allowlist (150 paths)
+### Phase 01 consolidated allowlist (153 paths)
 ```text
 .github/workflows/bench.yml
 .github/workflows/ci.yml
@@ -99,6 +99,7 @@ packages/cli/src/commands/prepare.ts
 packages/cli/src/index.ts
 packages/cli/src/templates/Dockerfile.tpl
 packages/config/package.json
+packages/config/src/schema.test.ts
 packages/config/src/schema.ts
 packages/core/PARITY.md
 packages/core/README.md
@@ -110,6 +111,7 @@ packages/core/src/collector.test.ts
 packages/core/src/collector.ts
 packages/core/src/collector/hmac.ts
 packages/core/src/cookies.test.ts
+packages/core/src/cookies.ts
 packages/core/src/engine.test.ts
 packages/core/src/engine.ts
 packages/core/src/errors.ts
@@ -155,6 +157,7 @@ packages/sdk/src/events/error.ts
 packages/sdk/src/hmac.ts
 packages/sdk/tsup.config.ts
 packages/types/package.json
+packages/types/src/config.ts
 pnpm-lock.yaml
 project/06-HOW-IT-WORKS.md
 project/07-FEATURES.md
@@ -790,3 +793,5 @@ Verify exact SHA/tree, scope diff, all 43 original test paths and case preservat
 ## Phase 01 residual scope amendment — run 47216212501
 Candidate 9499be2b87d034703de325afa7b0db70cb84af90, tree 2ab327a332ba1c26777765fdf2a0446a8138fa4b. CI artifacts 15779427342 SHA256 44db50a5ece3f0523b26d05affd3158b0bd9710d44278e6b38b4751d68e67031 (346217 bytes) and 15780101884 SHA256 90c58c2260265b42b2678c1dfad9c454f03c879962586ab1809acbbf5665ec48 (9895 bytes) independently downloaded, hash and checkout provenance verified. 246/272 root cases PASS, 42/43 files PASS, 26 Worker module failures; React 15/15, SDK 20/20, CLI 18/18, config 12/12, docs 3/3, dashboard 21/21, Node 1/1; package smoke PASS; frozen install PASS. Build 9/13, typecheck 12/18, 55 lint diagnostics, benchmark and all three Docker builds FAIL. 51-file safe Biome correction proposal generated; review exact paths and content before transfer.
 R03/R04 residual: TS2322 in Node/Docker/Worker/Next/CLI due Zod optional fields allowing explicit undefined under exactOptionalPropertyTypes. Register exact paths packages/types/src/config.ts and packages/config/src/schema.test.ts: align existing public config optional types with actual schema (no behavior change); compile assignment regression for both defineConfig and parseConfig with explicit undefined; strict compiler retained. R06/R09 residual: ERR_MODULE_RULE for unreachable cheerio dynamic import. Existing paths packages/core/src/rewrite/html.ts, packages/core/package.json, packages/core/test/fixtures/rewriter-worker.mjs, packages/core/test/helpers/miniflare.ts, scripts/bench/fixtures/cf-worker.mjs, scripts/bench/latency.cf.ts: compile dedicated Worker-only artifact with compile-time native-only guard and real esbuild tree shaking, preserve generic Node entry, export Worker condition; parity/benchmark use actual built Worker artifact and native HTMLRewriter. No stub parser, no test comparison downgrade. R13 apply only reviewed safe formatter proposal inside exact allowlist; existing UI toast semantic change needs visual verification. R04 remaining vendor Starlight/i18next/js-yaml types require compatible dependency resolution, not compiler suppression. R12 pending decompression overflow and security negatives; R16 conflicting original roadmap (SDK injection/general CORS/auth/CLI deploy) versus phase-specific deferrals is unresolved; no new feature or live deployment. Phase 01 remains OPEN.
+
+R03/R04 exact-path extension: packages/core/src/cookies.ts (resolveCookiePolicy input accepts explicit undefined consistently with Zod ToolCookiePolicy; normalized output unchanged). This extends the registered optional-property correction only. All three new exact paths included in consolidated allowlist.
