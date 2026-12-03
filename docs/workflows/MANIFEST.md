@@ -1,7 +1,9 @@
-# MANIFEST — docs/workflows/
+# MANIFEST — docs/workflows
 
-| Name | Type | Phase | Description |
+Direct tracked entries; generated node_modules, build output and untracked runtime data are excluded.
+
+| Name | Type | Phase / status | Description |
 | --- | --- | --- | --- |
-| `README.md` | file | active | Folder purpose and rules |
-| `MANIFEST.md` | file | active | This file listing |
-| `index.md` | file | planned | Workflows landing page |
+| `index.md` | file | tracked | Documentation: index |
+| `MANIFEST.md` | file | tracked | Direct tracked-entry inventory |
+| `README.md` | file | tracked | Folder purpose and usage |

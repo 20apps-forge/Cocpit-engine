@@ -1,10 +1,9 @@
-# MANIFEST — docs/help/
+# MANIFEST — docs/help
 
-| Name | Type | Phase | Description |
+Direct tracked entries; generated node_modules, build output and untracked runtime data are excluded.
+
+| Name | Type | Phase / status | Description |
 | --- | --- | --- | --- |
-| `README.md` | file | active | Folder purpose and rules |
-| `MANIFEST.md` | file | active | This file listing |
-| `index.md` | file | planned | Help landing page |
-| `troubleshooting.md` | file | planned | Common issues and fixes |
-| `faq.md` | file | planned | Frequently asked questions |
-| `limitations.md` | file | planned | Known limitations |
+| `index.md` | file | tracked | Documentation: index |
+| `MANIFEST.md` | file | tracked | Direct tracked-entry inventory |
+| `README.md` | file | tracked | Folder purpose and usage |

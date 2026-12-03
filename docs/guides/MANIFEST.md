@@ -1,10 +1,12 @@
-# MANIFEST — docs/guides/
+# MANIFEST — docs/guides
 
-| Name | Type | Phase | Description |
+Direct tracked entries; generated node_modules, build output and untracked runtime data are excluded.
+
+| Name | Type | Phase / status | Description |
 | --- | --- | --- | --- |
-| `README.md` | file | active | Folder purpose and rules |
-| `MANIFEST.md` | file | active | This file listing |
-| `index.md` | file | planned | Guides landing page |
-| `config-reference.md` | file | active | `cocpit.config.ts` field-by-field reference |
-| `sdk-reference.md` | file | active | `@cocpit/sdk` API reference |
-| `deployment.md` | file | active | Deployment targets overview |
+| `config-reference.md` | file | tracked | Documentation: config reference |
+| `deployment.md` | file | tracked | Documentation: deployment |
+| `index.md` | file | tracked | Documentation: index |
+| `MANIFEST.md` | file | tracked | Direct tracked-entry inventory |
+| `README.md` | file | tracked | Folder purpose and usage |
+| `sdk-reference.md` | file | tracked | Documentation: sdk reference |
