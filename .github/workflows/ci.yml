@@ -2,15 +2,21 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, final-recovery-01]
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   check:
+    if: github.ref != 'refs/heads/final-recovery-01'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.0
@@ -23,3 +29,68 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  diagnostic:
+    if: github.ref == 'refs/heads/final-recovery-01' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Collect independent diagnostics
+        shell: bash
+        run: |
+          mkdir -p recovery-evidence
+          evidence="$PWD/recovery-evidence"
+          printf 'commit=%s\ntree=%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" > "$evidence/provenance.txt"
+          node --version >> "$evidence/provenance.txt"
+          pnpm --version >> "$evidence/provenance.txt"
+          run_gate() {
+            local name="$1"
+            shift
+            set +e
+            "$@" > "$evidence/$name.log" 2>&1
+            local rc=$?
+            set -e
+            printf '%s\t%s\n' "$name" "$rc" | tee -a "$evidence/status.tsv"
+            tail -n 80 "$evidence/$name.log"
+            return "$rc"
+          }
+          if run_gate resolve pnpm install --lockfile-only --no-frozen-lockfile; then
+            cp pnpm-lock.yaml "$evidence/pnpm-lock.yaml"
+            git diff -- pnpm-lock.yaml > "$evidence/lockfile.diff"
+          else
+            exit 1
+          fi
+          run_gate install pnpm install --frozen-lockfile || exit 1
+          run_gate lint pnpm exec biome check --error-on-warnings . || true
+          run_gate build pnpm build || true
+          run_gate typecheck pnpm typecheck || true
+          run_gate root-tests pnpm test --reporter=verbose || true
+          run_gate react-tests pnpm --filter @cocpit/react test --reporter=verbose || true
+          run_gate sdk-size pnpm --filter @cocpit/sdk size || true
+          run_gate core-parity pnpm --filter @cocpit/core test -- parity || true
+          run_gate docs-tests pnpm --filter @cocpit-docs/docs test || true
+          run_gate playground-tests pnpm --filter @cocpit-playground/playground test || true
+          run_gate dashboard-tests pnpm --filter @cocpit-dashboard/dashboard test || true
+          run_gate compose-root docker compose -f docker/docker-compose.yml config || true
+          run_gate compose-example docker compose -f examples/docker-vps/docker-compose.yml config || true
+          run_gate bench pnpm bench || true
+          git ls-files '*test.ts' '*test.tsx' > "$evidence/test-inventory.txt"
+          cat "$evidence/status.tsv"
+          awk -F '\t' '$2 != 0 {failed=1} END {exit failed}' "$evidence/status.tsv"
+      - name: Upload diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-recovery-01-diagnostic
+          path: recovery-evidence/
+          if-no-files-found: error
+          retention-days: 14

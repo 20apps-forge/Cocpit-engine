@@ -36,3 +36,6 @@ GitHub-hosted Ubuntu only. Candidate branch trigger; no PR initially needed if p
 
 ## Acceptance status
 S01 initial scope registered; full source audit and remaining exact path additions pending. S02 not yet run. S03–S06 not complete. Do not mark phases DONE. Existing 43 test files preserved. Full 20-command final green run, exports, browser/Node/CF fixture tests, security negatives, Docker, strict gzip budgets, actual benchmarks and docs required. Future roadmap features remain deferred; no fake results. Distinguish static findings from dynamic reproduction. Independent review and merge safety required before main synchronization.
+
+## S02 diagnostic candidate
+Prepared a temporary branch-only diagnostic workflow in ci.yml. It regenerates the lockfile on the runner without committing it, requires frozen install, records exit codes for independent gates, and uploads evidence. The normal main/PR CI remains intact. Diagnostic success is not final acceptance; remove diagnostic mode before final qualification. No app source edits.
