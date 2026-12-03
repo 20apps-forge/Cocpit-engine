@@ -1,6 +1,6 @@
 # SDK Reference
 
-`@cocpit/sdk` exposes a singleton API, `CocpitClient`, and a browser IIFE global `window.Cocpit`. The current development version is 0.0.0; no publication is implied.
+`@cocpit/sdk` exposes a singleton API, `CocpitClient`, and a browser IIFE global `window.Cocpit`. The current candidate version is 0.1.0; no publication is implied.
 
 ## Script tag (IIFE)
 

@@ -13,7 +13,7 @@ export type { ClientInitOptions };
 export { CocpitClient };
 
 /** Current `@cocpit/sdk` version. */
-export const version = "0.0.0";
+export const version = "0.1.0";
 
 let _client: CocpitClient | null = null;
 

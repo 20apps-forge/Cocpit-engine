@@ -1,6 +1,6 @@
 {
   "name": "@cocpit/react",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Idiomatic React bindings for @cocpit/sdk (StrictMode-safe and SSR-safe).",
   "license": "MIT",
   "type": "module",

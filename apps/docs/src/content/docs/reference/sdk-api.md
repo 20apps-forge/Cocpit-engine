@@ -3,7 +3,7 @@ title: SDK API
 description: Public API reference for @cocpit/sdk.
 ---
 
-`@cocpit/sdk` (`0.0.0`) provides a singleton convenience API, the `CocpitClient` class, and an auto-initializing IIFE bundle (`window.Cocpit`).
+`@cocpit/sdk` (`0.1.0`, unpublished candidate) provides a singleton convenience API, the `CocpitClient` class, and an auto-initializing IIFE bundle (`window.Cocpit`).
 
 ## Functions
 

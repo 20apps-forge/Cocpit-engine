@@ -1,6 +1,6 @@
 {
   "name": "@cocpit/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Cocpit orchestration engine: Hono router, reverse proxy, HTML rewriter, and runtime adapters.",
   "license": "MIT",
   "type": "module",

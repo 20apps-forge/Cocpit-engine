@@ -1,6 +1,6 @@
 {
   "name": "@cocpit/types",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Shared TypeScript types for Cocpit — single source of truth.",
   "license": "MIT",
   "type": "module",

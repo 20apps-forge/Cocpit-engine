@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] — 2026-12-03
 
-Initial pre-1.0 reference freeze candidate (pending final online/CI verification). Published nowhere.
+Initial pre-1.0 reference candidate. Version metadata prepared at 0.1.0; exact qualification pending. Not published or tagged.
 
 ### Added
 
@@ -35,7 +35,7 @@ Initial pre-1.0 reference freeze candidate (pending final online/CI verification
 
 ### Fixed
 
-- (none — v0.1 initial freeze)
+- Recovery: strict typing, native Worker parity and bounded streaming, React lifecycle, Docker readiness, collector errors and security negatives, browser/runtime qualification.
 
 ### Deprecated
 
@@ -52,5 +52,7 @@ Initial pre-1.0 reference freeze candidate (pending final online/CI verification
 - Guaranteed preservation of all 10 security-sensitive response headers.
 - Cookie domain scoping with three explicit modes (`scoped`, `scoped-parent`, `passthrough`).
 
-[Unreleased]: https://github.com/20apps-forge/Cocpit-engine/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/20apps-forge/Cocpit-engine/releases/tag/v0.1.0
+
+## Changeset history
+
+The 15 historical changeset records are consumed by this version preparation, not queued for a second bump. Original bytes remain available at commit `294a7badec5488a8349bd1d048fa0e8b9e46eaa0` in `.changeset/`. Nonempty entries are summarized in package changelogs; empty entries described private apps/examples/benchmarks only.
