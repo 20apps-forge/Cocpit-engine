@@ -1,0 +1,24 @@
+{
+  "capturedAt": "pending-first-run",
+  "capturedOn": {
+    "commit": "pending",
+    "node": "v20.x",
+    "platform": "linux-x64",
+    "runner": "github-actions/ubuntu-latest"
+  },
+  "tolerance": {
+    "coldStartP50Multiplier": 1.3,
+    "latencyNodeP50Multiplier": 1.3,
+    "latencyNodeP95Multiplier": 1.4,
+    "latencyCfP50Multiplier": 1.3,
+    "latencyCfP95Multiplier": 1.4
+  },
+  "baselines": {
+    "coldStartNode": { "p50Ms": 0, "p95Ms": 0 },
+    "latencyNode": { "p50Ms": 0, "p95Ms": 0, "p99Ms": 0, "throughput": 0 },
+    "latencyCf": { "p50Ms": 0, "p95Ms": 0, "p99Ms": 0, "throughput": 0 },
+    "bundleSizes": [
+      { "package": "@cocpit/core", "entry": "dist/index.js", "gzipBytes": 0 }
+    ]
+  }
+}

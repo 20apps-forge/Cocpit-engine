@@ -1,0 +1,13 @@
+{
+  "targets": [
+    { "package": "@cocpit/core", "entry": "dist/index.js", "limitGzip": 30720, "category": "runtime" },
+    { "package": "@cocpit/core", "entry": "dist/adapters/node.js", "limitGzip": 16384, "category": "adapter" },
+    { "package": "@cocpit/core", "entry": "dist/adapters/cloudflare.js", "limitGzip": 8192, "category": "adapter" },
+    { "package": "@cocpit/config", "entry": "dist/index.js", "limitGzip": 12288, "category": "runtime" },
+    { "package": "@cocpit/sdk", "entry": "dist/cocpit-sdk.iife.js", "limitGzip": 18432, "category": "browser" },
+    { "package": "@cocpit/sdk", "entry": "dist/cocpit-sdk.js", "limitGzip": 15360, "category": "browser" },
+    { "package": "@cocpit/react", "entry": "dist/index.js", "limitGzip": 8192, "category": "adapter" },
+    { "package": "@cocpit/cli", "entry": "dist/index.js", "limitGzip": 24576, "category": "cli" },
+    { "package": "@cocpit/types", "entry": "dist/index.js", "limitGzip": 2048, "category": "types" }
+  ]
+}
