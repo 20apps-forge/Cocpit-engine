@@ -1,4 +1,16 @@
+import { signSdkHmac } from "./hmac";
 import { log } from "./utils/logger";
+
+/**
+ * Optional HMAC-SHA256 signing configuration for SDK transport requests.
+ * Note: in-browser HMAC is defense-in-depth, not a cryptographic boundary.
+ */
+export interface TransportHmac {
+  /** Key identifier sent in `X-Cocpit-Key-Id`. */
+  keyId: string;
+  /** Secret string (`0x`, `base64:`, `base64url:`, or UTF-8). */
+  secret: string;
+}
 
 /**
  * Options for {@link sendEvents}.
@@ -12,6 +24,8 @@ export interface TransportOptions {
   fetchImpl?: typeof fetch;
   /** Optional `sendBeacon` override (for tests). */
   sendBeaconImpl?: (url: string, data: Blob | string) => boolean;
+  /** Optional HMAC signing config. Forces `fetch` instead of `sendBeacon`. */
+  hmac?: TransportHmac;
 }
 
 function isCrossOrigin(endpoint: string): boolean {
@@ -32,6 +46,7 @@ async function attemptFetch(
   fetchFn: typeof fetch,
   endpoint: string,
   body: string,
+  headers: Record<string, string>,
   keepalive: boolean,
   timeoutMs: number,
   crossOrigin: boolean,
@@ -46,7 +61,7 @@ async function attemptFetch(
   try {
     const init: RequestInit = {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers,
       body,
       keepalive,
       ...(crossOrigin ? { credentials: "omit" as RequestCredentials } : {}),
@@ -66,7 +81,7 @@ async function attemptFetch(
 /**
  * Send a batch of events to the collector endpoint.
  * Attempts in order:
- * 1. `navigator.sendBeacon` (fire-and-forget, works during page unload)
+ * 1. `navigator.sendBeacon` (unless `hmac` is configured)
  * 2. `fetch` with `keepalive: true`
  * 3. `fetch` without `keepalive`
  *
@@ -89,23 +104,41 @@ export async function sendEvents(events: unknown[], opts: TransportOptions): Pro
     log.warn("Cross-origin endpoint detected; omitting credentials", opts.endpoint);
   }
 
-  const beaconFn =
-    opts.sendBeaconImpl ??
-    (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function"
-      ? navigator.sendBeacon.bind(navigator)
-      : undefined);
+  const headers: Record<string, string> = { "content-type": "application/json" };
 
-  if (beaconFn) {
+  if (opts.hmac) {
+    log.info("hmac configured; sendBeacon disabled");
     try {
-      const data =
-        typeof Blob !== "undefined"
-          ? new Blob([body], { type: "application/json" })
-          : body;
-      if (beaconFn(opts.endpoint, data)) {
-        return true;
-      }
+      const timestamp = Math.floor(Date.now() / 1000);
+      const signature = await signSdkHmac({
+        keyId: opts.hmac.keyId,
+        secret: opts.hmac.secret,
+        body,
+        timestamp,
+      });
+      headers["x-cocpit-signature"] = signature;
+      headers["x-cocpit-timestamp"] = String(timestamp);
+      headers["x-cocpit-key-id"] = opts.hmac.keyId;
     } catch {
-      // Fall through to fetch
+      return false;
+    }
+  } else {
+    const beaconFn =
+      opts.sendBeaconImpl ??
+      (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function"
+        ? navigator.sendBeacon.bind(navigator)
+        : undefined);
+
+    if (beaconFn) {
+      try {
+        const data =
+          typeof Blob !== "undefined" ? new Blob([body], { type: "application/json" }) : body;
+        if (beaconFn(opts.endpoint, data)) {
+          return true;
+        }
+      } catch {
+        // Fall through to fetch
+      }
     }
   }
 
@@ -114,9 +147,9 @@ export async function sendEvents(events: unknown[], opts: TransportOptions): Pro
     return false;
   }
 
-  if (await attemptFetch(fetchFn, opts.endpoint, body, true, timeoutMs, crossOrigin)) {
+  if (await attemptFetch(fetchFn, opts.endpoint, body, headers, true, timeoutMs, crossOrigin)) {
     return true;
   }
 
-  return attemptFetch(fetchFn, opts.endpoint, body, false, timeoutMs, crossOrigin);
+  return attemptFetch(fetchFn, opts.endpoint, body, headers, false, timeoutMs, crossOrigin);
 }

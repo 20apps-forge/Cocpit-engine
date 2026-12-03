@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Zod schema for a single path → target route mapping.
+ * Zod schema for a single path -> target route mapping.
  * Mirrors `ToolRoute` in `@cocpit/types`.
  */
 export const ToolRouteSchema = z.object({
@@ -9,7 +9,39 @@ export const ToolRouteSchema = z.object({
   target: z.string().url().describe("Absolute origin URL of the tool."),
   stripPrefix: z.boolean().optional(),
   rewriteHtml: z.boolean().optional(),
+  rewriteCsp: z
+    .boolean()
+    .optional()
+    .describe("Rewrite Content-Security-Policy path sources for this route. Default: false."),
+  cookies: z
+    .object({
+      mode: z
+        .enum(["scoped", "scoped-parent", "passthrough"])
+        .optional()
+        .describe("Cookie domain scoping mode. Default: scoped."),
+      parentDomain: z
+        .string()
+        .optional()
+        .describe("Parent domain used when mode is scoped-parent."),
+    })
+    .optional()
+    .describe("Cookie domain scoping policy for Set-Cookie headers."),
   label: z.string().optional(),
+});
+
+/** Zod schema for collector HMAC verification configuration. */
+export const CollectorHmacSchema = z.object({
+  keyId: z.string().min(1).describe("Key identifier included in X-Cocpit-Key-Id."),
+  secret: z
+    .string()
+    .min(16)
+    .describe("At least 16 bytes recommended. Prefix 0x, base64:, or base64url: for encoding."),
+  maxAgeSec: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .describe("Maximum allowed age of a signed payload in seconds. Default: 300."),
 });
 
 /** Zod schema for SDK options embedded in the config. */

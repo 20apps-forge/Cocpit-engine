@@ -2,11 +2,13 @@ import type { CocpitConfig, CocpitEvent } from "@cocpit/types";
 import { Hono } from "hono";
 import { type CircuitBreaker, noopCircuitBreaker } from "./circuit-breaker";
 import { createCollector } from "./collector";
+import { resolveCookiePolicy, rewriteSetCookie } from "./cookies";
 import {
   ProxyRetriesExhaustedError,
   ProxyTimeoutError,
   ProxyUpstreamError,
 } from "./errors";
+import { preserveSecurityHeaders, rewriteCspHeaders } from "./headers";
 import { type Logger, noopLogger } from "./middleware/logger";
 import { proxyRequest } from "./proxy";
 import { decompressResponse } from "./proxy/decompress";
@@ -50,6 +52,61 @@ function detectRuntime(): "cloudflare-worker" | "node" | "bun" | "deno" {
     return "deno";
   }
   return "node";
+}
+
+function getSetCookieHeaders(headers: Headers): string[] {
+  const withGetSetCookie = headers as Headers & { getSetCookie?: () => string[] };
+  if (typeof withGetSetCookie.getSetCookie === "function") {
+    return withGetSetCookie.getSetCookie();
+  }
+  const single = headers.get("set-cookie");
+  return single !== null ? [single] : [];
+}
+
+function applyCookieAndSecurityPolicies(
+  response: Response,
+  route: CocpitConfig["routes"][number],
+  mainDomain: string,
+  logger: Logger,
+): Response {
+  try {
+    const policy = resolveCookiePolicy(route.cookies, mainDomain);
+    const setCookies = getSetCookieHeaders(response.headers);
+    const nextHeaders = new Headers(response.headers);
+    preserveSecurityHeaders(response.headers, nextHeaders);
+
+    if (setCookies.length > 0) {
+      nextHeaders.delete("set-cookie");
+      for (const rawCookie of setCookies) {
+        const rewritten = rewriteSetCookie(rawCookie, policy);
+        if (policy.mode === "scoped-parent" && rewritten === rawCookie && /domain\s*=/i.test(rawCookie)) {
+          logger.info("cookie-rewrite: refused out-of-scope domain", {
+            route: route.path,
+            mode: policy.mode,
+          });
+        }
+        nextHeaders.append("set-cookie", rewritten);
+      }
+    }
+
+    let nextRes = new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: nextHeaders,
+    });
+
+    if (route.rewriteCsp === true) {
+      nextRes = rewriteCspHeaders(nextRes, route.path);
+    }
+
+    return nextRes;
+  } catch (err) {
+    logger.error("cookie-or-header-policy failed", {
+      route: route.path,
+      message: err instanceof Error ? err.message : "Unknown error",
+    });
+    return response;
+  }
 }
 
 /**
@@ -196,7 +253,14 @@ export function createEngine(opts: EngineOptions): Hono {
       throw err;
     }
 
-    const { response: maybeDecoded } = await decompressResponse(proxied, {
+    const secured = applyCookieAndSecurityPolicies(
+      proxied,
+      resolved.route,
+      config.mainDomain,
+      logger,
+    );
+
+    const { response: maybeDecoded } = await decompressResponse(secured, {
       maxBytes: 10 * 1024 * 1024,
     });
 

@@ -2,6 +2,10 @@ export type { CircuitBreaker } from "./circuit-breaker";
 export { noopCircuitBreaker } from "./circuit-breaker";
 export type { CollectorOptions } from "./collector";
 export { createCollector } from "./collector";
+export type { HmacConfig } from "./collector/hmac";
+export { constantTimeEqual, decodeSecret, signHmac, verifyHmac } from "./collector/hmac";
+export type { CookieMode, CookiePolicy } from "./cookies";
+export { resolveCookiePolicy, rewriteSetCookie } from "./cookies";
 export type { EngineOptions } from "./engine";
 export { applyRewriters, createEngine } from "./engine";
 export {
@@ -12,6 +16,12 @@ export {
   RewriteError,
   RouteNotFoundError,
 } from "./errors";
+export {
+  preserveSecurityHeaders,
+  rewriteCspForPrefix,
+  rewriteCspHeaders,
+  SECURITY_HEADERS,
+} from "./headers";
 export type { Logger } from "./middleware/logger";
 export { createConsoleLogger, noopLogger } from "./middleware/logger";
 export type { ProxyOptions } from "./proxy";

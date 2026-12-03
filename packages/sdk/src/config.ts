@@ -1,4 +1,5 @@
 import type { SdkOptions } from "@cocpit/types";
+import type { TransportHmac } from "./transport";
 
 /**
  * Fully resolved SDK configuration.
@@ -14,6 +15,8 @@ export interface ResolvedSdkConfig extends Required<Pick<SdkOptions, "endpoint">
   tool: string;
   /** Same-origin collector endpoint URL. */
   endpoint: string;
+  /** Optional HMAC signing configuration. */
+  hmac?: TransportHmac;
 }
 
 /**
@@ -49,6 +52,8 @@ export function resolveConfig(
     throw new Error("Cocpit SDK: 'sampleRate' must be between 0 and 1");
   }
 
+  const hmac = options?.hmac ?? g?.hmac;
+
   return {
     endpoint,
     sampleRate,
@@ -59,5 +64,6 @@ export function resolveConfig(
     },
     debug: options?.debug ?? g?.debug ?? false,
     tool: options?.tool ?? g?.tool ?? "unknown",
+    ...(hmac !== undefined ? { hmac } : {}),
   };
 }

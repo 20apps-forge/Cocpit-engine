@@ -45,6 +45,7 @@ export class CocpitClient {
       send: (events) =>
         sendEvents(events, {
           endpoint: this.config.endpoint,
+          ...(this.config.hmac !== undefined ? { hmac: this.config.hmac } : {}),
           ...(options?.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
           ...(options?.sendBeaconImpl ? { sendBeaconImpl: options.sendBeaconImpl } : {}),
         }),
