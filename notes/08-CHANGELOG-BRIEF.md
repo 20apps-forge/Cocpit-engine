@@ -123,3 +123,9 @@
 - Not delivered (deferred): `.github/workflows/bench.yml` (MCP token lacks `workflow` scope), memory benchmarks, high-concurrency load testing; `pnpm build`/`bench:update-baseline`/`bench:report` execution (skipped per user instruction).
 - New open questions: 5 Phase 14 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
 - Next phase recommended: `phase-15`
+
+## 2026-12-03 — Phase 15: v0.1 freeze and audit
+- Session goal: Prepare v0.1 audit reports, `CHANGELOG.md`, final root `README.md`, and `.changeset/v0-1-0.md` before final verification.
+- Delivered: `notes/audit/{phase-audit-report,public-api-verification,known-issues,freeze-declaration,final-green-run}.md`, `CHANGELOG.md`, `README.md`, `.changeset/v0-1-0.md`, `notes/{02-PHASE-OVERVIEW,09-RISK-REGISTER,99-OPEN-QUESTIONS}.md`.
+- Not delivered (deferred): Running the 20-command `final-green-run.md` verification, `pnpm changeset version`, and `git tag v0.1.0` (skipped per user instruction).
+- Next step: Run `notes/audit/final-green-run.md` in an online/CI environment, then `pnpm changeset version`.

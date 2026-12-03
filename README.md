@@ -1,90 +1,87 @@
 # Cocpit
 
-[![CI](https://github.com/YOUR_ORG/cocpit/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_ORG/cocpit/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/github/v/release/YOUR_ORG/cocpit)](https://github.com/YOUR_ORG/cocpit/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+CI: pending workflow update · Version: `0.1.0` (freeze candidate) · License: MIT
 
 > One engine. Many tools. Zero iframes.
 
-Cocpit is a multi-domain tool orchestration engine: serve tools that live on
-separate domains natively under one main domain — no iframes, no SEO loss,
-no ad-network rejection.
+Cocpit is a multi-domain tool orchestration engine that lets a single main website natively serve tools and pages hosted on separate domains or subdomains without iframes, SEO loss, or ad-network rejection.
 
-## Implementation plan
+## What is Cocpit
 
-> All development phases, scope locks, and agent rules are in [`/notes`](./notes/00-INDEX.md).
-
-## Documentation
-
-> Local docs: `pnpm --filter @cocpit-docs/docs dev` -> `http://localhost:4321`.
-> Source of truth for the public API: [`/apps/docs`](./apps/docs).
-
-### Playground
-
-> Local route & rewriter harness: `pnpm --filter @cocpit-playground/playground dev` -> `http://localhost:5173`.
-> App source: [`/apps/playground`](./apps/playground).
-
-### Dashboard
-
-A local, read-only analytics view for Cocpit SDK events.
-
-```bash
-pnpm --filter @cocpit-dashboard/dashboard dev
-```
-
-Opens at `http://localhost:5174`. See [`/apps/dashboard`](./apps/dashboard) for details.
-
-## What is Cocpit?
-
-A request to `vib.tools/tools/grouper` is reverse-proxied by a small edge
-engine to `grouper.vib.tools`, and the HTML/CSS/JS is rewritten so everything
-resolves under `vib.tools`. Search engines and browsers see one cohesive
-site; each tool stays independently deployable on its own domain.
-
-Full details: [`project/00-INDEX.md`](project/00-INDEX.md) — the A–Z brief is
-the single source of truth for building Cocpit.
+A request to `vib.tools/tools/grouper` is reverse-proxied by an edge or Node engine to `grouper.vib.tools`, while HTML, CSS, and sourcemap URLs are rewritten to resolve under `vib.tools`. Search engines and browsers see one cohesive site; each tool stays independently deployable on its own domain.
 
 ## Quick start
 
-### Cloudflare Worker (primary)
-
-```bash
-pnpm install
-pnpm --filter @cocpit/example-cloudflare-worker dev   # wrangler dev
-```
+### Cloudflare Worker
 
 ```ts
-// cocpit.config.ts
-import { defineConfig } from '@cocpit/config';
-export default defineConfig({
-  mainDomain: 'https://vib.tools',
-  routes: [
-    { path: '/tools/grouper', target: 'https://grouper.vib.tools' },
-  ],
-  sdk: { endpoint: '/api/cocpit/collect' },
-});
+import { createWorkerHandler } from "@cocpit/core/cloudflare";
+import config from "./cocpit.config";
+
+export default createWorkerHandler({ config });
 ```
 
-### Docker / VPS
+### Node.js
 
-```bash
-docker compose -f docker/docker-compose.yml up -d --build
+```ts
+import { serveNode } from "@cocpit/core/node";
+import config from "./cocpit.config";
+
+await serveNode({ config, port: Number(process.env.PORT ?? 3000) });
 ```
 
 ## Package overview
 
-| Package | Purpose | Consumers |
+| Package | Purpose | Version |
 | --- | --- | --- |
-| `@cocpit/core` | `createEngine()`, proxy, router, rewriters, adapters | Server-side deployers |
-| `@cocpit/config` | `defineConfig()`, zod schema, cosmiconfig loader | Any project with `cocpit.config.ts` |
-| `@cocpit/sdk` | Browser SDK (ESM + CJS + IIFE) | Any client tool |
-| `@cocpit/react` | `CocpitProvider`, `useTrack`, `useToolRoute` | React tool authors |
-| `@cocpit/cli` | `init`, `add-route`, `dev`, `deploy` | New projects |
-| `@cocpit/types` | Shared TS types only | All packages |
+| `@cocpit/core` | `createEngine()`, proxy, router, HTML/CSS/sourcemap rewriters, security, adapters | `0.1.0` (candidate) |
+| `@cocpit/config` | `defineConfig()`, zod schemas, cosmiconfig loader, env overrides | `0.1.0` (candidate) |
+| `@cocpit/sdk` | Dependency-free browser SDK (ESM, CJS, IIFE) | `0.1.0` (candidate) |
+| `@cocpit/react` | `CocpitProvider`, `useCocpit`, `useTrack`, `usePageview`, `useIdentify`, `useToolRoute` | `0.1.0` (candidate) |
+| `@cocpit/cli` | `init`, `add-route`, `dev`, `prepare` | `0.1.0` (candidate) |
+| `@cocpit/types` | Shared TypeScript types only | `0.1.0` (candidate) |
 
-## Docs
+## Examples
 
-- **Project brief (source of truth):** [`project/00-INDEX.md`](project/00-INDEX.md)
-- **User-facing docs:** [`docs/index.md`](docs/index.md)
-- **Examples:** [`examples/`](examples/README.md)
-- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) · **License:** [MIT](LICENSE)
+- [Cloudflare Worker](./examples/cloudflare-worker/README.md)
+- [Node.js](./examples/node-express/README.md)
+- [PHP site](./examples/php-site/README.md)
+- [Next.js App Router](./examples/nextjs-app/README.md)
+- [Docker / VPS](./examples/docker-vps/README.md)
+- [Coolify](./examples/coolify/README.md)
+
+## Documentation
+
+Local Astro Starlight docs site: [`/apps/docs`](./apps/docs/README.md) (`pnpm --filter @cocpit-docs/docs dev` -> `http://localhost:4321`).
+
+## Playground
+
+Local route & rewriter test harness: [`/apps/playground`](./apps/playground/README.md) (`pnpm --filter @cocpit-playground/playground dev` -> `http://localhost:5173`).
+
+## Dashboard
+
+Local, read-only SDK analytics viewer: [`/apps/dashboard`](./apps/dashboard/README.md) (`pnpm --filter @cocpit-dashboard/dashboard dev` -> `http://localhost:5174`).
+
+## Implementation plan
+
+All development phases, scope locks, and audit records live in [`/notes`](./notes/00-INDEX.md).
+
+## Benchmarks
+
+Bundle size, Node cold-start, and Node/CF proxy latency reports live in [`docs/BENCHMARKS.md`](./docs/BENCHMARKS.md).
+
+## Security
+
+Threat model, cookie scoping, security headers, CSP rewriting, and collector HMAC guidance live in [`packages/core/SECURITY.md`](./packages/core/SECURITY.md).
+
+## Versioning
+
+`v0.1.0` is a reference freeze candidate and is published nowhere. See [`notes/audit/freeze-declaration.md`](./notes/audit/freeze-declaration.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+## License
+
+[MIT](./LICENSE)

@@ -13,7 +13,7 @@
 | R-05 | 02, 06, 07 | CF-native `HTMLRewriter` behaves differently from Node `cheerio` fallback | Medium | High | Parity test suite under `miniflare` (`packages/core/src/rewrite/parity.test.ts`); tracked in `packages/core/PARITY.md` | Mitigated |
 | R-06 | 08, 12 | Cookie/session scoping breaks after proxy in a real tool | High | Medium | 3-mode `Set-Cookie` scoping (`scoped`, `scoped-parent`, `passthrough`) and `__Host-` guard documented in `packages/core/SECURITY.md` | Mitigated |
 | R-07 | 07, 08 | AdSense rejects proxied content due to missing canonical or broken assets | Low | High | Verify canonical tag + asset rewriting parity in Phases 06-08 | Open |
-| R-08 | All | Agent attempts package publishing or release automation despite plan exclusion | Low | Medium | Enforce `05-AGENT-DIRECTION.md` Rule 5 and `03-SCOPE-LOCK.md` Section D | Active |
+| R-08 | All | Agent attempts package publishing or release automation despite plan exclusion | Low | Medium | Enforce `05-AGENT-DIRECTION.md` Rule 5, `03-SCOPE-LOCK.md` Section D, and `notes/audit/freeze-declaration.md` §"What v0.1 is not" | Mitigated |
 | R-09 | 02, 03, 04 | `pnpm-lock.yaml` drift causes CI `--frozen-lockfile` failures | High | Medium | Run `pnpm install` in online environment or update CI `--no-frozen-lockfile` | Open |
 | R-10 | 02, 11 | Unbounded upstream response or hung fetch stalls Worker/Node handler | Medium | High | Default 10s `AbortController` timeout, jittered GET/HEAD retries, `10 MB` decompression cap, and structured errors added in Phase 11 | Mitigated |
 | R-11 | 03, 12 | Unauthenticated collector endpoint abused for event flooding | Medium | Medium | `originAllowlist` and Web Crypto HMAC verification added in Phase 12; rate limiting deferred | Mitigated |

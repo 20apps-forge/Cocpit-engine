@@ -23,36 +23,13 @@
 | 12 | Security and auth | DONE-WITH-GAPS | M | 11 | 15 | [`phase-12-security-and-auth.md`](./phases/phase-12-security-and-auth.md) |
 | 13 | SDK analytics dashboard | DONE-WITH-GAPS | M | 03, 09 | 15 | [`phase-13-sdk-analytics-dashboard.md`](./phases/phase-13-sdk-analytics-dashboard.md) |
 | 14 | Performance benchmarks | DONE-WITH-GAPS | S | 03, 06, 07, 11 | 15 | [`phase-14-performance-benchmarks.md`](./phases/phase-14-performance-benchmarks.md) |
-| 15 | v0.1 freeze and audit | PLANNED | S | 00-14 | None | [`phase-15-v01-freeze-and-audit.md`](./phases/phase-15-v01-freeze-and-audit.md) |
+| 15 | v0.1 freeze and audit | DONE-WITH-GAPS | S | 00-14 | None | [`phase-15-v01-freeze-and-audit.md`](./phases/phase-15-v01-freeze-and-audit.md) |
 
-## Critical path
+## v0.1 Code-Complete Summary
 
-Linear sequence required to reach v0.1 freeze (`S = 1`, `M = 2`, `L = 3` units):
-
-`00 (S)` -> `01 (M)` -> `02 (L)` -> `03 (L)` -> `11 (M)` -> `12 (M)` -> `14 (S)` -> `15 (S)`
-
-- **Total critical path:** 15 `S` units (9 `S` units already implemented across 00-03; 6 `S` units remaining on the critical path).
-
-## Parallelizable phases
-
-Phases that touch disjoint packages/apps and can run concurrently once their prerequisites are complete:
-
-- **Phase 04 (`packages/react`)** and **Phase 05 (`packages/cli`)** — disjoint packages once Phase 03 is verified.
-- **Phase 06 (`packages/core/src/rewrite/`)** and **Phase 04 / Phase 05** — disjoint packages (`core` vs `react`/`cli`).
-- **Phase 09 (`apps/docs`)** and **Phase 10 (`apps/playground`)** — disjoint apps.
-- **Phase 07 (`packages/core` miniflare tests)** and **Phase 08 (`examples/*`)** — disjoint folders once Phase 06 lands.
-
-## Recommended execution order
-
-1. **Phase 04 — React bindings** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-2. **Phase 05 — CLI** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-3. **Phase 06 — Full CSS/JS rewriting** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-4. **Phase 07 — CF-native rewriter tests** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-5. **Phase 08 — Example expansion** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-6. **Phase 09 — Docs site** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-7. **Phase 10 — Playground** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-8. **Phase 11 — Production hardening** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-9. **Phase 12 — Security and auth** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-10. **Phase 13 — SDK analytics dashboard** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-11. **Phase 14 — Performance benchmarks** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-12. **Phase 15 — v0.1 freeze and audit** — Final scope, test-coverage, doc-completeness, and v0.1 changelog gate.
+- **Total phases:** 16 (`00`-`15`, all code/docs committed on `main`; Phases `02`-`15` `DONE-WITH-GAPS` pending online/CI verification)
+- **Total packages:** 6 (`@cocpit/{types,config,core,sdk,react,cli}`)
+- **Total examples:** 6 (`cloudflare-worker`, `node-express`, `php-site`, `nextjs-app`, `docker-vps`, `coolify`)
+- **Total apps:** 3 (`apps/docs`, `apps/playground`, `apps/dashboard`)
+- **Total docs pages:** 30
+- **Status:** v0.1 code-complete, unpublished, pending `notes/audit/final-green-run.md`

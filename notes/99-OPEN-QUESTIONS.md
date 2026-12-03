@@ -101,3 +101,12 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **Cache hit-rate benchmarks once Phase 11 caching lands** (Phase 14).
 - [ ] **Benchmark flakiness on CI runners — tolerance may need tuning after 4 weeks of data** (Phase 14).
 - [ ] **Baseline update policy — should a baseline update require 2 reviewer approvals?** (Phase 14).
+
+## Surfaced during Phase 15 audit
+
+- [ ] Publishing requires a new phase (Phase 16). See `notes/audit/freeze-declaration.md`.
+- [ ] Known issues list (`notes/audit/known-issues.md`) must be re-audited before v0.2.
+- [ ] Any `@ts-expect-error` in the codebase must have a tracking item.
+- [ ] Baseline drift: re-run `pnpm bench:update-baseline` on a clean CI runner before v0.2 planning.
+- [ ] Documentation drift: `apps/docs` must be re-built and re-tested before v0.2 planning.
+- [ ] Deferred features list — re-prioritize for v0.2 with explicit scope locks per phase.
