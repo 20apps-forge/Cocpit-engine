@@ -130,3 +130,6 @@ Approved input 294a7badec5488a8349bd1d048fa0e8b9e46eaa0, tree bc98f98ceb639b38c4
 
 ### Phase 02 CI validation correction
 Run 47226537276 failed before scheduling any jobs (0 jobs/artifacts). The first shell run block was 25,953 characters, above GitHub Actions' 21,000-character run limit. Split into two sequential steps; all original and additional gates append to the same status.tsv and final hard aggregate. No gate removed or softened, no application/dependency changes. Actual qualification still pending.
+
+### Phase 02 workflow serialization correction
+Run 47226718283 also failed before job scheduling. Inspection of the committed YAML established the root cause: JS string replacement interpreted a literal dollar-sign/apostrophe at the regex end as the replacement suffix, duplicating the Docker job and inserting unindented text. Reconstructed the entire tail from verified Phase 01 workflow, using a literal replacement callback. Now exactly one check job and one docker-smoke job, no unindented stray text, run blocks below 21,000 characters. Previous split retained; no gates omitted. No runner evidence from either invalid workflow run.
