@@ -1,0 +1,47 @@
+---
+title: Cocpit
+description: Multi-domain tool orchestration engine — one engine, many tools, zero iframes.
+template: splash
+hero:
+  tagline: One engine. Many tools. Zero iframes.
+  actions:
+    - text: Start here
+      link: /getting-started/installation/
+      icon: right-arrow
+    - text: Why Cocpit?
+      link: /why-cocpit/
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+Cocpit is a **multi-domain tool orchestration engine** that lets a single main website natively serve tools and pages that physically live on completely different domains or subdomains — without iframes, without losing SEO, and without breaking ad networks.
+
+## Core capabilities
+
+<CardGrid>
+  <Card title="Reverse Proxy" icon="rocket">
+    Routes path prefixes such as `/tools/grouper` to independent upstream tool origins while keeping tools deployable on their own domains.
+  </Card>
+  <Card title="Asset Rewriting" icon="pencil">
+    Rewrites HTML `src`/`href`/`srcset`, CSS `url()`/`@import`, sourcemap comments, and injects canonical tags on the main domain.
+  </Card>
+  <Card title="Same-Origin SDK" icon="approve-check">
+    Ships `@cocpit/sdk` (ESM, CJS, and IIFE under 15 KB gzipped) with a Hono `createCollector()` sub-app for zero-CORS event ingestion.
+  </Card>
+  <Card title="Edge & Node Portable" icon="laptop">
+    Built on Hono to run identically on Cloudflare Workers (`HTMLRewriter`) and Node.js (`cheerio` + `@hono/node-server`).
+  </Card>
+</CardGrid>
+
+```ts
+import { defineConfig } from "@cocpit/config";
+
+export default defineConfig({
+  mainDomain: "https://vib.tools",
+  routes: [{ path: "/tools/grouper", target: "https://grouper.vib.tools" }],
+  sdk: { endpoint: "/api/cocpit/collect" },
+});
+```
+
+Read [Installation](/getting-started/installation/) to begin.
