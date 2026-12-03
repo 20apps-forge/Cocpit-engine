@@ -48,7 +48,7 @@ jobs:
           run_gate install pnpm install --frozen-lockfile || exit 1
           run_gate lint pnpm exec biome check --error-on-warnings --max-diagnostics=none . || true
           run_gate build pnpm exec turbo run build --continue=always || true
-          pnpm --filter @cocpit-docs/docs exec tsc --listFilesOnly > "$evidence/docs-typecheck-files.log" 2>&1 || true
+          pnpm --filter @cocpit-docs/docs run typecheck --listFilesOnly > "$evidence/docs-typecheck-files.log" 2>&1 || true
           run_gate typecheck pnpm exec turbo run typecheck --continue=always || true
           run_gate root-tests pnpm test --reporter=verbose || true
           run_gate core-tests pnpm --filter @cocpit/core test || true
@@ -79,6 +79,168 @@ jobs:
             return "$failed"
           }
           run_gate package-smoke package_smoke || true
+          cat > "$RUNNER_TEMP/cocpit-acceptance.py" <<'PY'
+          import contextlib, functools, http.server, json, os, pathlib, shutil, signal, socket, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+          root = pathlib.Path.cwd()
+          evidence = root / "recovery-evidence"
+          mode = sys.argv[1]
+          chrome = shutil.which("google-chrome") or shutil.which("chromium")
+          def port():
+              with socket.socket() as s:
+                  s.bind(("127.0.0.1", 0))
+                  return s.getsockname()[1]
+          def request(url, data=None):
+              req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+              try:
+                  with urllib.request.urlopen(req, timeout=3) as res:
+                      return res.status, res.read().decode()
+              except urllib.error.HTTPError as err:
+                  return err.code, err.read().decode()
+          def ready(url, proc):
+              for _ in range(80):
+                  if proc.poll() is not None:
+                      raise RuntimeError(f"Process exited early: {proc.returncode}")
+                  try:
+                      status, body = request(url)
+                      if status == 200:
+                          return body
+                  except (OSError, urllib.error.URLError):
+                      pass
+                  time.sleep(.25)
+              raise RuntimeError(f"Readiness failed: {url}")
+          @contextlib.contextmanager
+          def process(cmd, cwd, name):
+              with (evidence / f"{name}-process.log").open("w") as log:
+                  proc = subprocess.Popen(cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                  try:
+                      yield proc
+                  finally:
+                      if proc.poll() is None:
+                          os.killpg(proc.pid, signal.SIGTERM)
+                          try:
+                              proc.wait(timeout=10)
+                          except subprocess.TimeoutExpired:
+                              os.killpg(proc.pid, signal.SIGKILL)
+                              proc.wait(timeout=5)
+          def browser(url, name, tmp):
+              assert chrome, "GitHub hosted Chrome/Chromium missing"
+              result = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-gpu", "--no-first-run", "--user-data-dir=" + str(tmp / ("chrome-" + name)), "--virtual-time-budget=10000", "--dump-dom", url], capture_output=True, text=True, timeout=45)
+              (evidence / f"{name}-dom.html").write_text(result.stdout)
+              (evidence / f"{name}-browser.log").write_text(result.stderr)
+              assert result.returncode == 0, f"{name}: Chrome exit {result.returncode}"
+              return result.stdout
+          with tempfile.TemporaryDirectory(prefix="cocpit-qualification-") as d:
+              tmp = pathlib.Path(d)
+              if mode == "sdk":
+                  events = []
+                  class Handler(http.server.SimpleHTTPRequestHandler):
+                      def do_POST(self):
+                          assert self.path == "/collect"
+                          body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                          events.extend(body["events"])
+                          self.send_response(204)
+                          self.end_headers()
+                  server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=d))
+                  thread = threading.Thread(target=server.serve_forever, daemon=True)
+                  thread.start()
+                  try:
+                      print(subprocess.check_output([chrome, "--version"], text=True))
+                      for file in (root / "packages/sdk/dist").glob("*.js"):
+                          shutil.copy2(file, tmp / file.name)
+                      subprocess.run(["pnpm", "exec", "esbuild", str(root / "packages/sdk/dist/cocpit-sdk.cjs"), "--bundle", "--platform=browser", "--format=iife", "--global-name=SdkCjs", "--outfile=" + str(tmp / "cjs-browser.js")], check=True, timeout=45)
+                      options = '{endpoint:"/collect",tool:MODE,autoTrack:{pageview:true,click:true,error:false},sendBeaconImpl:()=>false}'
+                      for name, script in [
+                          ("esm", '<script type="module">import * as sdk from "/cocpit-sdk.js"; run(sdk,true)</script>'),
+                          ("iife", '<script>window.__COCPIT__=opts</script><script src="/cocpit-sdk.iife.js" defer></script><script>window.addEventListener("load",()=>run(window.Cocpit,false))</script>'),
+                          ("cjs", '<script src="/cjs-browser.js"></script><script>run(SdkCjs,true)</script>')
+                      ]:
+                          events.clear()
+                          page = '<!doctype html><html><body><button id="normal">normal</button><button id="ignored" data-cocpit-ignore>ignored</button><input id="password" type="password" value="private-marker"><script>const MODE='+json.dumps(name)+';const opts='+options+';async function run(sdk,start){try{if(start)sdk.init(opts);document.querySelector("#normal").click();document.querySelector("#ignored").click();document.querySelector("#password").click();sdk.track("ci-"+MODE);await sdk.flush();document.body.dataset.status="pass";sdk.destroy()}catch(e){document.body.dataset.status="fail";document.body.dataset.error=String(e)}}</script>'+script+'</body></html>'
+                          (tmp / f"{name}.html").write_text(page)
+                          dom = browser(f"http://127.0.0.1:{server.server_port}/{name}.html", name, tmp)
+                          assert '<body data-status="pass"' in dom, f"{name}: browser script did not complete"
+                          assert any(e.get("type") == "pageview" for e in events), f"{name}: missing pageview"
+                          assert any(e.get("name") == "ci-"+name for e in events), f"{name}: missing custom event"
+                          clicks = [e for e in events if e.get("type") == "click"]
+                          assert len(clicks) == 1, f"{name}: expected one allowed click: {clicks}"
+                          assert "private-marker" not in json.dumps(events) and "#ignored" not in json.dumps(clicks) and "#password" not in json.dumps(clicks)
+                          assert all(e.get("tool") == name for e in events)
+                          print(f"{name}: {len(events)} local browser events; ignored/password input not captured")
+                          (evidence / f"{name}-events.json").write_text(json.dumps(events, indent=2))
+                  finally:
+                      server.shutdown()
+                      server.server_close()
+              elif mode == "php":
+                  for filename in ("index.php", "collect.php"):
+                      shutil.copy2(root / "examples/php-site" / filename, tmp / filename)
+                  shutil.copy2(root / "packages/sdk/dist/cocpit-sdk.iife.js", tmp / "cocpit-sdk.iife.js")
+                  page = (tmp / "index.php").read_text().replace("https://cdn.vib.tools/cocpit-sdk.iife.js", "/cocpit-sdk.iife.js")
+                  page = page.replace("</body>", '<script>window.addEventListener("load",async()=>{try{document.querySelector("button").click();await window.Cocpit.flush();document.body.dataset.status="pass"}catch(e){document.body.dataset.status="fail"}})</script></body>')
+                  (tmp / "index.php").write_text(page)
+                  for filename in ("index.php", "collect.php"):
+                      subprocess.run(["php", "-l", str(tmp / filename)], check=True)
+                  p = port()
+                  url = f"http://127.0.0.1:{p}"
+                  with process(["php", "-S", f"127.0.0.1:{p}", "-t", d], tmp, "php") as proc:
+                      ready(url + "/", proc)
+                      assert request(url + "/collect.php")[0] == 405
+                      assert request(url + "/collect.php", b"{invalid")[0] == 400
+                      assert not (tmp / "events.log").exists()
+                      dom = browser(url + "/", "php", tmp)
+                      assert '<body data-status="pass"' in dom
+                      for _ in range(40):
+                          if (tmp / "events.log").exists() and "php_demo_click" in (tmp / "events.log").read_text():
+                              break
+                          time.sleep(.25)
+                      events = [json.loads(s) for s in (tmp / "events.log").read_text().splitlines()]
+                      assert any(e.get("name") == "php_demo_click" for e in events)
+                      assert any(e.get("type") == "pageview" for e in events)
+                      (evidence / "php-events.json").write_text(json.dumps(events, indent=2))
+                      print("PHP real local collector: 405/400 negatives and browser event delivery PASS")
+              elif mode == "cli":
+                  (tmp / "index.html").write_text('<html><head></head><body><img src="/logo.png">CLI fixture</body></html>')
+                  origin = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=d))
+                  threading.Thread(target=origin.serve_forever, daemon=True).start()
+                  try:
+                      cli = ["node", str(root / "packages/cli/dist/index.js")]
+                      p = port()
+                      url = f"http://127.0.0.1:{p}"
+                      subprocess.run(cli + ["init", "--json", "--main-domain", url], cwd=tmp, check=True, timeout=30)
+                      subprocess.run(cli + ["add-route", "/tools/fixture", f"http://127.0.0.1:{origin.server_port}"], cwd=tmp, check=True, timeout=30)
+                      for platform in ("cf", "node", "docker", "nginx"):
+                          subprocess.run(cli + ["prepare", "--platform="+platform, "--force"], cwd=tmp, check=True, timeout=30)
+                      for file in ("wrangler.toml", "src/worker.ts", "Dockerfile", "docker-compose.yml", "nginx/cocpit.conf"):
+                          assert (tmp / file).is_file(), file
+                      with process(cli + ["dev", "--port", str(p), "--host", "127.0.0.1"], tmp, "cli") as proc:
+                          body = ready(url + "/tools/fixture/", proc)
+                          assert "CLI fixture" in body and 'src="/tools/fixture/logo.png"' in body
+                          (evidence / "cli-proxy.html").write_text(body)
+                          proc.send_signal(signal.SIGTERM)
+                          assert proc.wait(timeout=10) == 0
+                      print("Built CLI init/add-route/prepare four platforms/dev proxy and shutdown PASS")
+                  finally:
+                      origin.shutdown()
+                      origin.server_close()
+              elif mode == "apps":
+                  for app, package, heading in [("dashboard","@cocpit-dashboard/dashboard","Cocpit Analytics Dashboard"),("playground","@cocpit-playground/playground","Cocpit Playground"),("docs","@cocpit-docs/docs",None)]:
+                      p=port()
+                      url=f"http://127.0.0.1:{p}"
+                      command = ["pnpm","--filter",package,"exec","vite","--host","127.0.0.1","--port",str(p),"--strictPort"] if app != "docs" else ["pnpm","--filter",package,"exec","astro","preview","--host","127.0.0.1","--port",str(p)]
+                      with process(command,root,app) as proc:
+                          ready(url+"/",proc)
+                          dom=browser(url+"/",app,tmp)
+                          if heading:
+                              assert '<h1 class="app-title">'+heading+"</h1>" in dom
+                          else:
+                              assert "Cocpit" in dom and "<main" in dom
+                          print(f"{app}: actual browser page rendered")
+              else:
+                  raise ValueError(mode)
+          PY
+          run_gate sdk-browser python3 "$RUNNER_TEMP/cocpit-acceptance.py" sdk || true
+          run_gate php-browser python3 "$RUNNER_TEMP/cocpit-acceptance.py" php || true
+          run_gate cli-runtime python3 "$RUNNER_TEMP/cocpit-acceptance.py" cli || true
+          run_gate app-browser python3 "$RUNNER_TEMP/cocpit-acceptance.py" apps || true
           gzip_budget() {
             local iife esm core chunk
             iife="$(gzip -n -c packages/sdk/dist/cocpit-sdk.iife.js | wc -c)" || return 1

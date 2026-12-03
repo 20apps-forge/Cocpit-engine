@@ -78,3 +78,6 @@ resolved; link the deciding doc/log.
 - [ ] Consent management (GDPR/CCPA opt-in flow).
 - [ ] PII redaction helper for `track()` props.
 - [ ] `data-cocpit-ignore` selector spec — document in SDK README.
+
+### Phase 01 contract reconciliation — 2026-12-04
+Existing F1/F2/F3/F4/F6/F7/F8/F9–F13 behavior is limited to actual verified APIs and fixture coverage, not a claim that every old checklist item is complete. SDK is loaded explicitly by host integration (`@cocpit/sdk`, IIFE, React provider); automatic HTML snippet insertion, arbitrary injectHead/injectBody/stripSelectors, general core CORS/auth middleware, whole JS rewriting, cache, real analytics backend and CLI deployment execution are not implemented. Phase-02-core-engine.md explicitly excludes general auth/CORS; Phase-05 CLI is prepare-only. SDK/custom injection remains an original checklist vs scope discrepancy; not silently closed or implemented here. Current release version remains 0.0.0. Existing fixture-backed behavior, including HMAC/collector policy and strict parity, was verified in run 47219526521; new browser/PHP/CLI and streaming gates are unqualified until current CI. Folder manifest/readme completion and versioned qualification remain planned Phase 02. No live Cloudflare, Coolify, CDN or external production claim.

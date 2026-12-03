@@ -5,12 +5,12 @@ description: Parity status between Cloudflare Workers and Node rewriters and uni
 
 > Source: [`packages/core/PARITY.md`](https://github.com/20apps-forge/Cocpit-engine/blob/main/packages/core/PARITY.md). Any new fixture that surfaces a divergence must be recorded in `PARITY.md` and fixed if it is a bug.
 
-Both the Cloudflare Workers native `HTMLRewriter` path and the Node `cheerio` fallback path are exercised by `packages/core/src/rewrite/parity.test.ts` against 13 fixtures (`0` documented divergences; pending initial `miniflare` execution in CI).
+Both the Cloudflare Workers native `HTMLRewriter` path and the Node `cheerio` fallback path are exercised by `packages/core/src/rewrite/parity.test.ts` against 13 ordinary fixtures (39/39 strict assertions passed in CI 47219526521 on the previous exact candidate). The Worker streams HTML and buffers inline style text up to 1 MiB characters; oversized style text passes through unchanged while subsequent elements are still rewritten. Node uses a buffered parser. The new chunk-fed qualification is pending.
 
 ## Not implemented in current release
 
 - **JS source-code rewriting:** Dynamic `import()`, `fetch()`, WebSocket URLs, and service worker URLs inside JS bundles are not rewritten (only `sourceMappingURL` comments are rewritten).
-- **Compressed responses:** The engine attempts bounded decompression of supported encodings before rewriting; unsupported, corrupt or oversized responses remain untouched. Runtime qualification remains pending.
+- **Compressed responses:** The engine attempts bounded decompression of supported encodings before rewriting; unsupported, corrupt or oversized responses remain untouched. Supported gzip and oversized/corrupt passthrough regression tests passed in run 47219526521; runtime-specific encoding support can vary.
 - **Caching and minification:** Every asset request proxies to origin without response caching or minification.
 - **Regex/string scanning limits:** CSS comments (`/* ... */`) are preserved untouched; `rewriteSourcemapComment` can match `sourceMappingURL` patterns inside JS string literals.
 

@@ -10,12 +10,13 @@ Both paths are exercised by `src/rewrite/parity.test.ts` against the fixtures in
 ## Summary
 
 - Total fixtures: 13
-- Identical: Pending CI/miniflare execution (see `notes/99-OPEN-QUESTIONS.md`)
-- Documented divergences: 0
+- Existing 13 fixtures: 39/39 strict assertions passed on exact source b91588afbf87673089eca047e846c45d5e525a1a, CI 47219526521.
+- Oversized inline style (>1 MiB characters): Worker preserves original style text to bound buffering; Node buffered fallback still rewrites it. This is a deliberate documented size limitation, not a claim of unrestricted byte parity.
+- New chunk-fed streaming acceptance pending hosted CI.
 
 ## Known divergences
 
-None as of 2026-12-03 (pending initial `miniflare` execution in CI).
+The Worker oversized-style passthrough above is outside the 13 ordinary parity fixtures. No ordinary fixture divergence was observed in run 47219526521.
 
 ## Procedure to add a divergence
 
