@@ -1,0 +1,12 @@
+# 002 — A–Z production update roadmap
+
+Existing FINAL-RECOVERY-01, Phase 15 amendment. Phase 01/02 here are user-requested names for PATCH-01/PATCH-02, not new feature phases. Two planned patches, no guarantee that no residual bug remains. No repeated approvals for already approved in-scope fixes.
+
+## Phase 01 / PATCH-01 — all known defects and gaps
+Entry: verify tested source 48dc857595be7088296cc21c23449f78463fd256/fc32de6b75a7d45afef1b94e22f62e5318b5acb5, then verify notes-only descendant. S01–S03 continuation. Exact allowlist 006. First remove temporary lock promotion workflow dependency and write privilege; keep main-only manual deploy/publish confirmations. Consolidate R01–R16 in dependency order: core DTS and strict typing; compatible lock; Node/React; actual CF parity and streaming; Docker; benchmark; docs and lint. Source changes only after recorded path lock. Preserve all 43 test files and 271 cases; add focused tests. Hosted CI automatic on candidate push; frozen install, independent diagnostic gates with hard aggregate failure. No arbitrary sleep, mock native Worker, test deletion, weaker threshold, unrelated UI change. Record exact candidate SHA/tree and artifacts. Phase 01 DONE only after known in-scope defects qualified; any residual remains open with RCA and minimum focused fix in existing recovery. No version promotion while P0 open.
+
+## Phase 02 / PATCH-02 — residual qualification and version
+Entry: Phase 01 evidence and exact residual list. R17/R18 plus outstanding R15/R16. Fix only proven residual using Phase 01 exact paths or precommitted amendment. Review changeset version plan, promote six public packages + SDK constant to 0.1.0; no publish. Real measured benchmark baselines and docs reconciliation; full 007 gates on exact versioned candidate. Record new tests, counts, checksums and acceptance. No new micro-phase or unnecessary CI loops.
+
+## Closeout (S06, not third implementation phase)
+Verify release/deploy trigger safety and independent review/merge requirements. Main sync only after all applicable gates pass; verify final tree equality or requalify changed tree. New dated frozen baseline; reconcile original phases 00–15 with evidence. No force push, tag, release, live deployment or paid resources. External live runtime gates cannot be silently replaced by local fixture proof; if authorization required, record blocker and production NO-GO.

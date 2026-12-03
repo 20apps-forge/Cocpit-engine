@@ -60,3 +60,18 @@ No claim of exhaustive A-Z completion: downstream failures masked by build failu
 
 ## S03 first consolidated remediation candidate (unqualified)
 Applied F02/F03/F05/F06/F07/F08/F10/F19/F20/F21/F22/F23 source/config/test repairs: SDK boolean minify, owned HMAC byte arrays, SDK test typecheck root, test discovery/JSX and matcher registration, exact CLI occurrence assertions, srcset data URL descriptor fix, schema descriptions, redirect rewriting and collector optional policy wiring with integration tests, full playground 404 contract. Release and Worker triggers now manual explicit confirmation only; Worker filter corrected. No version change. F01 lock artifact transfer uses exact reviewed bytes and a branch-only one-time job; subsequent diagnostic checkout pinned to promoted SHA, no publishing/deploy. F04 Docker build, F09 streaming, remaining lint, remaining diagnostics, full A-Z scope review and all final gates still OPEN. This is not a complete S03 acceptance. No test deletion/skip. Review the new CI results before further remediation.
+
+## 2026-12-04 — Remaining recovery planning freeze
+
+Tested source 48dc857595be7088296cc21c23449f78463fd256; tree fc32de6b75a7d45afef1b94e22f62e5318b5acb5; main 529d3c6e15d2e089429655be146a248603b7990a. [Run 47211307544](https://github.com/20apps-forge/Cocpit-engine/actions/runs/47211307544), job 144629249692; run event SHA 786b3e4f6eecb467a88a3eef1af4f9ac4864151a, actual checkout verified by artifact provenance. [Artifact 15774619996](https://github.com/20apps-forge/Cocpit-engine/actions/runs/47211307544/artifacts/15774619996), 38466 bytes, 17 files, independently verified SHA256 58f1cd589ab4a5da7536cb654216117b0725c078a396ad5cbad5e65e78abb7db. Node 20.20.2, pnpm 9.15.0.
+
+Lock promotion PASS; diagnostics FAILED (5/14 pass), root 235/271, 53 lint on 47 paths. See [tested recovery freeze](BASELINE/2026-12-04_RECOVERY_CANDIDATE_FREEZE.md).
+- [001_PRODUCTION_FORENSIC_AUDIT.md](001_PRODUCTION_FORENSIC_AUDIT.md)
+- [002_PRODUCTION_UPDATE_ROADMAP.md](002_PRODUCTION_UPDATE_ROADMAP.md)
+- [003_PHASE_PROGRESS_LOG.md](003_PHASE_PROGRESS_LOG.md)
+- [004_ERROR_HANDLING_AUDIT.md](004_ERROR_HANDLING_AUDIT.md)
+- [005_ACTUAL_IMPLEMENTATION_LEDGER.md](005_ACTUAL_IMPLEMENTATION_LEDGER.md)
+- [006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md](006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md)
+- [007_FINAL_ACCEPTANCE_AND_RESUME.md](007_FINAL_ACCEPTANCE_AND_RESUME.md)
+
+User requests documentation first, then Phase 01/PATCH-01 and Phase 02/PATCH-02 within existing recovery. No source change now. Exact scope in 006; planning commit skip CI; actual acceptance tied to tested source, not notes descendant.

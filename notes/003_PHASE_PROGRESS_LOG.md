@@ -1,0 +1,20 @@
+# 003 — Phase progress and implementation log
+
+Baseline 48dc857595be7088296cc21c23449f78463fd256/fc32de6b75a7d45afef1b94e22f62e5318b5acb5. Historical original phases 00–01 DONE, 02–15 DONE-WITH-GAPS. S01 initial scope/S02 diagnostic complete for previous candidate; S03 partial repair; S04–S06 open. Existing prior fixes are not completion of the two planned patches.
+
+| Planned work | Status | Completed | Next |
+|---|---|---|---|
+| Phase 01 / PATCH-01 | PLANNED | None in planning | R01–R16, 006 scope |
+| Phase 02 / PATCH-02 | NOT STARTED | None | Residual, R17/R18, versioned acceptance |
+| Final closeout | NOT STARTED | None | Main sync and freeze |
+
+Completed planned patches 0/2; remaining 2. 2026-12-04: documentation only. CI 47211307544 FAILED; 235/271, 36 FAIL, 53 lint. Lockfile and discovery improved. No new CI intended.
+
+## Append-only entry template
+- Date/time/timezone; phase and S-step; input/output HEAD/tree.
+- Finding IDs; exact path amendment commit; changed functions and purpose.
+- Preserved features/UI evidence; actual new or corrected behavior.
+- CI ID/job, artifact SHA256, exact checkout, gate results and counts.
+- Scope diff, dependency diff, test file/case preservation; blockers.
+- Completion yes/no; completed/remaining patch count; next target and SHA/tree.
+- No publication/deploy/paid resource/force push; record actual counts.

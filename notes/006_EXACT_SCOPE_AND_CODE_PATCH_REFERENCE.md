@@ -1,0 +1,788 @@
+# 006 — Exact file scope and code patch reference
+
+Source 48dc857595be7088296cc21c23449f78463fd256/fc32de6b75a7d45afef1b94e22f62e5318b5acb5. Proposed snippets are not applied or tested. Current excerpts were read from immutable candidate, indentation abbreviated, ellipses explicitly denote omitted lines. Exact lock supersedes broad directory permission. If new in-scope defect/path arises, record ID/reproduction/path/patch/gate in FINAL-RECOVERY-01 and this document in a pre-source commit; no repeated approval for in-scope fixes. No wildcard source writes.
+
+## Phase 01 per finding
+| ID | Exact paths |
+|---|---|
+| R01 | packages/core/src/index.ts; packages/core/src/rewrite/css.ts; packages/core/src/rewrite/html.ts |
+| R02 | packages/core/src/adapters/cloudflare.ts; packages/core/src/proxy/decompress.test.ts; packages/core/test/helpers/node-rewrite.ts |
+| R03 | packages/sdk/src/config.ts; packages/sdk/src/client.ts; packages/sdk/src/config.test.ts; packages/sdk/src/auto.ts; examples/nextjs-app/app/layout.tsx |
+| R04 | apps/docs/package.json; apps/docs/tsconfig.json; apps/docs/scripts/generate-config-reference.ts; pnpm-lock.yaml; package.json |
+| R05 | packages/react/src/CocpitProvider.tsx; packages/react/src/context.ts; packages/react/src/usePageview.ts; packages/react/src/useTrack.ts; packages/react/src/useIdentify.ts; packages/react/src/__tests__/provider.test.tsx; packages/react/src/__tests__/usePageview.test.tsx; packages/react/src/__tests__/useTrack.test.tsx; packages/react/src/__tests__/useToolRoute.test.tsx |
+| R06 | packages/core/test/helpers/miniflare.ts; packages/core/test/fixtures/rewriter-worker.mjs; packages/core/test/helpers/node-rewrite.ts; packages/core/src/rewrite/parity.test.ts; packages/core/tsup.config.ts; examples/cloudflare-worker/package.json; examples/cloudflare-worker/src/index.ts; examples/cloudflare-worker/wrangler.toml; scripts/bench/latency.cf.ts; scripts/bench/fixtures/cf-worker.mjs |
+| R07 | packages/core/src/adapters/node.ts; examples/node-express/__tests__/integration.test.ts; apps/dashboard/tests/api-integration.test.ts; scripts/bench/latency.node.ts; scripts/bench/cold-start.node.ts |
+| R08 | apps/docs/src/content/docs/limitations/rewriter-limitations.md; apps/docs/tests/link-integrity.test.ts; packages/core/PARITY.md |
+| R09 | scripts/bench/fixtures/cold-start-child.mjs; scripts/bench/fixtures/cf-worker.mjs; scripts/bench/cold-start.node.ts; scripts/bench/latency.cf.ts; scripts/bench/latency.node.ts; scripts/bench/run-all.ts; scripts/bench/report.ts; scripts/bench/size-limit.config.json |
+| R10 | docker/Dockerfile; docker/docker-compose.yml; docker/README.md; examples/docker-vps/Dockerfile; examples/docker-vps/package.json; examples/docker-vps/tsconfig.json; examples/docker-vps/src/server.ts; examples/docker-vps/docker-compose.yml; examples/docker-vps/__tests__/structure.test.ts; examples/coolify/Dockerfile; examples/coolify/docker-compose.yml; examples/coolify/__tests__/structure.test.ts; examples/node-express/package.json; examples/node-express/src/server.ts; examples/node-express/tsconfig.json; packages/cli/src/templates/Dockerfile.tpl; packages/cli/src/__tests__/template.test.ts |
+| R11 | packages/core/src/rewrite/html.ts; packages/core/src/rewrite/html.test.ts; packages/core/src/rewrite/parity.test.ts; packages/core/src/rewrite/css.ts; packages/core/src/rewrite/css.test.ts; packages/core/src/engine.ts; packages/core/src/engine.test.ts |
+| R12 | packages/core/src/collector.ts; packages/core/src/collector.test.ts; packages/core/src/engine.ts; packages/core/src/engine.test.ts; packages/core/src/proxy.ts; packages/core/src/proxy.test.ts; packages/core/src/proxy/retry.ts; packages/core/src/proxy/retry.test.ts; packages/core/src/proxy/decompress.ts; packages/core/src/proxy/decompress.test.ts; packages/core/src/errors.ts; packages/core/SECURITY.md |
+| R13 | LINT APPENDIX |
+| R14 | .github/workflows/ci.yml; .github/workflows/release.yml; .github/workflows/deploy-worker.yml; .github/workflows/bench.yml |
+| R15 | packages/core/package.json; packages/config/package.json; packages/types/package.json; packages/sdk/package.json; packages/react/package.json; packages/cli/package.json; packages/core/tsup.config.ts; packages/sdk/tsup.config.ts; scripts/bench/baselines.json; docs/BENCHMARKS.md; packages/core/PARITY.md; vitest.config.ts; turbo.json |
+| R16 | project/07-FEATURES.md; project/06-HOW-IT-WORKS.md; project/10-CONFIG-REFERENCE.md; project/14-CONSTRAINTS.md; project/19-OPEN-QUESTIONS.md; notes/audit/known-issues.md; apps/docs/src/content/docs/reference/config-reference.md; apps/docs/src/content/docs/concepts/how-it-works.md; apps/docs/src/content/docs/reference/core-api.md; apps/docs/src/content/docs/reference/sdk-api.md; packages/core/README.md; packages/sdk/README.md; packages/react/README.md; packages/cli/README.md; docs/guides/config-reference.md; docs/guides/deployment.md; docs/guides/sdk-reference.md |
+
+### Phase 01 consolidated allowlist (150 paths)
+```text
+.github/workflows/bench.yml
+.github/workflows/ci.yml
+.github/workflows/deploy-worker.yml
+.github/workflows/release.yml
+apps/dashboard/src/server/aggregator.ts
+apps/dashboard/src/server/api.ts
+apps/dashboard/src/server/seeder.ts
+apps/dashboard/src/state/filter-store.ts
+apps/dashboard/src/ui/FilterBar.tsx
+apps/dashboard/src/ui/SummaryPanel.tsx
+apps/dashboard/src/ui/Toast.tsx
+apps/dashboard/tests/api-integration.test.ts
+apps/docs/package.json
+apps/docs/scripts/generate-config-reference.ts
+apps/docs/src/content/docs/concepts/how-it-works.md
+apps/docs/src/content/docs/limitations/rewriter-limitations.md
+apps/docs/src/content/docs/reference/config-reference.md
+apps/docs/src/content/docs/reference/core-api.md
+apps/docs/src/content/docs/reference/sdk-api.md
+apps/docs/tests/link-integrity.test.ts
+apps/docs/tsconfig.json
+apps/playground/src/lib/api-client.ts
+apps/playground/src/server/api.ts
+apps/playground/src/server/presets.ts
+apps/playground/src/server/vite-plugin.ts
+apps/playground/src/state/routes-store.tsx
+apps/playground/src/ui/IframePreview.tsx
+apps/playground/src/ui/Toast.tsx
+docker/Dockerfile
+docker/README.md
+docker/docker-compose.yml
+docs/BENCHMARKS.md
+docs/guides/config-reference.md
+docs/guides/deployment.md
+docs/guides/sdk-reference.md
+examples/cloudflare-worker/package.json
+examples/cloudflare-worker/src/index.ts
+examples/cloudflare-worker/wrangler.toml
+examples/coolify/Dockerfile
+examples/coolify/__tests__/structure.test.ts
+examples/coolify/docker-compose.yml
+examples/docker-vps/Dockerfile
+examples/docker-vps/__tests__/structure.test.ts
+examples/docker-vps/docker-compose.yml
+examples/docker-vps/package.json
+examples/docker-vps/src/server.ts
+examples/docker-vps/tsconfig.json
+examples/nextjs-app/app/layout.tsx
+examples/nextjs-app/tsconfig.json
+examples/node-express/__tests__/integration.test.ts
+examples/node-express/package.json
+examples/node-express/src/server.ts
+examples/node-express/tsconfig.json
+notes/001_PRODUCTION_FORENSIC_AUDIT.md
+notes/002_PRODUCTION_UPDATE_ROADMAP.md
+notes/003_PHASE_PROGRESS_LOG.md
+notes/004_ERROR_HANDLING_AUDIT.md
+notes/005_ACTUAL_IMPLEMENTATION_LEDGER.md
+notes/006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md
+notes/007_FINAL_ACCEPTANCE_AND_RESUME.md
+notes/FINAL-RECOVERY-01.md
+notes/MANIFEST.md
+notes/audit/known-issues.md
+package.json
+packages/cli/README.md
+packages/cli/package.json
+packages/cli/src/__tests__/add-route.test.ts
+packages/cli/src/__tests__/edit-config.test.ts
+packages/cli/src/__tests__/init.test.ts
+packages/cli/src/__tests__/prepare.test.ts
+packages/cli/src/__tests__/template.test.ts
+packages/cli/src/commands/prepare.ts
+packages/cli/src/index.ts
+packages/cli/src/templates/Dockerfile.tpl
+packages/config/package.json
+packages/config/src/schema.ts
+packages/core/PARITY.md
+packages/core/README.md
+packages/core/SECURITY.md
+packages/core/package.json
+packages/core/src/adapters/cloudflare.ts
+packages/core/src/adapters/node.ts
+packages/core/src/collector.test.ts
+packages/core/src/collector.ts
+packages/core/src/collector/hmac.ts
+packages/core/src/cookies.test.ts
+packages/core/src/engine.test.ts
+packages/core/src/engine.ts
+packages/core/src/errors.ts
+packages/core/src/headers.test.ts
+packages/core/src/index.ts
+packages/core/src/proxy.test.ts
+packages/core/src/proxy.ts
+packages/core/src/proxy/decompress.test.ts
+packages/core/src/proxy/decompress.ts
+packages/core/src/proxy/retry.test.ts
+packages/core/src/proxy/retry.ts
+packages/core/src/rewrite/css.test.ts
+packages/core/src/rewrite/css.ts
+packages/core/src/rewrite/html.test.ts
+packages/core/src/rewrite/html.ts
+packages/core/src/rewrite/parity.test.ts
+packages/core/src/rewrite/sourcemap.ts
+packages/core/test/fixtures/rewrite/10-external-css.css
+packages/core/test/fixtures/rewrite/11-css-import.css
+packages/core/test/fixtures/rewrite/12-sourcemap-css.css
+packages/core/test/fixtures/rewriter-worker.mjs
+packages/core/test/helpers/miniflare.ts
+packages/core/test/helpers/node-rewrite.ts
+packages/core/tsup.config.ts
+packages/react/README.md
+packages/react/package.json
+packages/react/src/CocpitProvider.tsx
+packages/react/src/__tests__/provider.test.tsx
+packages/react/src/__tests__/usePageview.test.tsx
+packages/react/src/__tests__/useToolRoute.test.tsx
+packages/react/src/__tests__/useTrack.test.tsx
+packages/react/src/context.ts
+packages/react/src/useIdentify.ts
+packages/react/src/usePageview.ts
+packages/react/src/useTrack.ts
+packages/sdk/README.md
+packages/sdk/package.json
+packages/sdk/src/auto.ts
+packages/sdk/src/client.ts
+packages/sdk/src/config.test.ts
+packages/sdk/src/config.ts
+packages/sdk/src/events/error.ts
+packages/sdk/src/hmac.ts
+packages/sdk/tsup.config.ts
+packages/types/package.json
+pnpm-lock.yaml
+project/06-HOW-IT-WORKS.md
+project/07-FEATURES.md
+project/10-CONFIG-REFERENCE.md
+project/14-CONSTRAINTS.md
+project/19-OPEN-QUESTIONS.md
+project/FINAL-RECOVERY-01.md
+project/MANIFEST.md
+scripts/bench/baselines.json
+scripts/bench/cold-start.node.ts
+scripts/bench/fixtures/cf-worker.mjs
+scripts/bench/fixtures/cold-start-child.mjs
+scripts/bench/latency.cf.ts
+scripts/bench/latency.node.ts
+scripts/bench/report.ts
+scripts/bench/run-all.ts
+scripts/bench/size-limit.config.json
+turbo.json
+vitest.config.ts
+```
+Optional new bench workflow only if existing CI cannot cover it. All listed edits conditional to stated defect; root manifest/lock only proven compatibility. Lint-only files restricted to formatting/import or actual listed rule. No blanket --write on unrestricted tree. Add exact new regression filename before writing if necessary.
+
+## Phase 02 allowlist (224 paths, mostly conditional documentation)
+```text
+.changeset/MANIFEST.md
+.changeset/analytics-dashboard.md
+.changeset/cf-parity.md
+.changeset/cli-package.md
+.changeset/core-engine.md
+.changeset/css-js-rewriting.md
+.changeset/docs-site.md
+.changeset/example-expansion.md
+.changeset/performance-benchmarks.md
+.changeset/playground-app.md
+.changeset/production-hardening.md
+.changeset/react-bindings.md
+.changeset/sdk-collector.md
+.changeset/security-and-auth.md
+.changeset/v0-1-0.md
+.changeset/witty-pandas-foundation.md
+.github/MANIFEST.md
+.github/README.md
+.github/workflows/MANIFEST.md
+.github/workflows/README.md
+CHANGELOG.md
+apps/dashboard/.dashboard/MANIFEST.md
+apps/dashboard/.dashboard/README.md
+apps/dashboard/MANIFEST.md
+apps/dashboard/scripts/MANIFEST.md
+apps/dashboard/scripts/README.md
+apps/dashboard/src/MANIFEST.md
+apps/dashboard/src/README.md
+apps/dashboard/src/lib/MANIFEST.md
+apps/dashboard/src/lib/README.md
+apps/dashboard/src/server/MANIFEST.md
+apps/dashboard/src/server/README.md
+apps/dashboard/src/state/MANIFEST.md
+apps/dashboard/src/state/README.md
+apps/dashboard/src/ui/MANIFEST.md
+apps/dashboard/src/ui/README.md
+apps/dashboard/tests/MANIFEST.md
+apps/dashboard/tests/README.md
+apps/docs/public/MANIFEST.md
+apps/docs/public/README.md
+apps/docs/scripts/MANIFEST.md
+apps/docs/scripts/README.md
+apps/docs/src/MANIFEST.md
+apps/docs/src/README.md
+apps/docs/src/assets/MANIFEST.md
+apps/docs/src/assets/README.md
+apps/docs/src/content/MANIFEST.md
+apps/docs/src/content/README.md
+apps/docs/src/content/docs/MANIFEST.md
+apps/docs/src/content/docs/README.md
+apps/docs/src/content/docs/concepts/MANIFEST.md
+apps/docs/src/content/docs/concepts/README.md
+apps/docs/src/content/docs/contributing/MANIFEST.md
+apps/docs/src/content/docs/contributing/README.md
+apps/docs/src/content/docs/deployment/MANIFEST.md
+apps/docs/src/content/docs/deployment/README.md
+apps/docs/src/content/docs/getting-started/MANIFEST.md
+apps/docs/src/content/docs/getting-started/README.md
+apps/docs/src/content/docs/guides/MANIFEST.md
+apps/docs/src/content/docs/guides/README.md
+apps/docs/src/content/docs/limitations/MANIFEST.md
+apps/docs/src/content/docs/limitations/README.md
+apps/docs/src/content/docs/packages/MANIFEST.md
+apps/docs/src/content/docs/packages/README.md
+apps/docs/src/content/docs/reference/MANIFEST.md
+apps/docs/src/content/docs/reference/README.md
+apps/docs/tests/MANIFEST.md
+apps/docs/tests/README.md
+apps/playground/.playground/MANIFEST.md
+apps/playground/.playground/README.md
+apps/playground/fixtures/MANIFEST.md
+apps/playground/fixtures/README.md
+apps/playground/src/MANIFEST.md
+apps/playground/src/README.md
+apps/playground/src/lib/MANIFEST.md
+apps/playground/src/lib/README.md
+apps/playground/src/server/MANIFEST.md
+apps/playground/src/server/README.md
+apps/playground/src/state/MANIFEST.md
+apps/playground/src/state/README.md
+apps/playground/src/ui/MANIFEST.md
+apps/playground/src/ui/README.md
+apps/playground/tests/MANIFEST.md
+apps/playground/tests/README.md
+examples/cloudflare-worker/src/MANIFEST.md
+examples/cloudflare-worker/src/README.md
+examples/coolify/__tests__/MANIFEST.md
+examples/coolify/__tests__/README.md
+examples/docker-vps/__tests__/MANIFEST.md
+examples/docker-vps/__tests__/README.md
+examples/docker-vps/nginx/MANIFEST.md
+examples/docker-vps/nginx/README.md
+examples/docker-vps/src/MANIFEST.md
+examples/docker-vps/src/README.md
+examples/nextjs-app/__tests__/MANIFEST.md
+examples/nextjs-app/__tests__/README.md
+examples/nextjs-app/app/MANIFEST.md
+examples/nextjs-app/app/README.md
+examples/nextjs-app/app/api/MANIFEST.md
+examples/nextjs-app/app/api/README.md
+examples/nextjs-app/app/api/collect/MANIFEST.md
+examples/nextjs-app/app/api/collect/README.md
+examples/nextjs-app/app/tools/MANIFEST.md
+examples/nextjs-app/app/tools/README.md
+examples/nextjs-app/app/tools/[...path]/MANIFEST.md
+examples/nextjs-app/app/tools/[...path]/README.md
+examples/node-express/__tests__/MANIFEST.md
+examples/node-express/__tests__/README.md
+examples/node-express/fixtures/MANIFEST.md
+examples/node-express/fixtures/README.md
+examples/node-express/src/MANIFEST.md
+examples/node-express/src/README.md
+notes/00-INDEX.md
+notes/001_PRODUCTION_FORENSIC_AUDIT.md
+notes/002_PRODUCTION_UPDATE_ROADMAP.md
+notes/003_PHASE_PROGRESS_LOG.md
+notes/004_ERROR_HANDLING_AUDIT.md
+notes/005_ACTUAL_IMPLEMENTATION_LEDGER.md
+notes/006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md
+notes/007_FINAL_ACCEPTANCE_AND_RESUME.md
+notes/01-CURRENT-STATE.md
+notes/02-PHASE-OVERVIEW.md
+notes/03-SCOPE-LOCK.md
+notes/08-CHANGELOG-BRIEF.md
+notes/09-RISK-REGISTER.md
+notes/99-OPEN-QUESTIONS.md
+notes/BASELINE/MANIFEST.md
+notes/FINAL-RECOVERY-01.md
+notes/MANIFEST.md
+notes/audit/MANIFEST.md
+notes/audit/README.md
+notes/audit/final-green-run.md
+notes/audit/freeze-declaration.md
+notes/audit/phase-audit-report.md
+notes/audit/public-api-verification.md
+notes/benchmarks/MANIFEST.md
+notes/phases/MANIFEST.md
+notes/phases/README.md
+notes/phases/phase-00-project-brief.md
+notes/phases/phase-01-workspace-foundation.md
+notes/phases/phase-02-core-engine.md
+notes/phases/phase-03-browser-sdk.md
+notes/phases/phase-04-react-bindings.md
+notes/phases/phase-05-cli.md
+notes/phases/phase-06-full-css-js-rewriting.md
+notes/phases/phase-07-cf-native-rewriter-tests.md
+notes/phases/phase-08-example-expansion.md
+notes/phases/phase-09-docs-site.md
+notes/phases/phase-10-playground.md
+notes/phases/phase-11-production-hardening.md
+notes/phases/phase-12-security-and-auth.md
+notes/phases/phase-13-sdk-analytics-dashboard.md
+notes/phases/phase-14-performance-benchmarks.md
+notes/phases/phase-15-v01-freeze-and-audit.md
+notes/templates/MANIFEST.md
+notes/templates/README.md
+packages/cli/CHANGELOG.md
+packages/cli/package.json
+packages/cli/src/MANIFEST.md
+packages/cli/src/README.md
+packages/cli/src/__tests__/MANIFEST.md
+packages/cli/src/__tests__/README.md
+packages/cli/src/commands/MANIFEST.md
+packages/cli/src/commands/README.md
+packages/cli/src/lib/MANIFEST.md
+packages/cli/src/lib/README.md
+packages/cli/src/templates/MANIFEST.md
+packages/cli/src/templates/README.md
+packages/cli/src/templates/worker/MANIFEST.md
+packages/cli/src/templates/worker/README.md
+packages/config/CHANGELOG.md
+packages/config/package.json
+packages/config/src/MANIFEST.md
+packages/config/src/README.md
+packages/core/CHANGELOG.md
+packages/core/package.json
+packages/core/src/MANIFEST.md
+packages/core/src/README.md
+packages/core/src/adapters/MANIFEST.md
+packages/core/src/adapters/README.md
+packages/core/src/collector/MANIFEST.md
+packages/core/src/collector/README.md
+packages/core/src/middleware/MANIFEST.md
+packages/core/src/middleware/README.md
+packages/core/src/proxy/MANIFEST.md
+packages/core/src/proxy/README.md
+packages/core/src/rewrite/MANIFEST.md
+packages/core/src/rewrite/README.md
+packages/core/src/utils/MANIFEST.md
+packages/core/src/utils/README.md
+packages/core/test/MANIFEST.md
+packages/core/test/README.md
+packages/core/test/fixtures/MANIFEST.md
+packages/core/test/fixtures/README.md
+packages/core/test/fixtures/rewrite/MANIFEST.md
+packages/core/test/fixtures/rewrite/README.md
+packages/core/test/helpers/MANIFEST.md
+packages/core/test/helpers/README.md
+packages/react/CHANGELOG.md
+packages/react/package.json
+packages/react/src/MANIFEST.md
+packages/react/src/README.md
+packages/react/src/__tests__/MANIFEST.md
+packages/react/src/__tests__/README.md
+packages/sdk/CHANGELOG.md
+packages/sdk/package.json
+packages/sdk/src/MANIFEST.md
+packages/sdk/src/README.md
+packages/sdk/src/events/MANIFEST.md
+packages/sdk/src/events/README.md
+packages/sdk/src/index.ts
+packages/sdk/src/utils/MANIFEST.md
+packages/sdk/src/utils/README.md
+packages/types/CHANGELOG.md
+packages/types/package.json
+packages/types/src/MANIFEST.md
+packages/types/src/README.md
+pnpm-lock.yaml
+project/17-ROADMAP.md
+project/FINAL-RECOVERY-01.md
+project/MANIFEST.md
+scripts/bench/MANIFEST.md
+scripts/bench/fixtures/MANIFEST.md
+scripts/bench/fixtures/README.md
+```
+R17 version/changelogs/changesets; R18 records; R16 exact missing folder docs (79 manifests, 75 readmes). Residual Phase 01 paths permitted only with evidence amendment before source changes. Register exact final dated freeze and measured archive filename before creation; register actual parent manifests before update. Preserve prior frozen records; no fabricated folder descriptions; review changeset output before application, preserve historical evidence. Do not modify application source or versions during planning.
+
+## Exact 47-path lint scope
+| File | Diagnostics |
+|---|---|
+| `examples/nextjs-app/tsconfig.json` | format |
+| `scripts/bench/size-limit.config.json` | format |
+| `scripts/bench/run-all.ts` | format; useTemplate L154 |
+| `scripts/bench/report.ts` | organizeImports; format |
+| `apps/dashboard/src/server/api.ts` | format |
+| `apps/dashboard/src/server/seeder.ts` | format |
+| `apps/dashboard/src/server/aggregator.ts` | format |
+| `apps/dashboard/src/state/filter-store.ts` | organizeImports; format |
+| `apps/dashboard/src/ui/FilterBar.tsx` | format |
+| `apps/dashboard/src/ui/SummaryPanel.tsx` | format |
+| `apps/dashboard/src/ui/Toast.tsx` | useSemanticElements L18 |
+| `scripts/bench/cold-start.node.ts` | format |
+| `scripts/bench/baselines.json` | format |
+| `apps/docs/scripts/generate-config-reference.ts` | useOptionalChain L27; format |
+| `apps/docs/tests/link-integrity.test.ts` | organizeImports |
+| `apps/playground/src/lib/api-client.ts` | format |
+| `apps/playground/src/server/presets.ts` | organizeImports |
+| `apps/playground/src/server/vite-plugin.ts` | organizeImports |
+| `apps/playground/src/server/api.ts` | format |
+| `apps/playground/src/state/routes-store.tsx` | organizeImports; format |
+| `apps/playground/src/ui/IframePreview.tsx` | format |
+| `apps/playground/src/ui/Toast.tsx` | useSemanticElements L11 |
+| `packages/sdk/src/hmac.ts` | format |
+| `packages/sdk/src/events/error.ts` | format |
+| `packages/cli/src/__tests__/add-route.test.ts` | format |
+| `packages/cli/src/__tests__/init.test.ts` | format |
+| `packages/cli/src/__tests__/edit-config.test.ts` | format |
+| `packages/cli/src/__tests__/prepare.test.ts` | format |
+| `packages/cli/src/commands/prepare.ts` | format |
+| `packages/cli/src/index.ts` | format |
+| `packages/config/src/schema.ts` | format |
+| `packages/core/src/collector/hmac.ts` | format |
+| `packages/core/src/collector.test.ts` | format |
+| `packages/core/src/collector.ts` | format |
+| `packages/core/src/cookies.test.ts` | format |
+| `packages/core/test/helpers/node-rewrite.ts` | noDelete L35 |
+| `packages/core/src/errors.ts` | format |
+| `packages/core/src/engine.ts` | format |
+| `packages/core/src/headers.test.ts` | organizeImports; format |
+| `packages/core/test/fixtures/rewriter-worker.mjs` | noDelete L25 |
+| `packages/core/test/fixtures/rewrite/12-sourcemap-css.css` | format |
+| `packages/core/test/fixtures/rewrite/11-css-import.css` | format |
+| `packages/core/test/fixtures/rewrite/10-external-css.css` | format |
+| `packages/core/src/engine.test.ts` | format |
+| `packages/core/src/rewrite/sourcemap.ts` | format |
+| `packages/core/src/rewrite/css.test.ts` | format |
+| `packages/core/src/rewrite/html.test.ts` | format |
+
+## Actual code evidence and proposed patch references
+### R01 — `packages/core/src/index.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/core/src/index.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+export type { RewriteOptions } from "./rewrite/css";
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+export type { RewriteContext as RewriteOptions } from "./rewrite/html"; // proposed only if historical type contract matches; keep RewriteContext export
+```
+
+### R02 — `packages/core/src/adapters/cloudflare.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/core/src/adapters/cloudflare.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+fetch(request: Request, _env: unknown, _ctx: { waitUntil(p: Promise<unknown>): void }) {
+  return app.fetch(request);
+},
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+async fetch(request: Request, _env: unknown, _ctx: { waitUntil(p: Promise<unknown>): void }) {
+  return app.fetch(request);
+},
+```
+
+### R02 — `packages/core/src/proxy/decompress.test.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/core/src/proxy/decompress.test.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+async function compress(text: string, format: CompressionFormat): Promise<Uint8Array> {
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+async function compress(text: string, format: CompressionFormat): Promise<Uint8Array<ArrayBuffer>> { // existing body returns new Uint8Array(buf)
+```
+
+### R02/R13 — `packages/core/test/helpers/node-rewrite.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/core/test/helpers/node-rewrite.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+const headers = Object.fromEntries(out.headers.entries());
+delete headers["content-length"];
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+const headers: Record<string, string> = {};
+out.headers.forEach((value, key) => {
+  if (key !== "content-length") headers[key] = value;
+});
+```
+
+### R03 — `packages/sdk/src/config.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/sdk/src/config.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+export function resolveConfig(
+  options?: Partial<ResolvedSdkConfig>,
+  global?: Window & { __COCPIT__?: Partial<ResolvedSdkConfig> },
+): ResolvedSdkConfig {
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+export type SdkConfigInput = Omit<Partial<ResolvedSdkConfig>, "autoTrack"> & {
+  autoTrack?: Partial<ResolvedSdkConfig["autoTrack"]>;
+};
+// Use input type in resolveConfig, global and ClientInitOptions; preserve fully required output.
+```
+
+### R04 — `apps/docs/scripts/generate-config-reference.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/apps/docs/scripts/generate-config-reference.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+import type { ZodTypeAny } from "zod";
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// Add direct zod devDependency ^3.23.8 (existing config range), reviewed frozen lockfile. Diagnose Starlight dependency types before any pin.
+```
+
+### R05 — `packages/react/src/CocpitProvider.tsx`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/react/src/CocpitProvider.tsx) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+return () => {
+  if (initializedRef.current) {
+    initializedRef.current = false;
+    destroy();
+    setClient(null);
+  }
+};
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// Design: cancellable generation token for StrictMode cleanup/setup; semantic config changes reinit; actual unmount destroys once. Expose readiness internally; don't change public provider props.
+```
+
+### R05 — `packages/react/src/usePageview.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/react/src/usePageview.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+if (!firedRef.current) {
+  firedRef.current = true;
+  client.pageview();
+}
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// ready is proposed internal context field.
+if (!ready || firedRef.current) return;
+firedRef.current = true;
+client.pageview();
+```
+
+### R05 — `packages/react/src/useTrack.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/react/src/useTrack.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+return useCallback(
+  (name: string, props?: Record<string, unknown>) => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    client.track(name, props);
+  },
+  [client],
+);
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// Stable callback reads current ready client via ref; preserve SSR no-op. No stale client or dependency-based identity churn.
+```
+
+### R05 — `packages/react/src/__tests__/useToolRoute.test.tsx`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/react/src/__tests__/useToolRoute.test.tsx) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+afterEach(() => {
+  window.history.pushState({}, "", "/");
+  vi.unstubAllGlobals();
+});
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.pushState({}, "", "/");
+});
+```
+
+### R06 — `packages/core/test/helpers/miniflare.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/core/test/helpers/miniflare.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+mf = new Miniflare({
+  modules: true,
+  modulesRoot: CORE_ROOT,
+  scriptPath: WORKER_FILE,
+  script,
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// Proposed first probe; verify installed Miniflare API.
+modules: true,
+modulesRules: [{ type: "ESModule", include: ["**/*.js", "**/*.mjs"] }],
+// Bundle actual dependency graph if required, never mock native rewriter.
+```
+
+### R07 — `packages/core/src/adapters/node.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/core/src/adapters/node.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+const server = serve({
+  fetch: app.fetch,
+  port,
+  hostname,
+});
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// Await listening callback or error; read server.address() after readiness; return bound port, not requested port. Add port=0 and listen-failure regression.
+```
+
+### R07 — `apps/dashboard/tests/api-integration.test.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/apps/dashboard/tests/api-integration.test.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+const server = serve({ fetch: app.fetch, port: 0, hostname: "127.0.0.1" });
+const addr = server.address() as AddressInfo;
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// Await actual listening callback/error; assign cleanup handle promptly. No arbitrary delay.
+```
+
+### R08 — `apps/docs/src/content/docs/limitations/rewriter-limitations.md`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/apps/docs/src/content/docs/limitations/rewriter-limitations.md) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+> Source: [`packages/core/PARITY.md`](../../../packages/core/PARITY.md).
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+> Source: [packages/core/PARITY.md](https://github.com/20apps-forge/Cocpit-engine/blob/main/packages/core/PARITY.md).
+```
+
+### R09 — `scripts/bench/fixtures/cold-start-child.mjs`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/scripts/bench/fixtures/cold-start-child.mjs) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+import { serveNode } from "../../packages/core/dist/adapters/node.js";
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+import { serveNode } from "../../../packages/core/dist/adapters/node.js";
+```
+
+### R09 — `scripts/bench/fixtures/cf-worker.mjs`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/scripts/bench/fixtures/cf-worker.mjs) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+import { createEngine } from "../../packages/core/dist/index.js";
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+import { createEngine } from "../../../packages/core/dist/index.js";
+```
+
+### R10 — `docker/Dockerfile`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/docker/Dockerfile) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+RUN pnpm install --frozen-lockfile || pnpm install
+# ...
+CMD ["node", "examples/node-express/dist/index.js"]
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+RUN pnpm install --frozen-lockfile
+# Build dependency graph; start verified artifact or CLI dev with mounted config and complete runtime deps. Not final Dockerfile.
+```
+
+### R10 — `examples/docker-vps/package.json`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/examples/docker-vps/package.json) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+"build": "tsc -p tsconfig.json",
+"start": "node dist/server.js",
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// tsconfig rootDir '.' produces dist/src/server.js; align actual output and ESM imports, verify container. Not path-only fix.
+```
+
+### R11 — `packages/core/src/rewrite/html.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/core/src/rewrite/html.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+const rawHtml = await response.text();
+const prePassedHtml = rewriteCssInlineInHtml(rawHtml, ctx);
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// Stream original response through native transform. Bounded per-style chunk accumulation; no full HTML text() prepass; preserve canonical, srcset and CSS.
+```
+
+### R12 — `packages/core/src/collector.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/core/src/collector.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+const message = err instanceof Error ? err.message : "Collector callback failed";
+return c.json({ error: "INTERNAL", message }, 500);
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// Proposed after reproducing exposure; safe correlation only in logs.
+return c.json({ error: "INTERNAL", message: "Collector callback failed" }, 500);
+```
+
+### R12 — `packages/core/src/proxy/decompress.ts`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/packages/core/src/proxy/decompress.ts) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+await reader.cancel();
+return { response, decoded: false, encoding };
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+// Reproduce clone-tee cancellation hang using a deadline; avoid awaiting sibling branch; preserve untouched original response.
+```
+
+### R14 — `.github/workflows/ci.yml`
+[Exact immutable source](https://github.com/20apps-forge/Cocpit-engine/blob/48dc857595be7088296cc21c23449f78463fd256/.github/workflows/ci.yml) (search for excerpt below; whitespace shortened where needed).
+
+Current code excerpt:
+```text
+needs: promote-lock
+if: github.ref == 'refs/heads/final-recovery-01' && needs.promote-lock.result == 'success'
+```
+Proposed correction/design reference (NOT implemented or tested):
+```text
+# Remove temporary promote-lock job/dependency. Push main+candidate, PR main; contents: read; checkout persist-credentials false; frozen install + strict diagnostics; no deploy/publish.
+```
+
+
+## Guard
+Verify exact SHA/tree, scope diff, all 43 original test paths and case preservation, no unrelated UI/dependency changes. Hosted CI only; no new features, publishing, deployment, paid resources, force push. Both planned patches remain under existing FINAL-RECOVERY-01.
