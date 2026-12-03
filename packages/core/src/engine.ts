@@ -1,8 +1,17 @@
 import type { CocpitConfig, CocpitEvent } from "@cocpit/types";
 import { Hono } from "hono";
+import { type CircuitBreaker, noopCircuitBreaker } from "./circuit-breaker";
 import { createCollector } from "./collector";
+import {
+  ProxyRetriesExhaustedError,
+  ProxyTimeoutError,
+  ProxyUpstreamError,
+} from "./errors";
 import { type Logger, noopLogger } from "./middleware/logger";
 import { proxyRequest } from "./proxy";
+import { decompressResponse } from "./proxy/decompress";
+import { DEFAULT_RETRY, type RetryPolicy } from "./proxy/retry";
+import { resolveRequestId, stampResponse } from "./request-id";
 import { rewriteCss } from "./rewrite/css";
 import { type RewriteContext, rewriteHtml } from "./rewrite/html";
 import { rewriteSourcemapComment } from "./rewrite/sourcemap";
@@ -17,8 +26,12 @@ export interface EngineOptions {
   config: CocpitConfig | (() => CocpitConfig | Promise<CocpitConfig>);
   /** Optional logger. Default: {@link noopLogger}. */
   logger?: Logger;
-  /** Optional request-level timeout in ms. Default: none. */
+  /** Per-attempt request timeout in ms. Default: `10000`. Set to `0` to disable. */
   timeoutMs?: number;
+  /** Retry policy for GET/HEAD requests. Default: {@link DEFAULT_RETRY}. Set to `null` to disable. */
+  retry?: RetryPolicy | null;
+  /** Circuit breaker. Default: {@link noopCircuitBreaker}. */
+  circuitBreaker?: CircuitBreaker;
   /** Runtime hint. Auto-detected if omitted. */
   runtime?: "cloudflare-worker" | "node" | "bun" | "deno";
   /** Optional callback to handle SDK events posted to `config.sdk.endpoint`. */
@@ -40,14 +53,14 @@ function detectRuntime(): "cloudflare-worker" | "node" | "bun" | "deno" {
 }
 
 /**
- * Pure dispatch helper applying the appropriate rewriter chain based on `Content-Type`.
- * Skips rewriting when `content-encoding` is present and not `identity`.
+ * Dispatch response rewriters based on `Content-Type`.
+ * Skips responses whose `Content-Encoding` is non-identity.
  *
- * @param response - Proxied upstream `Response`.
+ * @param response - Upstream `Response` (already decompressed if supported).
  * @param ctx - Rewriting context.
- * @param contentType - Normalized lowercase `content-type` header value.
- * @param logger - Optional logger for encoded-body skip notices.
- * @returns Rewritten or untouched `Response`.
+ * @param contentType - Response `Content-Type` header value.
+ * @param logger - Optional logger.
+ * @returns Rewritten `Response`, or original `Response` if skipped/binary.
  */
 export async function applyRewriters(
   response: Response,
@@ -55,25 +68,23 @@ export async function applyRewriters(
   contentType: string,
   logger?: Logger,
 ): Promise<Response> {
+  const enc = (response.headers.get("content-encoding") ?? "identity").trim().toLowerCase();
   const ct = contentType.toLowerCase();
-  const enc = (response.headers.get("content-encoding") ?? "identity").toLowerCase();
-
-  if (enc !== "identity" && enc !== "") {
+  if (enc !== "" && enc !== "identity") {
     logger?.info("skip-rewrite: encoded body", { enc, ct });
     return response;
   }
 
-  if (ct.startsWith("text/html")) {
+  if (ct.includes("text/html")) {
     return rewriteHtml(response, ctx);
   }
-  if (ct.startsWith("text/css")) {
-    const cssRewritten = await rewriteCss(response, ctx);
-    return rewriteSourcemapComment(cssRewritten, ctx);
+  if (ct.includes("text/css")) {
+    const cssRes = await rewriteCss(response, ctx);
+    return rewriteSourcemapComment(cssRes, ctx);
   }
-  if (ct.startsWith("application/javascript") || ct.startsWith("text/javascript")) {
+  if (ct.includes("javascript") || ct.includes("ecmascript")) {
     return rewriteSourcemapComment(response, ctx);
   }
-
   return response;
 }
 
@@ -89,17 +100,26 @@ export function createEngine(opts: EngineOptions): Hono {
   const app = new Hono();
   const logger = opts.logger ?? noopLogger;
   const runtime = opts.runtime ?? detectRuntime();
+  const timeoutMs = opts.timeoutMs === undefined ? 10_000 : opts.timeoutMs;
+  const retry = opts.retry === null ? undefined : (opts.retry ?? DEFAULT_RETRY);
+  const circuitBreaker = opts.circuitBreaker ?? noopCircuitBreaker;
   const collector = opts.onEvents ? createCollector({ onEvent: opts.onEvents }) : null;
 
   app.onError((err, c) => {
+    const requestId = resolveRequestId(c.req.raw);
     logger.error("Engine error", {
+      requestId,
       path: new URL(c.req.url).pathname,
       message: err.message,
     });
-    return c.json({ error: "INTERNAL", message: err.message }, 500);
+    return stampResponse(
+      c.json({ error: "INTERNAL", message: "Internal error", requestId }, 500),
+      requestId,
+    );
   });
 
   app.all("*", async (c) => {
+    const requestId = resolveRequestId(c.req.raw);
     const config = typeof opts.config === "function" ? await opts.config() : opts.config;
     const url = new URL(c.req.url);
 
@@ -113,36 +133,92 @@ export function createEngine(opts: EngineOptions): Hono {
         collectInit.body = c.req.raw.body;
         (collectInit as RequestInit & { duplex?: string }).duplex = "half";
       }
-      return collector.fetch(new Request(collectUrl, collectInit));
+      const collectorRes = await collector.fetch(new Request(collectUrl, collectInit));
+      return stampResponse(collectorRes, requestId);
     }
 
     const resolved = resolveRoute(url.pathname, config.routes);
     if (!resolved) {
-      return c.json({ error: "ROUTE_NOT_FOUND", path: url.pathname }, 404);
+      return stampResponse(
+        c.json(
+          {
+            error: "ROUTE_NOT_FOUND",
+            message: "No route matched",
+            requestId,
+            path: url.pathname,
+          },
+          404,
+        ),
+        requestId,
+      );
     }
 
     const targetUrl = joinUrl(resolved.route.target, resolved.forwardedPath, url.search);
-    const proxied = await proxyRequest({ request: c.req.raw, targetUrl });
 
-    if (c.req.method !== "GET" || resolved.route.rewriteHtml === false) {
-      return proxied;
+    let proxied: Response;
+    try {
+      proxied = await proxyRequest({
+        request: c.req.raw,
+        targetUrl,
+        requestId,
+        timeoutMs,
+        ...(retry !== undefined ? { retry } : {}),
+        circuitBreaker,
+        logger,
+      });
+    } catch (err) {
+      if (err instanceof ProxyTimeoutError) {
+        return stampResponse(
+          c.json({ error: "PROXY_TIMEOUT", message: err.message, requestId }, 504),
+          requestId,
+        );
+      }
+      if (err instanceof ProxyRetriesExhaustedError) {
+        return stampResponse(
+          c.json(
+            {
+              error: "PROXY_RETRIES_EXHAUSTED",
+              message: err.message,
+              requestId,
+              attempts: err.attempts,
+            },
+            503,
+          ),
+          requestId,
+        );
+      }
+      if (err instanceof ProxyUpstreamError) {
+        return stampResponse(
+          c.json({ error: "PROXY_UPSTREAM_ERROR", message: err.message, requestId }, 502),
+          requestId,
+        );
+      }
+      throw err;
     }
 
-    const mainOrigin = config.mainDomain.replace(/\/+$/, "");
-    const canonicalUrl =
-      url.pathname === resolved.route.path
-        ? `${mainOrigin}${resolved.route.path}`
-        : `${mainOrigin}${url.pathname}`;
+    const { response: maybeDecoded } = await decompressResponse(proxied, {
+      maxBytes: 10 * 1024 * 1024,
+    });
 
-    const ctx: RewriteContext = {
-      publicPrefix: resolved.route.path,
-      canonicalUrl,
-      useNativeRewriter: runtime === "cloudflare-worker",
-      runtime,
-    };
+    if (resolved.route.rewriteHtml !== false && c.req.method === "GET") {
+      const mainOrigin = config.mainDomain.replace(/\/+$/, "");
+      const canonicalUrl = `${mainOrigin}${url.pathname}${url.search}`;
+      const contentType = maybeDecoded.headers.get("content-type") ?? "";
+      const rewritten = await applyRewriters(
+        maybeDecoded,
+        {
+          publicPrefix: resolved.route.path,
+          canonicalUrl,
+          useNativeRewriter: runtime === "cloudflare-worker",
+          runtime: runtime === "cloudflare-worker" ? "cloudflare-worker" : "node",
+        },
+        contentType,
+        logger,
+      );
+      return stampResponse(rewritten, requestId);
+    }
 
-    const ct = (proxied.headers.get("content-type") ?? "").toLowerCase();
-    return applyRewriters(proxied, ctx, ct, logger);
+    return stampResponse(maybeDecoded, requestId);
   });
 
   return app;
