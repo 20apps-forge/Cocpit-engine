@@ -13,7 +13,7 @@
 | 02 | Core engine | DONE-WITH-GAPS | L | 01 | 03, 05, 06, 08, 10, 11 | [`phase-02-core-engine.md`](./phases/phase-02-core-engine.md) |
 | 03 | Browser SDK | DONE-WITH-GAPS | L | 01, 02 | 04, 05, 08, 13, 14 | [`phase-03-browser-sdk.md`](./phases/phase-03-browser-sdk.md) |
 | 04 | React bindings | DONE-WITH-GAPS | S | 01, 03 | 08, 15 | [`phase-04-react-bindings.md`](./phases/phase-04-react-bindings.md) |
-| 05 | CLI | PLANNED | M | 01, 02, 03 | 08, 15 | [`phase-05-cli.md`](./phases/phase-05-cli.md) |
+| 05 | CLI | DONE-WITH-GAPS | M | 01, 02, 03 | 08, 15 | [`phase-05-cli.md`](./phases/phase-05-cli.md) |
 | 06 | Full CSS/JS rewriting | PLANNED | M | 02 | 07, 14, 15 | [`phase-06-full-css-js-rewriting.md`](./phases/phase-06-full-css-js-rewriting.md) |
 | 07 | CF-native rewriter tests | PLANNED | S | 02, 06 | 14, 15 | [`phase-07-cf-native-rewriter-tests.md`](./phases/phase-07-cf-native-rewriter-tests.md) |
 | 08 | Example expansion | PLANNED | M | 02, 03, 04, 05 | 15 | [`phase-08-example-expansion.md`](./phases/phase-08-example-expansion.md) |
@@ -45,7 +45,7 @@ Phases that touch disjoint packages/apps and can run concurrently once their pre
 ## Recommended execution order
 
 1. **Phase 04 — React bindings** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-2. **Phase 05 — CLI** — Unblocks `cocpit dev`/`init`/`add-route` workflows for examples and docs.
+2. **Phase 05 — CLI** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
 3. **Phase 06 — Full CSS/JS rewriting** — Completes core rewriting parity before edge testing.
 4. **Phase 07 — CF-native rewriter tests** — Proves `HTMLRewriter` parity with Node `cheerio` under `miniflare`.
 5. **Phase 08 — Example expansion** — Validates Next.js, Docker/VPS, and Coolify integrations end-to-end.

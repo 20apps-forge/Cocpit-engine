@@ -83,10 +83,12 @@ Map URL path prefixes to upstream origins.
 
 ### F12. Commands
 
-- [ ] `cocpit init` — generate `cocpit.config.ts`.
-- [ ] `cocpit add-route` — append a route.
-- [ ] `cocpit dev` — run engine locally.
-- [ ] `cocpit deploy` — deployment helpers per target.
+Implemented in `phase-05`:
+
+- [x] `cocpit init` — generate `cocpit.config.ts` (or `.json`).
+- [x] `cocpit add-route` — append a route to `cocpit.config.{ts,json}`.
+- [x] `cocpit dev` — run engine locally via `serveNode()`.
+- [x] `cocpit prepare` — generate platform deployment files (`cf | node | docker | nginx`) without deploying.
 
 ## Pillar 6 — React (`@cocpit/react`)
 

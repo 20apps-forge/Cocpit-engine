@@ -47,3 +47,7 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **React Server Components variant for Next.js App Router** (Phase 04).
 - [ ] **`<CocpitProvider>` global-singleton alternative** — currently a single instance per provider; if two providers are mounted, second wins (Phase 04).
 - [ ] **Support for React 19 concurrent features** (Phase 04).
+- [ ] **Interactive prompts for `init`** — `init` currently requires flags or uses defaults (Phase 05).
+- [ ] **`cocpit upgrade` / `cocpit doctor` commands** (Phase 05).
+- [ ] **`add-route` for `.ts` files uses a regex heuristic** — evaluate `ts-morph` if false positives appear (Phase 05).
+- [ ] **Windows path handling in templates** — untested this session (Phase 05).

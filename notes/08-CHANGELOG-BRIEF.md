@@ -51,3 +51,10 @@
 - Not delivered (deferred): RSC variant (logged in `99-OPEN-QUESTIONS.md`); `pnpm install`/test/build verification (skipped per user instruction).
 - New open questions: React Server Components variant, `<CocpitProvider>` global-singleton alternative, React 19 concurrent features ([`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md)).
 - Next phase recommended: `phase-05`
+
+## 2026-12-03 — Phase 05: CLI
+- Session goal: Implement `@cocpit/cli` with `init`, `add-route`, `dev`, `prepare` (prepare-only, no deploy).
+- Delivered: `packages/cli/**` directly on `main` (zero-external-dep CLI using `node:util` `parseArgs`, 7 bundled `.tpl` templates, `insertRouteIntoTS` heuristic, 6 unit/integration test files, `README.md`, `.changeset/cli-package.md`, `project/07-FEATURES.md` update).
+- Not delivered (deferred): Interactive prompts (deferred); `pnpm install`/test/build verification (skipped per user instruction).
+- New open questions: Interactive prompts for `init`, `cocpit upgrade`/`doctor`, `ts-morph` evaluation, Windows path handling ([`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md)).
+- Next phase recommended: `phase-06`
