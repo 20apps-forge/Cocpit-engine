@@ -17,8 +17,6 @@ declare global {
       "aside.note": string;
       "aside.tip": string;
       "builtWithStarlight.label": string;
-      "customUi.heading": string;
-      "customUi.text": string;
       "expressiveCode.copyButtonCopied": string;
       "expressiveCode.copyButtonTooltip": string;
       "expressiveCode.terminalWindowFallbackTitle": string;

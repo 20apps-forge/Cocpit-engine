@@ -72,4 +72,4 @@ Run 47221744248 exact source 70c6915150c7ea3ad8741b9748fb0284680bcc43/tree 8b865
 
 
 ### R04 typed translation contract correction — candidate only
-Applied Starlight 0.28.6's supported StarlightApp.I18n ambient extension in existing docs content config, using 42 distinct literal keys extracted from the pinned upstream schemas/i18n.ts. No runtime collection, translation data, dependency, public API or compiler suppression change. All prior canonical roots and full diagnostics retained. New hosted qualification mandatory before acceptance.
+Applied Starlight 0.28.6's supported StarlightApp.I18n ambient extension in existing docs content config, using 40 distinct literal keys extracted from the pinned upstream schemas/i18n.ts. No runtime collection, translation data, dependency, public API or compiler suppression change. All prior canonical roots and full diagnostics retained. New hosted qualification mandatory before acceptance.
