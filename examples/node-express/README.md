@@ -1,11 +1,5 @@
-# node-express example
+# Node.js Example
 
-Run the Cocpit engine inside an Express server (node adapter).
+This example demonstrates running the same `@cocpit/core` engine on Node.js (`>=20`) using `serveNode` from `@cocpit/core/node` and `cheerio` for HTML rewriting.
 
-## Files
-
-- `src/index.ts` — Express app bridging Node req/res to the engine's `fetch()`
-- `package.json` — scripts: `dev` (tsx watch), `start`
-
-Run with `pnpm --filter @cocpit/example-node-express dev`.
-See `MANIFEST.md` for the file listing.
+Run locally with `pnpm dev` and open `http://localhost:3000/tools/grouper`.
