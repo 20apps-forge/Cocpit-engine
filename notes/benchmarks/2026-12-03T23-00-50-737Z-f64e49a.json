@@ -1,0 +1,151 @@
+{
+  "timestamp": "2026-12-03T23:00:50.737Z",
+  "commit": "f64e49a",
+  "node": "v20.20.2",
+  "platform": "linux-x64",
+  "coldStartNode": {
+    "p50Ms": 31.608,
+    "p95Ms": 34.538,
+    "p99Ms": 34.538,
+    "minMs": 30.321,
+    "maxMs": 34.538,
+    "runs": 10
+  },
+  "latencyNode": {
+    "runtime": "node",
+    "p50Ms": 1.33,
+    "p95Ms": 2.393,
+    "p99Ms": 3.614,
+    "throughput": 685.77,
+    "runs": 1000,
+    "warmupRuns": 100,
+    "status": "ok"
+  },
+  "latencyCf": {
+    "runtime": "cloudflare-worker",
+    "p50Ms": 1.138,
+    "p95Ms": 1.596,
+    "p99Ms": 4.419,
+    "throughput": 802.19,
+    "runs": 1000,
+    "warmupRuns": 100,
+    "status": "ok"
+  },
+  "bundleSizes": [
+    {
+      "target": {
+        "package": "@cocpit/core",
+        "entry": "dist/index.js",
+        "limitGzip": 30720,
+        "category": "runtime"
+      },
+      "actualGzip": 447,
+      "limitGzip": 30720,
+      "headroom": 30273,
+      "status": "ok"
+    },
+    {
+      "target": {
+        "package": "@cocpit/core",
+        "entry": "dist/adapters/node.js",
+        "limitGzip": 16384,
+        "category": "adapter"
+      },
+      "actualGzip": 611,
+      "limitGzip": 16384,
+      "headroom": 15773,
+      "status": "ok"
+    },
+    {
+      "target": {
+        "package": "@cocpit/core",
+        "entry": "dist/adapters/cloudflare.js",
+        "limitGzip": 8192,
+        "category": "adapter"
+      },
+      "actualGzip": 233,
+      "limitGzip": 8192,
+      "headroom": 7959,
+      "status": "ok"
+    },
+    {
+      "target": {
+        "package": "@cocpit/config",
+        "entry": "dist/index.js",
+        "limitGzip": 12288,
+        "category": "runtime"
+      },
+      "actualGzip": 1740,
+      "limitGzip": 12288,
+      "headroom": 10548,
+      "status": "ok"
+    },
+    {
+      "target": {
+        "package": "@cocpit/sdk",
+        "entry": "dist/cocpit-sdk.iife.js",
+        "limitGzip": 18432,
+        "category": "browser"
+      },
+      "actualGzip": 3920,
+      "limitGzip": 18432,
+      "headroom": 14512,
+      "status": "ok"
+    },
+    {
+      "target": {
+        "package": "@cocpit/sdk",
+        "entry": "dist/cocpit-sdk.js",
+        "limitGzip": 15360,
+        "category": "browser"
+      },
+      "actualGzip": 3749,
+      "limitGzip": 15360,
+      "headroom": 11611,
+      "status": "ok"
+    },
+    {
+      "target": {
+        "package": "@cocpit/react",
+        "entry": "dist/index.js",
+        "limitGzip": 8192,
+        "category": "adapter"
+      },
+      "actualGzip": 1238,
+      "limitGzip": 8192,
+      "headroom": 6954,
+      "status": "ok"
+    },
+    {
+      "target": {
+        "package": "@cocpit/cli",
+        "entry": "dist/index.js",
+        "limitGzip": 24576,
+        "category": "cli"
+      },
+      "actualGzip": 5224,
+      "limitGzip": 24576,
+      "headroom": 19352,
+      "status": "ok"
+    },
+    {
+      "target": {
+        "package": "@cocpit/types",
+        "entry": "dist/index.js",
+        "limitGzip": 2048,
+        "category": "types"
+      },
+      "actualGzip": 57,
+      "limitGzip": 2048,
+      "headroom": 1991,
+      "status": "ok"
+    }
+  ],
+  "status": "ok",
+  "provenance": {
+    "note": "Exact summary fields extracted from verified raw artifact; raw sample arrays omitted. Raw JSON remains in artifact.",
+    "artifact": 15781319393,
+    "rawSha256": "d2ae038091db3672d400b9de9efb8b81d417b74cafe926d3636850ab824fbd54",
+    "commit": "f64e49a871e7771f22e065a386567b0ad0eccc01"
+  }
+}
