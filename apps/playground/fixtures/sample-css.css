@@ -1,0 +1,6 @@
+body {
+  background: url(/logo.svg);
+}
+.local {
+  background: url(local.png);
+}
