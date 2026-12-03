@@ -35,7 +35,7 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **JS asset path rewriting (Phase 06):** Best-effort JS bundle path rewriting deferred.
 - [ ] **Request timeout in `proxyRequest` (Phase 11):** Implemented with `AbortController` (default 10s); verify in CI.
 - [ ] **Redirect handling (Phase 11):** Currently pass-through (`redirect: "manual"`); revisit `Location` header rewriting if tools break.
-- [ ] **Session/cookie domain scoping (Phase 12):** Cookie scoping across main domain and subdomain needs security design pass.
+- [ ] **Session/cookie domain scoping (Phase 12):** Implemented 3-mode `Set-Cookie` scoping; verify against live origin tools.
 - [ ] **Retry with exponential backoff (Phase 11):** Implemented for `proxyRequest` GET/HEAD; SDK `sendEvents` retry remains open.
 - [ ] **Server-side event validation schema (Phase 12):** Currently shallow (`id`, `type`, `ts`) in `createCollector()`.
 - [ ] **Rate limiting on collector endpoint (Phase 12):** Protect collector against event flooding.
@@ -85,3 +85,9 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **Brotli decode availability on CF Workers — confirm with a runtime probe test** (Phase 11).
 - [ ] **Retry metrics export (observability hook)** (Phase 11).
 - [ ] **Timeout override per-route in `ToolRoute` (currently engine-global)** (Phase 11).
+- [ ] **Rate limiting on the collector endpoint (state backend required)** (Phase 12).
+- [ ] **CSP nonce generation via HTML rewriter** (Phase 12).
+- [ ] **Server-side event schema validation (zod schema for `CocpitEvent`)** (Phase 12).
+- [ ] **Cross-package HMAC duplication between `@cocpit/core` and `@cocpit/sdk` — evaluate extracting `@cocpit/crypto` when third consumer appears** (Phase 12).
+- [ ] **`__Host-` prefix behavior under `scoped-parent` — currently down-scoped to `scoped`; confirm no origin tools break** (Phase 12).
+- [ ] **CSP `report-to` and `report-uri` rewrite when target is on origin — deliberately not rewritten; document any breakage** (Phase 12).

@@ -1,6 +1,6 @@
 # @cocpit/core
 
-The Cocpit orchestration engine built on Hono: path-based routing, reverse proxying, HTML/CSS/sourcemap rewriting (canonical URLs + asset paths), production hardening (timeouts, retries, request-id tracing, decompression), and runtime adapters for Cloudflare Workers and Node.js.
+The Cocpit orchestration engine built on Hono: path-based routing, reverse proxying, HTML/CSS/sourcemap rewriting (canonical URLs + asset paths), production hardening (timeouts, retries, request-id tracing, decompression), security controls (cookie scoping, security header preservation, CSP rewriting, collector HMAC), and runtime adapters for Cloudflare Workers and Node.js.
 
 ## Install
 
@@ -85,7 +85,7 @@ export default app;
 
 | Subpath | Exports |
 | --- | --- |
-| `@cocpit/core` (`.`) | `createEngine`, `applyRewriters`, `createCollector`, `resolveRoute`, `proxyRequest`, `rewriteHtml`, `rewriteCss`, `rewriteSourcemapComment`, `withRetries`, `DEFAULT_RETRY`, `decompressResponse`, `canDecode`, `normalizeEncoding`, `generateRequestId`, `resolveRequestId`, `stampResponse`, `noopCircuitBreaker`, `createConsoleLogger`, `noopLogger`, `joinUrl`, `stripPrefix`, `matchesPath`, error classes, and TypeScript types |
+| `@cocpit/core` (`.`) | `createEngine`, `applyRewriters`, `createCollector`, `resolveRoute`, `proxyRequest`, `rewriteHtml`, `rewriteCss`, `rewriteSourcemapComment`, `withRetries`, `DEFAULT_RETRY`, `decompressResponse`, `canDecode`, `normalizeEncoding`, `generateRequestId`, `resolveRequestId`, `stampResponse`, `noopCircuitBreaker`, `resolveCookiePolicy`, `rewriteSetCookie`, `preserveSecurityHeaders`, `rewriteCspForPrefix`, `rewriteCspHeaders`, `SECURITY_HEADERS`, `signHmac`, `verifyHmac`, `decodeSecret`, `constantTimeEqual`, `createConsoleLogger`, `noopLogger`, `joinUrl`, `stripPrefix`, `matchesPath`, error classes, and TypeScript types |
 | `@cocpit/core/node` (`./node`) | `serveNode` (dynamically imports `@hono/node-server`) |
 | `@cocpit/core/cloudflare` (`./cloudflare`) | `createWorkerHandler` |
 
@@ -100,6 +100,15 @@ export default app;
 ### Behavioral changes since Phase 06
 
 Proxy requests now apply a **10-second default timeout** per attempt (`timeoutMs: 10000`) instead of waiting indefinitely. Set `timeoutMs: 0` in `createEngine()` or `proxyRequest()` to restore unbounded waits.
+
+## Security
+
+- **Cookie scoping:** `ToolRoute.cookies` supports `"scoped"` (default; strips `Domain=`), `"scoped-parent"` (rewrites `Domain=` to `.parentDomain`), and `"passthrough"`. `__Host-` cookies always strip `Domain=`.
+- **Security headers:** `preserveSecurityHeaders()` ensures all 10 security-sensitive headers (`CSP`, `X-Frame-Options`, `HSTS`, etc.) survive proxy transformations.
+- **Optional CSP rewriting:** Set `route.rewriteCsp: true` (off by default) to prefix root-relative paths in URL-source CSP directives with `route.path`.
+- **Collector integrity:** `createCollector()` supports `originAllowlist` and Web Crypto `hmac` verification (`X-Cocpit-Signature`, `X-Cocpit-Timestamp`, `X-Cocpit-Key-Id`).
+
+See [`SECURITY.md`](./SECURITY.md) for the full threat model and recommendations.
 
 ## Rewriter parity
 
@@ -118,7 +127,7 @@ See [`PARITY.md`](./PARITY.md) for the current parity summary and known divergen
 
 Unmatched paths (including `/`) return a plain `404` JSON response without reading `cocpit.config.ts` directly or serving fallback HTML.
 
-This package intentionally excludes auth, CORS middleware, caching, and minification in the current release — see [`project/13-NON-GOALS.md`](../../project/13-NON-GOALS.md).
+This package intentionally excludes user-auth session stores, rate limiting, caching, and minification in the current release — see [`project/13-NON-GOALS.md`](../../project/13-NON-GOALS.md).
 
 ## Error codes
 

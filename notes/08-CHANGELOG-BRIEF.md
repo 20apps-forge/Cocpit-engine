@@ -102,3 +102,10 @@
 - Not delivered (deferred): Stateful circuit breaker, streaming rewrites, brotli on CF; `pnpm install`/build/test/lint/typecheck/size verification (skipped per user instruction).
 - New open questions: 5 Phase 11 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
 - Next phase recommended: `phase-12`
+
+## 2026-12-03 — Phase 12: Security and auth
+- Session goal: Harden cookie scoping, security header preservation, optional CSP rewriting, and collector/SDK HMAC verification.
+- Delivered: `cookies.ts`, `headers.ts`, `collector/hmac.ts`, extended `collector.ts`, `engine.ts`, `@cocpit/types`, `@cocpit/config`, `@cocpit/sdk` HMAC transport, `packages/core/SECURITY.md`, tests, `.changeset/security-and-auth.md`.
+- Not delivered (deferred): Rate limiting, CSP nonce generation, server-side event schema; `pnpm install`/build/test/lint/typecheck/size verification (skipped per user instruction).
+- New open questions: 6 Phase 12 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-13`

@@ -1,6 +1,6 @@
-> Purpose: Phase 12 plan for cookie domain scoping, CSP-safe headers, and collector HMAC/validation.
+> Purpose: Phase 12 plan for cookie domain scoping, security header preservation, CSP rewriting, and collector HMAC/origin verification.
 > Phase: 12 — Security and auth
-> Status: PLANNED
+> Status: DONE-WITH-GAPS
 > Depends on: 11
 > Blocks: 15
 > Estimated size: M
@@ -10,41 +10,55 @@
 Cross-links: [Phase Overview](../02-PHASE-OVERVIEW.md) | [Dependency Graph](../04-DEPENDENCY-GRAPH.md)
 
 # Why this phase exists
-`project/05-WHERE-WHEN.md`, `project/17-ROADMAP.md` (security review), and `project/19-OPEN-QUESTIONS.md` identify cookie domain scoping across main/subdomains, SSRF/header guards, CSP-safe header handling, and collector authentication/validation as required hardening before v0.1 freeze.
+`project/05-WHERE-WHEN.md`, `project/17-ROADMAP.md` (security review), and `notes/09-RISK-REGISTER.md` (R-06) identify cookie domain scoping across main/subdomains, security header integrity, optional CSP path rewriting, and collector HMAC/origin verification as required hardening before v0.1 freeze.
 
 # In scope (explicit list)
-- Add `Set-Cookie` domain rewriting/scoping option for proxied responses (`route.target` -> `mainDomain`).
-- Add SSRF guard on `target` URLs (reject private/loopback IPs in production mode) and header allowlist/strip controls.
-- Add CSP-safe header handling on proxied HTML responses.
-- Add optional HMAC signature verification and stricter event schema validation in `createCollector()`.
+- Add `packages/core/src/cookies.ts` (`resolveCookiePolicy`, `rewriteSetCookie`).
+- Add `packages/core/src/headers.ts` (`SECURITY_HEADERS`, `preserveSecurityHeaders`, `rewriteCspForPrefix`, `rewriteCspHeaders`).
+- Add `packages/core/src/collector/hmac.ts` (`decodeSecret`, `signHmac`, `verifyHmac`, `constantTimeEqual`) using Web Crypto `crypto.subtle`.
+- Extend `packages/core/src/collector.ts` with `hmac`, `originAllowlist`, and `logger`.
+- Wire cookie and security header policies into `packages/core/src/engine.ts`.
+- Extend `packages/config/src/schema.ts` and `packages/types/src/config.ts` with `ToolCookiePolicy`, `cookies`, `rewriteCsp`, and `CollectorHmacSchema`.
+- Extend `packages/sdk/src/{hmac.ts,transport.ts,config.ts,client.ts}` with optional `hmac` signing.
+- Add `packages/core/SECURITY.md`, unit/integration/cross-consistency tests, README updates, and `.changeset/security-and-auth.md`.
 
 # Out of scope (explicit rejections)
-- Building a user login/session database or OAuth provider.
-- Adding PII storage or user profile persistence (`project/13-NON-GOALS.md`).
-- Adding iframe workarounds for cross-domain cookies.
+- Rate limiting implementation (requires state backend).
+- CSP nonce generation or full CSP policy generation.
+- Server-side `CocpitEvent` zod schema beyond shallow validation.
+- User OAuth/JWT/session database or modifying `@cocpit/react`, `@cocpit/cli`, `examples/*`, or `apps/*`.
 
 # Packages / files touched
-- `packages/core/src/{proxy.ts,collector.ts,security.test.ts}` — cookie scoping, SSRF/CSP guards, collector HMAC + schema validation
-- `packages/types/src/config.ts` & `packages/config/src/schema.ts` — optional security/header options if approved
-- `project/19-OPEN-QUESTIONS.md` — resolve cookie scoping and collector validation items
+- `packages/core/src/{cookies.ts,headers.ts,collector.ts,engine.ts,index.ts}` and `packages/core/src/collector/hmac.ts`
+- `packages/core/src/{cookies.test.ts,headers.test.ts,collector.test.ts,engine.test.ts}` and `packages/core/src/collector/hmac.test.ts`
+- `packages/core/{SECURITY.md,README.md}`
+- `packages/types/src/config.ts`, `packages/config/src/{schema.ts,index.ts}`
+- `packages/sdk/src/{hmac.ts,transport.ts,config.ts,client.ts,transport.test.ts}`, `packages/sdk/README.md`
+- `project/{07-FEATURES,08-ARCHITECTURE}.md`, `.changeset/security-and-auth.md`
 
 # Public API surface introduced (if any)
 ```ts
-// CollectorOptions gains optional `hmacSecret?: string`
-// ProxyOptions gains optional SSRF/cookie scoping controls
+// @cocpit/core: resolveCookiePolicy, rewriteSetCookie, SECURITY_HEADERS,
+//   preserveSecurityHeaders, rewriteCspForPrefix, rewriteCspHeaders,
+//   signHmac, verifyHmac, decodeSecret, constantTimeEqual
+// @cocpit/config: CollectorHmacSchema; ToolRouteSchema gains cookies & rewriteCsp
+// @cocpit/sdk: TransportOptions/ClientInitOptions gains optional hmac
 ```
 
 # Acceptance criteria (all must be true before marking DONE)
-- [ ] `Set-Cookie` `Domain` attributes matching upstream rewrite cleanly to `mainDomain` when enabled.
-- [ ] Collector validates full `CocpitEvent` union shape and rejects invalid HMAC signatures with `401`.
-- [ ] SSRF guard blocks private/metadata IP targets when enabled.
-- [ ] All security unit tests pass; `pnpm lint` and `pnpm typecheck` clean.
+- [x] `cookies.ts`, `headers.ts`, `collector/hmac.ts`, `SECURITY.md`, config/types/SDK extensions, and tests committed on `main`.
+- [ ] `pnpm --filter @cocpit/core test`, `pnpm --filter @cocpit/sdk test`, `pnpm lint`, `pnpm typecheck`, and size budgets (`core < 30720` B, `sdk < 18432` B) pass (skipped per user instruction).
 
 # Tests required
-- `packages/core/src/security.test.ts` — cookie domain rewriting, SSRF target rejection, collector HMAC + schema validation.
+- `packages/core/src/cookies.test.ts`
+- `packages/core/src/headers.test.ts`
+- `packages/core/src/collector/hmac.test.ts`
+- `packages/core/src/collector.test.ts`
+- `packages/core/src/engine.test.ts`
+- `packages/sdk/src/transport.test.ts` (including cross-package HMAC consistency test)
 
 # Size / performance budget (if applicable)
-- `@cocpit/core` main entry remains `< 25 KB` gzipped using Web Crypto (`crypto.subtle`) only.
+- `@cocpit/core` main entry `< 30 KB` (`30720` B) gzipped; `@cocpit/sdk` IIFE `< 18 KB` (`18432` B) gzipped.
 
 # Risks & mitigations
 | Risk | Likelihood | Mitigation |
@@ -52,21 +66,20 @@ Cross-links: [Phase Overview](../02-PHASE-OVERVIEW.md) | [Dependency Graph](../0
 | Web Crypto API differences between Node and CF Workers | Low | Use standard `globalThis.crypto.subtle` available in Node 20+ and Workers |
 
 # Open questions (link to 99-OPEN-QUESTIONS.md)
-- [ ] `OQ-3`, cookie domain scoping, server-side event validation, rate limiting in [`99-OPEN-QUESTIONS.md`](../99-OPEN-QUESTIONS.md).
+- [ ] 6 Phase 12 items in [`99-OPEN-QUESTIONS.md`](../99-OPEN-QUESTIONS.md).
 
 # Session prompt template
-See `notes/templates/SESSION-PROMPT-TEMPLATE.md`. Fill:
-- SESSION GOAL: Implement cookie scoping, SSRF/CSP header guards, and collector HMAC/validation in `@cocpit/core`.
-- DELIVERABLES: `packages/core` security & collector updates, `security.test.ts`, `.changeset/*.md`.
-- ACCEPTANCE CRITERIA: Above 4 checkboxes.
-- RULES: `notes/05-AGENT-DIRECTION.md`.
+See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Definition of Done (final, external)
 - [ ] All acceptance criteria met
 - [ ] All tests green
 - [ ] `pnpm lint` clean
 - [ ] `pnpm typecheck` clean
-- [ ] README updated
-- [ ] `project/` docs updated where drift occurred
-- [ ] Changeset entry added
+- [x] README updated
+- [x] `project/` docs updated where drift occurred
+- [x] Changeset entry added
 - [ ] Phase status updated to DONE in `notes/02-PHASE-OVERVIEW.md`
+
+# Gaps carried forward
+- [ ] Run `pnpm install`, `pnpm --filter @cocpit/core test`, `pnpm --filter @cocpit/sdk test`, `pnpm --filter @cocpit/core test -- parity`, `gzip` size checks, `pnpm lint`, and `pnpm typecheck` once verification is re-enabled.

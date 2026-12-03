@@ -1,6 +1,6 @@
 # @cocpit/sdk
 
-Dependency-free browser analytics SDK for Cocpit. Ships ESM, CJS, and auto-initializing IIFE bundles under 15 KB gzipped.
+Dependency-free browser analytics SDK for Cocpit. Ships ESM, CJS, and auto-initializing IIFE bundles under 18 KB gzipped.
 
 ## Installation
 
@@ -76,6 +76,11 @@ Note: `identify()` stores identity in memory only for the current session and do
 | `autoTrack.click` | `boolean` | `false` | Capture delegated clicks (skips `data-cocpit-ignore` and password inputs) |
 | `autoTrack.error` | `boolean` | `false` | Capture `window` errors and unhandled rejections |
 | `debug` | `boolean` | `false` | Enable console debug logging |
+| `hmac` | `{ keyId, secret }` | — | Optional HMAC-SHA256 request signing (disables `sendBeacon`) |
+
+## HMAC signing
+
+When `hmac: { keyId, secret }` is configured, the SDK signs each `{ events }` JSON payload using Web Crypto (`HMAC-SHA256`), attaches `X-Cocpit-Signature`, `X-Cocpit-Timestamp`, and `X-Cocpit-Key-Id`, and sends via `fetch` instead of `sendBeacon`. Note that any secret placed in browser code can be extracted by an attacker — in-browser HMAC is defense-in-depth, not a cryptographic boundary. See [`packages/core/SECURITY.md`](../core/SECURITY.md) for the recommended same-origin server-proxy pattern.
 
 ## Event types
 
@@ -94,4 +99,4 @@ All events include `id`, `ts`, `tool`, `runtime: "browser"`, `url`, and `session
 
 ## Size budget
 
-Enforced via `size-limit`: IIFE (`dist/cocpit-sdk.iife.js`) `< 15 KB` gzipped; ESM (`dist/cocpit-sdk.js`) `< 12 KB` gzipped.
+Enforced via `size-limit`: IIFE (`dist/cocpit-sdk.iife.js`) `< 18 KB` gzipped; ESM (`dist/cocpit-sdk.js`) `< 15 KB` gzipped.

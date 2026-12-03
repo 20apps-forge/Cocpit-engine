@@ -134,3 +134,13 @@ Implemented in `phase-04`:
 - [x] Structured error responses — `phase-11`
 - [ ] Stateful circuit breaker — future
 - [ ] Streaming body rewrites for oversized responses — future
+
+## Pillar 11 — Security
+
+- [x] Cookie domain scoping (3 modes) — `phase-12`
+- [x] Security header preservation — `phase-12`
+- [x] Optional CSP rewriting — `phase-12`
+- [x] HMAC collector verification — `phase-12`
+- [x] Collector origin allowlist — `phase-12`
+- [ ] Rate limiting — future
+- [ ] CSP nonce generation — future
