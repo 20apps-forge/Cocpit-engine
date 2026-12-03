@@ -116,3 +116,10 @@
 - Not delivered (deferred): Real backend storage, real-time updates, auth, retention; `pnpm install`/build/test/lint/typecheck verification (skipped per user instruction).
 - New open questions: 5 Phase 13 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
 - Next phase recommended: `phase-14`
+
+## 2026-12-03 — Phase 14: Performance benchmarks
+- Session goal: Establish bundle-size, Node cold-start, and Node/CF proxy latency benchmarks and regression guard scripts.
+- Delivered: `scripts/bench/` (`size-limit.config.json`, `bundle-size.ts`, `cold-start.node.ts`, `latency.node.ts`, `latency.cf.ts`, `run-all.ts`, `report.ts`, `baselines.json`, `README.md`, `fixtures/*`), `notes/benchmarks/`, `docs/BENCHMARKS.md`, root `package.json` scripts + `tsx`, `project/07-FEATURES.md`, `.changeset/performance-benchmarks.md`.
+- Not delivered (deferred): `.github/workflows/bench.yml` (MCP token lacks `workflow` scope), memory benchmarks, high-concurrency load testing; `pnpm build`/`bench:update-baseline`/`bench:report` execution (skipped per user instruction).
+- New open questions: 5 Phase 14 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-15`

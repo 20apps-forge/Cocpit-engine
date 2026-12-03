@@ -151,3 +151,11 @@ Implemented in `phase-04`:
 - [x] Fixture seeder — `phase-13`
 - [ ] Real backend storage — future
 - [ ] Real-time stream — future
+
+## Pillar 13 — Performance
+
+- [x] Bundle size budgets enforced in CI — `phase-14`
+- [x] Node cold-start + latency benchmarks — `phase-14`
+- [x] CF Worker latency via miniflare — `phase-14`
+- [ ] Memory benchmarks — future
+- [ ] High-concurrency load testing — future

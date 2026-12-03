@@ -4,7 +4,7 @@
 
 # Current State
 
-Snapshot based on `main` after Phase 13 implementation (verification deferred per user instruction).
+Snapshot based on `main` after Phase 14 implementation (verification deferred per user instruction).
 
 ## Section A — Packages
 
@@ -35,3 +35,11 @@ Snapshot based on `main` after Phase 13 implementation (verification deferred pe
 | `@cocpit-docs/docs` | `apps/docs` | Astro Starlight documentation site (30 pages) | `DONE-WITH-GAPS` (Phase 09) |
 | `@cocpit-playground/playground` | `apps/playground` | Vite 5 + React 18 local dev route/rewriter harness | `DONE-WITH-GAPS` (Phase 10) |
 | `@cocpit-dashboard/dashboard` | `apps/dashboard` | Vite + React, dev-only, 4 test files, JSONL storage | `DONE-WITH-GAPS` (Phase 13) |
+
+## Section F — Benchmarks
+
+| Command | Purpose | Current p50 / Status |
+| --- | --- | --- |
+| `pnpm bench` | Run bundle-size, Node cold-start, Node latency, and CF latency benchmarks | Pending initial CI/online run |
+| `pnpm bench:update-baseline` | Capture initial `scripts/bench/baselines.json` values | Pending initial CI/online run |
+| `pnpm bench:report` | Regenerate `docs/BENCHMARKS.md` from latest `notes/benchmarks/*.json` | Pending initial CI/online run |

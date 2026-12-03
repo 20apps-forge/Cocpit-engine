@@ -8,7 +8,7 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 
 ## Blocking
 
-- [ ] **CI workflow lockfile mode & parity job (`.github/workflows/ci.yml`):** Because development runs directly via GitHub without a local PC, `.github/workflows/ci.yml` needs `pnpm install --no-frozen-lockfile` (plus `pnpm --filter @cocpit/sdk size` and the `parity` job running `pnpm --filter @cocpit/core test -- parity`) updated once by a repo maintainer with `workflow` token scope.
+- [ ] **CI workflow lockfile mode, parity job & bench job (`.github/workflows/{ci,bench}.yml`):** Because development runs directly via GitHub without a local PC, `.github/workflows/ci.yml` (`pnpm install --no-frozen-lockfile`, `size`, `parity` job) and `.github/workflows/bench.yml` (`pnpm bench` + `docs/BENCHMARKS.md` diff guard) need to be committed once by a repo maintainer with `workflow` token scope.
 
 ## Blocking — Phase 02/03 verification
 
@@ -96,3 +96,8 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **PII policy — recommend an explicit warning in `SECURITY.md` if the dashboard ever ingests real events** (Phase 13).
 - [ ] **Time-series chart is hand-rolled SVG; evaluate if a lightweight chart lib is worth the bundle cost when a third panel type is added** (Phase 13).
 - [ ] **Real-time updates via SSE / WebSocket — deferred** (Phase 13).
+- [ ] **Memory benchmarks (RSS, heap) — deferred** (Phase 14).
+- [ ] **High-concurrency load testing (`wrk`, `autocannon`) — deferred** (Phase 14).
+- [ ] **Cache hit-rate benchmarks once Phase 11 caching lands** (Phase 14).
+- [ ] **Benchmark flakiness on CI runners — tolerance may need tuning after 4 weeks of data** (Phase 14).
+- [ ] **Baseline update policy — should a baseline update require 2 reviewer approvals?** (Phase 14).

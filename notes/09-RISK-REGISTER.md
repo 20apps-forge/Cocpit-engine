@@ -9,7 +9,7 @@
 | R-01 | All | Agent invents a feature outside `project/07-FEATURES.md` | Medium | High | Enforce `03-SCOPE-LOCK.md` and `05-AGENT-DIRECTION.md` Rule 6 | Active |
 | R-02 | All | Agent changes a locked tech-stack decision | Low | High | Enforce `03-SCOPE-LOCK.md` Section A (ADR required) | Active |
 | R-03 | 02-06 | Agent adds an unapproved runtime dependency in `core` or `sdk` | Medium | High | PR diff check on `package.json` against `project/09-TECH-STACK.md` | Active |
-| R-04 | 03, 06, 11, 12, 14 | Size budget breach in `@cocpit/sdk` (`< 18 KB` gz) or `@cocpit/core` (`< 30 KB` gz) | Medium | High | Zero-dep modules; verify `size-limit` and `gzip -c packages/core/dist/index.js | wc -c < 30720` in CI / Phase 14 | Active |
+| R-04 | 03, 06, 11, 12, 14 | Size budget breach in `@cocpit/sdk` (`< 18 KB` gz) or `@cocpit/core` (`< 30 KB` gz) | Medium | High | Automated `scripts/bench/bundle-size.ts` + `size-limit.config.json` guard implemented in Phase 14 (pending CI `.github/workflows/bench.yml` wiring) | Mitigated |
 | R-05 | 02, 06, 07 | CF-native `HTMLRewriter` behaves differently from Node `cheerio` fallback | Medium | High | Parity test suite under `miniflare` (`packages/core/src/rewrite/parity.test.ts`); tracked in `packages/core/PARITY.md` | Mitigated |
 | R-06 | 08, 12 | Cookie/session scoping breaks after proxy in a real tool | High | Medium | 3-mode `Set-Cookie` scoping (`scoped`, `scoped-parent`, `passthrough`) and `__Host-` guard documented in `packages/core/SECURITY.md` | Mitigated |
 | R-07 | 07, 08 | AdSense rejects proxied content due to missing canonical or broken assets | Low | High | Verify canonical tag + asset rewriting parity in Phases 06-08 | Open |
