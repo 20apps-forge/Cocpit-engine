@@ -30,7 +30,7 @@ Map URL path prefixes to upstream origins.
 - [x] Inline `<style>` `url()` and `@import` rewriting — `phase-06`.
 - [ ] SDK snippet injected when `sdk.enabled` is true.
 - [ ] `injectHead` / `injectBody` / `stripSelectors` options honored.
-- [ ] Streaming rewrite on CF (`HTMLRewriter`), buffered cheerio fallback on Node (parity tests in `phase-07`).
+- [x] Streaming rewrite on CF (`HTMLRewriter`), buffered cheerio fallback on Node (parity suite added in `phase-07`).
 
 ### F4. CSS & sourcemap rewriting
 
@@ -112,6 +112,8 @@ Implemented in `phase-04`:
 
 ## Pillar 8 — Quality gates
 
+- [x] CF-native vs Node parity test suite — `phase-07`.
+- [x] Miniflare-based test harness — `phase-07`.
 - [ ] Every exported function has ≥1 unit test (Vitest).
 - [ ] Every public API has TSDoc.
 - [ ] Zero Biome lint warnings.

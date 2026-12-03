@@ -89,6 +89,12 @@ export default app;
 | `@cocpit/core/node` (`./node`) | `serveNode` (dynamically imports `@hono/node-server`) |
 | `@cocpit/core/cloudflare` (`./cloudflare`) | `createWorkerHandler` |
 
+## Rewriter parity
+
+Both the Cloudflare Workers native `HTMLRewriter` path and the Node `cheerio` fallback path are tested against the same 13-fixture corpus in `test/fixtures/rewrite/` via `src/rewrite/parity.test.ts` (powered by `miniflare`).
+
+See [`PARITY.md`](./PARITY.md) for the current parity summary and known divergences. Any new fixture that surfaces a divergence must be added to `PARITY.md` and, if it is a bug, fixed before merging.
+
 ## Rewriter limitations
 
 - **No JS source-code rewriting:** Dynamic `import()`, `fetch()`, WebSocket URLs, and service worker URLs in JS bundles are not rewritten (only `sourceMappingURL` comments are rewritten).

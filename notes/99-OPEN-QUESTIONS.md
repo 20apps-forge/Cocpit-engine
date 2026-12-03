@@ -8,7 +8,7 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 
 ## Blocking
 
-- [ ] **CI workflow lockfile mode (`.github/workflows/ci.yml`):** Because development runs directly via GitHub without a local PC, `.github/workflows/ci.yml` needs `pnpm install --no-frozen-lockfile` (plus `pnpm --filter @cocpit/sdk size` and `dist/` grep checks) updated once by a repo maintainer with `workflow` token scope so CI runs cleanly on every PR and push.
+- [ ] **CI workflow lockfile mode & parity job (`.github/workflows/ci.yml`):** Because development runs directly via GitHub without a local PC, `.github/workflows/ci.yml` needs `pnpm install --no-frozen-lockfile` (plus `pnpm --filter @cocpit/sdk size` and the `parity` job running `pnpm --filter @cocpit/core test -- parity`) updated once by a repo maintainer with `workflow` token scope.
 
 ## Blocking — Phase 02/03 verification
 
@@ -24,9 +24,9 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **OQ-7 — Absolute-URL links in HTML (Phase 06):** Decide whether `<a href>` pointing to upstream origin should rewrite to `mainDomain`.
 - [ ] **OQ-8 — SPA framework coverage (Phase 08):** Verify `CocpitProvider` and pageview tracking in `examples/nextjs-app` (App Router).
 - [ ] **OQ-9 — IIFE global name (Phase 08):** Confirm `window.Cocpit` alongside `window.__COCPIT__` in browser tests.
-- [ ] **CF-native `HTMLRewriter` tests (Phase 07):** Deferred until `miniflare` test harness is added.
-- [ ] **CSS `<link>` and `<style>` content rewriting (Phase 06):** External CSS rewriting deferred from Phase 02.
-- [ ] **JS asset path rewriting (Phase 06):** Best-effort JS bundle path rewriting deferred from Phase 02.
+- [ ] **CF-native `HTMLRewriter` tests (Phase 07):** Harness & fixtures committed; run `miniflare` suite in CI.
+- [ ] **CSS `<link>` and `<style>` content rewriting (Phase 06):** External CSS rewriting implemented; verify in CI.
+- [ ] **JS asset path rewriting (Phase 06):** Best-effort JS bundle path rewriting deferred.
 - [ ] **Request timeout in `proxyRequest` (Phase 11):** Needs per-runtime `AbortController` wiring.
 - [ ] **Redirect handling (Phase 11):** Currently pass-through (`redirect: "manual"`); revisit `Location` header rewriting if tools break.
 - [ ] **Session/cookie domain scoping (Phase 12):** Cookie scoping across main domain and subdomain needs security design pass.
@@ -56,4 +56,8 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **Sourcemap rewriting can match inside JS string literals** — known limitation (Phase 06).
 - [ ] **CSS comment content is not URL-rewritten** — documented limitation (Phase 06).
 - [ ] **`<img srcset>` with data URL containing comma** — verify browser-consistent behavior across tools (Phase 06).
-- [ ] **`<video poster>`, `<track src>`, `<source src>`** — currently handled by the same attribute list; confirm no regressions in the wild (Phase 06).
+- [ ] **`<video poster>`, `<track src>`, `<source src>`** — currently handled by the same attribute list; confirm no regressions observed in the wild (Phase 06).
+- [ ] **Miniflare version pin** — revisit every 3 months or on major CF runtime updates (Phase 07).
+- [ ] **Parity test coverage for `<video poster>`, `<source srcset>`, `<track src>`, and inline SVG `xlink:href`** — deferred (Phase 07).
+- [ ] **Parity under `br` content-encoding** — deferred to Phase 11 (Phase 07).
+- [ ] **Long-running parity guard** — re-run on CF runtime version bumps via scheduled CI (Phase 07).

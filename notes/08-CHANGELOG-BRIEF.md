@@ -65,3 +65,11 @@
 - Not delivered (deferred): JS source rewriting, decompression of encoded bodies, caching, minification; `pnpm install`/test/build verification (skipped per user instruction).
 - New open questions: 6 Phase 06 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
 - Next phase recommended: `phase-07`
+
+## 2026-12-03 — Phase 07: CF-native rewriter parity
+- Session goal: Add `miniflare`-based CF vs Node parity test harness, 13 fixtures, `PARITY.md`, and docs.
+- Delivered: `packages/core/test/helpers/{miniflare,node-rewrite}.ts`, `packages/core/test/fixtures/rewrite/*` (13 fixtures + `index.json`), `rewriter-worker.mjs`, `src/rewrite/parity.test.ts`, `PARITY.md`, `packages/core/README.md` parity section, `.changeset/cf-parity.md`.
+- Divergences found: Pending `miniflare` execution (0 documented so far; see `packages/core/PARITY.md`).
+- Not delivered (deferred): `.github/workflows/ci.yml` `parity` job (MCP token lacks `workflow` scope); `pnpm install`/test/build verification (skipped per user instruction).
+- New open questions: 4 Phase 07 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-08`
