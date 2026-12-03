@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
-import { applyRewriters } from "./engine";
+import type { CocpitConfig } from "@cocpit/types";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { applyRewriters, createEngine } from "./engine";
+import { ProxyRetriesExhaustedError, ProxyTimeoutError, ProxyUpstreamError } from "./errors";
+import * as proxyMod from "./proxy";
 import * as cssMod from "./rewrite/css";
 import * as htmlMod from "./rewrite/html";
 import * as sourcemapMod from "./rewrite/sourcemap";
@@ -10,6 +13,18 @@ const ctx: htmlMod.RewriteContext = {
   useNativeRewriter: false,
   runtime: "node",
 };
+
+const baseConfig: CocpitConfig = {
+  mainDomain: "https://vib.tools",
+  routes: [{ path: "/tools/grouper", target: "https://grouper.vib.tools" }],
+};
+
+const originalFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+});
 
 describe("applyRewriters", () => {
   it("dispatches HTML to rewriteHtml", async () => {
@@ -70,5 +85,148 @@ describe("applyRewriters", () => {
       enc: "gzip",
       ct: "text/html",
     });
+  });
+});
+
+describe("createEngine hardening", () => {
+  it("disables timeout when timeoutMs is 0", async () => {
+    globalThis.fetch = vi.fn().mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 25));
+      return new Response("<html><head></head></html>", {
+        headers: { "content-type": "text/html" },
+      });
+    });
+
+    const engine = createEngine({ config: baseConfig, timeoutMs: 0, runtime: "node" });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.status).toBe(200);
+  });
+
+  it("disables retries when retry is null", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error("down"));
+    globalThis.fetch = fetchMock;
+
+    const engine = createEngine({ config: baseConfig, retry: null, runtime: "node" });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns 404 JSON with requestId when no route matches", async () => {
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const res = await engine.fetch(new Request("https://vib.tools/missing"));
+    expect(res.status).toBe(404);
+    expect(res.headers.get("x-request-id")).toBeTruthy();
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.error).toBe("ROUTE_NOT_FOUND");
+    expect(body.requestId).toBe(res.headers.get("x-request-id"));
+  });
+
+  it("returns 504 JSON with requestId on ProxyTimeoutError", async () => {
+    vi.spyOn(proxyMod, "proxyRequest").mockRejectedValue(
+      new ProxyTimeoutError("https://grouper.vib.tools/", "req-504"),
+    );
+
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const res = await engine.fetch(
+      new Request("https://vib.tools/tools/grouper", { headers: { "x-request-id": "req-504" } }),
+    );
+    expect(res.status).toBe(504);
+    expect(res.headers.get("x-request-id")).toBe("req-504");
+    expect(await res.json()).toMatchObject({ error: "PROXY_TIMEOUT", requestId: "req-504" });
+  });
+
+  it("returns 502 JSON with requestId on ProxyUpstreamError", async () => {
+    vi.spyOn(proxyMod, "proxyRequest").mockRejectedValue(
+      new ProxyUpstreamError("https://grouper.vib.tools/", new Error("conn refused"), "req-502"),
+    );
+
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const res = await engine.fetch(
+      new Request("https://vib.tools/tools/grouper", { headers: { "x-request-id": "req-502" } }),
+    );
+    expect(res.status).toBe(502);
+    expect(res.headers.get("x-request-id")).toBe("req-502");
+    expect(await res.json()).toMatchObject({
+      error: "PROXY_UPSTREAM_ERROR",
+      requestId: "req-502",
+    });
+  });
+
+  it("returns 503 JSON with requestId and attempts on ProxyRetriesExhaustedError", async () => {
+    vi.spyOn(proxyMod, "proxyRequest").mockRejectedValue(
+      new ProxyRetriesExhaustedError("https://grouper.vib.tools/", "req-503", 3),
+    );
+
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const res = await engine.fetch(
+      new Request("https://vib.tools/tools/grouper", { headers: { "x-request-id": "req-503" } }),
+    );
+    expect(res.status).toBe(503);
+    expect(res.headers.get("x-request-id")).toBe("req-503");
+    expect(await res.json()).toMatchObject({
+      error: "PROXY_RETRIES_EXHAUSTED",
+      requestId: "req-503",
+      attempts: 3,
+    });
+  });
+
+  it("returns 500 JSON without stack traces on unknown error", async () => {
+    vi.spyOn(proxyMod, "proxyRequest").mockRejectedValue(new Error("secret internal stack"));
+
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.status).toBe(500);
+    expect(res.headers.get("x-request-id")).toBeTruthy();
+    const text = await res.text();
+    expect(text).not.toContain("secret internal stack");
+    expect(JSON.parse(text)).toMatchObject({ error: "INTERNAL", message: "Internal error" });
+  });
+
+  it("decompresses gzip origin before rewriting HTML and removes content-encoding", async () => {
+    const html = '<html><head><link rel="stylesheet" href="/a.css"></head></html>';
+    const gzStream = new Blob([html]).stream().pipeThrough(new CompressionStream("gzip"));
+    const gzBytes = new Uint8Array(await new Response(gzStream).arrayBuffer());
+
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(gzBytes, {
+        status: 200,
+        headers: { "content-type": "text/html", "content-encoding": "gzip" },
+      }),
+    );
+
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.status).toBe(200);
+    expect(res.headers.has("content-encoding")).toBe(false);
+    expect(await res.text()).toContain("/tools/grouper/a.css");
+  });
+
+  it("passes through unrecognized/unsupported encoded body untouched", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response("encoded-bytes", {
+        status: 200,
+        headers: { "content-type": "text/html", "content-encoding": "x-custom-br" },
+      }),
+    );
+
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-encoding")).toBe("x-custom-br");
+    expect(await res.text()).toBe("encoded-bytes");
+  });
+
+  it("works with createEngine({ config }) backward-compatibly", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response("<html><head></head></html>", {
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    const engine = createEngine({ config: baseConfig });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-request-id")).toBeTruthy();
   });
 });
