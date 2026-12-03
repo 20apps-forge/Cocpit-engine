@@ -1,7 +1,7 @@
-import { matchesPath } from "../utils/url";
+import { rewriteAssetToken, rewriteCssInlineInHtml, rewriteCssString } from "./css";
 
 /**
- * Context passed to {@link rewriteHtml}.
+ * Context passed to {@link rewriteHtml}, {@link rewriteCss}, and {@link rewriteSourcemapComment}.
  */
 export interface RewriteContext {
   /** Public path prefix on the main domain, e.g. `"/tools/grouper"`. */
@@ -10,6 +10,10 @@ export interface RewriteContext {
   canonicalUrl: string;
   /** True if running in a Cloudflare Worker (`HTMLRewriter` available). */
   useNativeRewriter: boolean;
+  /** Runtime hint for logging. */
+  runtime?: "cloudflare-worker" | "node" | "bun" | "deno";
+  /** Optional debug logger. Never logs bodies, only counts/status. */
+  debug?: (msg: string) => void;
 }
 
 interface CfEndTag {
@@ -23,18 +27,11 @@ interface CfElement {
   onEndTag(handler: (endTag: CfEndTag) => void): void;
 }
 
-interface CfTextChunk {
-  text: string;
-  lastInTextNode: boolean;
-  replace(content: string, options?: { html?: boolean }): void;
-}
-
 interface CfHTMLRewriterInstance {
   on(
     selector: string,
     handlers: {
       element?: (el: CfElement) => void;
-      text?: (chunk: CfTextChunk) => void;
     },
   ): CfHTMLRewriterInstance;
   transform(response: Response): Response;
@@ -42,73 +39,72 @@ interface CfHTMLRewriterInstance {
 
 type CfHTMLRewriterConstructor = new () => CfHTMLRewriterInstance;
 
-const REWRITABLE_ATTRS = ["href", "src", "action", "poster"] as const;
+const NON_LINK_ATTRS = ["src", "action", "poster"] as const;
+const REWRITABLE_LINK_RELS = new Set(["stylesheet", "preload", "modulepreload"]);
 
-function normalizePrefix(prefix: string): string {
-  return prefix.length > 1 ? prefix.replace(/\/+$/, "") : prefix;
+function shouldRewriteLinkRel(relAttr: string | null | undefined): boolean {
+  if (!relAttr) {
+    return false;
+  }
+  const tokens = relAttr.toLowerCase().trim().split(/\s+/);
+  return tokens.some((token) => REWRITABLE_LINK_RELS.has(token));
 }
 
-function shouldSkipUrl(value: string): boolean {
-  const trimmed = value.trim();
-  return (
-    trimmed === "" ||
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("//") ||
-    trimmed.startsWith("data:") ||
-    trimmed.startsWith("blob:") ||
-    trimmed.startsWith("mailto:") ||
-    trimmed.startsWith("#")
-  );
-}
+/**
+ * Parse a `srcset` attribute splitting on commas outside `data:` URIs and parentheses.
+ * Preserves width (`w`) and pixel density (`x`) descriptors verbatim.
+ */
+export function rewriteSrcsetValue(value: string, publicPrefix: string): string {
+  const candidates: string[] = [];
+  let current = "";
+  let parenDepth = 0;
+  let inDataUrl = false;
 
-function rewriteAssetUrl(value: string, publicPrefix: string): string {
-  if (shouldSkipUrl(value)) {
-    return value;
-  }
-  const normalized = normalizePrefix(publicPrefix);
-  if (normalized === "/" || !value.startsWith("/")) {
-    return value;
-  }
-  if (matchesPath(value, normalized)) {
-    return value;
-  }
-  return `${normalized}${value}`;
-}
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i];
+    if (ch === undefined) {
+      continue;
+    }
 
-function rewriteSrcset(value: string, publicPrefix: string): string {
-  return value
-    .split(",")
+    if (current.trim().startsWith("data:") && !/\s/.test(ch)) {
+      inDataUrl = true;
+    } else if (/\s/.test(ch)) {
+      inDataUrl = false;
+    }
+
+    if (ch === "(") {
+      parenDepth += 1;
+    } else if (ch === ")" && parenDepth > 0) {
+      parenDepth -= 1;
+    }
+
+    if (ch === "," && parenDepth === 0 && !inDataUrl) {
+      candidates.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+
+  if (current !== "") {
+    candidates.push(current);
+  }
+
+  return candidates
     .map((candidate) => {
       const trimmed = candidate.trim();
       if (!trimmed) {
         return trimmed;
       }
-      const parts = trimmed.split(/\s+/);
-      const urlPart = parts[0];
-      if (!urlPart) {
-        return trimmed;
+      const wsIdx = trimmed.search(/\s/);
+      if (wsIdx === -1) {
+        return rewriteAssetToken(trimmed, publicPrefix);
       }
-      const rewritten = rewriteAssetUrl(urlPart, publicPrefix);
-      return [rewritten, ...parts.slice(1)].join(" ");
+      const urlPart = trimmed.slice(0, wsIdx);
+      const descriptor = trimmed.slice(wsIdx);
+      return `${rewriteAssetToken(urlPart, publicPrefix)}${descriptor}`;
     })
     .join(", ");
-}
-
-function rewriteInlineCss(css: string, publicPrefix: string): string {
-  const normalized = normalizePrefix(publicPrefix);
-  if (normalized === "/") {
-    return css;
-  }
-  return css.replace(
-    /url\(\s*(['"]?)(\/[^'")]+)\1\s*\)/g,
-    (match, quote: string, path: string) => {
-      if (path.startsWith("//") || matchesPath(path, normalized)) {
-        return match;
-      }
-      return `url(${quote}${normalized}${path}${quote})`;
-    },
-  );
 }
 
 function escapeHtmlAttr(value: string): string {
@@ -125,14 +121,16 @@ function cleanHeaders(headers: Headers): Headers {
   return next;
 }
 
-function rewriteWithNative(response: Response, ctx: RewriteContext): Response {
+async function rewriteWithNative(response: Response, ctx: RewriteContext): Promise<Response> {
   const globalObj = globalThis as Record<string, unknown>;
   const Rewriter = globalObj.HTMLRewriter as CfHTMLRewriterConstructor;
 
+  // Pre-pass inline <style> blocks on raw HTML string before streaming through HTMLRewriter.
+  const rawHtml = await response.text();
+  const prePassedHtml = rewriteCssInlineInHtml(rawHtml, ctx);
+
   let hasCanonical = false;
   const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(ctx.canonicalUrl)}">`;
-
-  let styleBuffer = "";
 
   const rewriter = new Rewriter()
     .on('link[rel="canonical"]', {
@@ -158,13 +156,46 @@ function rewriteWithNative(response: Response, ctx: RewriteContext): Response {
         }
       },
     })
-    .on("[href], [src], [srcset], [action], [poster]", {
+    .on("link[href]", {
       element(el) {
         try {
-          for (const attr of REWRITABLE_ATTRS) {
+          if (!shouldRewriteLinkRel(el.getAttribute("rel"))) {
+            return;
+          }
+          const val = el.getAttribute("href");
+          if (val !== null) {
+            const nextVal = rewriteAssetToken(val, ctx.publicPrefix);
+            if (nextVal !== val) {
+              el.setAttribute("href", nextVal);
+            }
+          }
+        } catch {
+          // Continue on per-element error
+        }
+      },
+    })
+    .on("a[href], area[href]", {
+      element(el) {
+        try {
+          const val = el.getAttribute("href");
+          if (val !== null) {
+            const nextVal = rewriteAssetToken(val, ctx.publicPrefix);
+            if (nextVal !== val) {
+              el.setAttribute("href", nextVal);
+            }
+          }
+        } catch {
+          // Continue on per-element error
+        }
+      },
+    })
+    .on("[src], [srcset], [action], [poster]", {
+      element(el) {
+        try {
+          for (const attr of NON_LINK_ATTRS) {
             const val = el.getAttribute(attr);
             if (val !== null) {
-              const nextVal = rewriteAssetUrl(val, ctx.publicPrefix);
+              const nextVal = rewriteAssetToken(val, ctx.publicPrefix);
               if (nextVal !== val) {
                 el.setAttribute(attr, nextVal);
               }
@@ -172,7 +203,7 @@ function rewriteWithNative(response: Response, ctx: RewriteContext): Response {
           }
           const srcset = el.getAttribute("srcset");
           if (srcset !== null) {
-            const nextSrcset = rewriteSrcset(srcset, ctx.publicPrefix);
+            const nextSrcset = rewriteSrcsetValue(srcset, ctx.publicPrefix);
             if (nextSrcset !== srcset) {
               el.setAttribute("srcset", nextSrcset);
             }
@@ -181,21 +212,9 @@ function rewriteWithNative(response: Response, ctx: RewriteContext): Response {
           // Continue on per-element error
         }
       },
-    })
-    .on("style", {
-      text(chunk) {
-        styleBuffer += chunk.text;
-        if (chunk.lastInTextNode) {
-          const rewritten = rewriteInlineCss(styleBuffer, ctx.publicPrefix);
-          styleBuffer = "";
-          chunk.replace(rewritten, { html: false });
-        } else {
-          chunk.replace("", { html: false });
-        }
-      },
     });
 
-  const cleanRes = new Response(response.body, {
+  const cleanRes = new Response(prePassedHtml, {
     status: response.status,
     statusText: response.statusText,
     headers: cleanHeaders(response.headers),
@@ -219,13 +238,46 @@ async function rewriteWithCheerio(response: Response, ctx: RewriteContext): Prom
     $.root().prepend(`<head>${canonicalTag}</head>`);
   }
 
-  $("[href], [src], [action], [poster]").each((_, el) => {
+  $("link[href]").each((_, el) => {
     try {
       const $el = $(el);
-      for (const attr of REWRITABLE_ATTRS) {
+      if (!shouldRewriteLinkRel($el.attr("rel"))) {
+        return;
+      }
+      const val = $el.attr("href");
+      if (val !== undefined) {
+        const nextVal = rewriteAssetToken(val, ctx.publicPrefix);
+        if (nextVal !== val) {
+          $el.attr("href", nextVal);
+        }
+      }
+    } catch {
+      // Continue on per-element error
+    }
+  });
+
+  $("a[href], area[href]").each((_, el) => {
+    try {
+      const $el = $(el);
+      const val = $el.attr("href");
+      if (val !== undefined) {
+        const nextVal = rewriteAssetToken(val, ctx.publicPrefix);
+        if (nextVal !== val) {
+          $el.attr("href", nextVal);
+        }
+      }
+    } catch {
+      // Continue on per-element error
+    }
+  });
+
+  $("[src], [action], [poster]").each((_, el) => {
+    try {
+      const $el = $(el);
+      for (const attr of NON_LINK_ATTRS) {
         const val = $el.attr(attr);
         if (val !== undefined) {
-          const nextVal = rewriteAssetUrl(val, ctx.publicPrefix);
+          const nextVal = rewriteAssetToken(val, ctx.publicPrefix);
           if (nextVal !== val) {
             $el.attr(attr, nextVal);
           }
@@ -241,7 +293,7 @@ async function rewriteWithCheerio(response: Response, ctx: RewriteContext): Prom
       const $el = $(el);
       const val = $el.attr("srcset");
       if (val !== undefined) {
-        const nextVal = rewriteSrcset(val, ctx.publicPrefix);
+        const nextVal = rewriteSrcsetValue(val, ctx.publicPrefix);
         if (nextVal !== val) {
           $el.attr("srcset", nextVal);
         }
@@ -254,9 +306,9 @@ async function rewriteWithCheerio(response: Response, ctx: RewriteContext): Prom
   $("style").each((_, el) => {
     try {
       const $el = $(el);
-      const css = $el.html();
-      if (css !== null && css !== "") {
-        $el.html(rewriteInlineCss(css, ctx.publicPrefix));
+      const css = $el.text();
+      if (css !== "") {
+        $el.text(rewriteCssString(css, ctx));
       }
     } catch {
       // Continue on per-element error
@@ -273,12 +325,13 @@ async function rewriteWithCheerio(response: Response, ctx: RewriteContext): Prom
 /**
  * Rewrite an HTML `Response`:
  * 1. Inject or replace `<link rel="canonical" href={canonicalUrl}>`.
- * 2. Rewrite root-relative `href`, `src`, `srcset`, `action`, and `poster` attributes
- *    so they resolve under `publicPrefix`.
- * 3. Rewrite root-relative `url(...)` references inside inline `<style>` blocks.
+ * 2. Rewrite root-relative `href` on `<link rel="stylesheet|preload|modulepreload">`, `<a>`, `<area>`,
+ *    and `src`, `srcset`, `action`, `poster` attributes so they resolve under `publicPrefix`.
+ * 3. Rewrite root-relative `url(...)` and `@import` references inside inline `<style>` blocks.
  * 4. Leave absolute/external URLs (`http://`, `https://`, `//`, `data:`, `blob:`, `mailto:`) untouched.
  *
- * Returns the original `Response` untouched if content-type is not `text/html` or body is `null`.
+ * Returns the original `Response` untouched if content-type is not `text/html`, body is `null`,
+ * or `content-encoding` is non-identity.
  *
  * @param response - Upstream `Response`.
  * @param ctx - Rewriting context.
@@ -287,6 +340,12 @@ async function rewriteWithCheerio(response: Response, ctx: RewriteContext): Prom
 export async function rewriteHtml(response: Response, ctx: RewriteContext): Promise<Response> {
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.toLowerCase().includes("text/html") || response.body === null) {
+    return response;
+  }
+
+  const enc = (response.headers.get("content-encoding") ?? "identity").toLowerCase();
+  if (enc !== "identity" && enc !== "") {
+    ctx.debug?.(`skip-html-rewrite: encoded body (${enc})`);
     return response;
   }
 

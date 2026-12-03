@@ -3,7 +3,9 @@ import { Hono } from "hono";
 import { createCollector } from "./collector";
 import { type Logger, noopLogger } from "./middleware/logger";
 import { proxyRequest } from "./proxy";
-import { rewriteHtml } from "./rewrite/html";
+import { rewriteCss } from "./rewrite/css";
+import { type RewriteContext, rewriteHtml } from "./rewrite/html";
+import { rewriteSourcemapComment } from "./rewrite/sourcemap";
 import { resolveRoute } from "./router";
 import { joinUrl } from "./utils/url";
 
@@ -35,6 +37,44 @@ function detectRuntime(): "cloudflare-worker" | "node" | "bun" | "deno" {
     return "deno";
   }
   return "node";
+}
+
+/**
+ * Pure dispatch helper applying the appropriate rewriter chain based on `Content-Type`.
+ * Skips rewriting when `content-encoding` is present and not `identity`.
+ *
+ * @param response - Proxied upstream `Response`.
+ * @param ctx - Rewriting context.
+ * @param contentType - Normalized lowercase `content-type` header value.
+ * @param logger - Optional logger for encoded-body skip notices.
+ * @returns Rewritten or untouched `Response`.
+ */
+export async function applyRewriters(
+  response: Response,
+  ctx: RewriteContext,
+  contentType: string,
+  logger?: Logger,
+): Promise<Response> {
+  const ct = contentType.toLowerCase();
+  const enc = (response.headers.get("content-encoding") ?? "identity").toLowerCase();
+
+  if (enc !== "identity" && enc !== "") {
+    logger?.info("skip-rewrite: encoded body", { enc, ct });
+    return response;
+  }
+
+  if (ct.startsWith("text/html")) {
+    return rewriteHtml(response, ctx);
+  }
+  if (ct.startsWith("text/css")) {
+    const cssRewritten = await rewriteCss(response, ctx);
+    return rewriteSourcemapComment(cssRewritten, ctx);
+  }
+  if (ct.startsWith("application/javascript") || ct.startsWith("text/javascript")) {
+    return rewriteSourcemapComment(response, ctx);
+  }
+
+  return response;
 }
 
 /**
@@ -82,22 +122,27 @@ export function createEngine(opts: EngineOptions): Hono {
     }
 
     const targetUrl = joinUrl(resolved.route.target, resolved.forwardedPath, url.search);
-    const response = await proxyRequest({ request: c.req.raw, targetUrl });
+    const proxied = await proxyRequest({ request: c.req.raw, targetUrl });
 
-    const contentType = response.headers.get("content-type") ?? "";
-    const isHtml = contentType.toLowerCase().includes("text/html");
-
-    if (resolved.route.rewriteHtml !== false && isHtml && c.req.method === "GET") {
-      const mainOrigin = config.mainDomain.replace(/\/+$/, "");
-      const canonicalUrl = `${mainOrigin}${url.pathname}${url.search}`;
-      return rewriteHtml(response, {
-        publicPrefix: resolved.route.path,
-        canonicalUrl,
-        useNativeRewriter: runtime === "cloudflare-worker",
-      });
+    if (c.req.method !== "GET" || resolved.route.rewriteHtml === false) {
+      return proxied;
     }
 
-    return response;
+    const mainOrigin = config.mainDomain.replace(/\/+$/, "");
+    const canonicalUrl =
+      url.pathname === resolved.route.path
+        ? `${mainOrigin}${resolved.route.path}`
+        : `${mainOrigin}${url.pathname}`;
+
+    const ctx: RewriteContext = {
+      publicPrefix: resolved.route.path,
+      canonicalUrl,
+      useNativeRewriter: runtime === "cloudflare-worker",
+      runtime,
+    };
+
+    const ct = (proxied.headers.get("content-type") ?? "").toLowerCase();
+    return applyRewriters(proxied, ctx, ct, logger);
   });
 
   return app;
