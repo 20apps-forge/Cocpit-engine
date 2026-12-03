@@ -23,7 +23,8 @@ export function installErrorTracker(client: CocpitClient): () => void {
   const onRejection = (event: PromiseRejectionEvent) => {
     const reason = event.reason;
     const message = reason instanceof Error ? reason.message : String(reason);
-    const stack = reason instanceof Error && reason.stack ? reason.stack.slice(0, 2000) : undefined;
+    const stack =
+      reason instanceof Error && reason.stack ? reason.stack.slice(0, 2000) : undefined;
     client.captureError(message, stack, undefined);
   };
 

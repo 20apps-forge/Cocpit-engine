@@ -64,8 +64,16 @@ export function createEngine(opts: EngineOptions): Hono {
     const url = new URL(c.req.url);
 
     if (collector && config.sdk?.endpoint && url.pathname === config.sdk.endpoint) {
-      const collectReq = new Request(new URL("/", url.origin), c.req.raw);
-      return collector.fetch(collectReq);
+      const collectUrl = new URL("/", url.origin);
+      const collectInit: RequestInit = {
+        method: c.req.method,
+        headers: c.req.raw.headers,
+      };
+      if (c.req.method !== "GET" && c.req.method !== "HEAD" && c.req.raw.body !== null) {
+        collectInit.body = c.req.raw.body;
+        (collectInit as RequestInit & { duplex?: string }).duplex = "half";
+      }
+      return collector.fetch(new Request(collectUrl, collectInit));
     }
 
     const resolved = resolveRoute(url.pathname, config.routes);

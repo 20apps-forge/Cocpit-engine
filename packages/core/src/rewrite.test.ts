@@ -16,14 +16,19 @@ function htmlResponse(html: string, status = 200, headers: Record<string, string
 
 describe("rewriteHtml (Node cheerio path)", () => {
   it("injects canonical link when none exists", async () => {
-    const res = await rewriteHtml(htmlResponse("<html><head><title>Hi</title></head></html>"), ctx);
+    const res = await rewriteHtml(
+      htmlResponse("<html><head><title>Hi</title></head></html>"),
+      ctx,
+    );
     const body = await res.text();
     expect(body).toContain('<link rel="canonical" href="https://vib.tools/tools/grouper">');
   });
 
   it("replaces existing canonical link", async () => {
     const res = await rewriteHtml(
-      htmlResponse('<html><head><link rel="canonical" href="https://old.example/"></head></html>'),
+      htmlResponse(
+        '<html><head><link rel="canonical" href="https://old.example/"></head></html>',
+      ),
       ctx,
     );
     const body = await res.text();
@@ -41,7 +46,9 @@ describe("rewriteHtml (Node cheerio path)", () => {
 
   it("does not rewrite absolute https URLs", async () => {
     const res = await rewriteHtml(
-      htmlResponse('<html><head><link rel="stylesheet" href="https://cdn.com/x.css"></head></html>'),
+      htmlResponse(
+        '<html><head><link rel="stylesheet" href="https://cdn.com/x.css"></head></html>',
+      ),
       ctx,
     );
     expect(await res.text()).toContain('href="https://cdn.com/x.css"');
@@ -57,7 +64,9 @@ describe("rewriteHtml (Node cheerio path)", () => {
 
   it("does not double-prefix already prefixed paths", async () => {
     const res = await rewriteHtml(
-      htmlResponse('<html><head><link rel="stylesheet" href="/tools/grouper/x.css"></head></html>'),
+      htmlResponse(
+        '<html><head><link rel="stylesheet" href="/tools/grouper/x.css"></head></html>',
+      ),
       ctx,
     );
     const body = await res.text();
@@ -67,7 +76,9 @@ describe("rewriteHtml (Node cheerio path)", () => {
 
   it("rewrites src on img and script", async () => {
     const res = await rewriteHtml(
-      htmlResponse('<html><body><img src="/logo.png"><script src="/app.js"></script></body></html>'),
+      htmlResponse(
+        '<html><body><img src="/logo.png"><script src="/app.js"></script></body></html>',
+      ),
       ctx,
     );
     const body = await res.text();

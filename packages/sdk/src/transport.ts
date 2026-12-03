@@ -97,7 +97,10 @@ export async function sendEvents(events: unknown[], opts: TransportOptions): Pro
 
   if (beaconFn) {
     try {
-      const data = typeof Blob !== "undefined" ? new Blob([body], { type: "application/json" }) : body;
+      const data =
+        typeof Blob !== "undefined"
+          ? new Blob([body], { type: "application/json" })
+          : body;
       if (beaconFn(opts.endpoint, data)) {
         return true;
       }
