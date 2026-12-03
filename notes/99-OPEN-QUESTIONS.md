@@ -13,8 +13,7 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 ## Blocking — Phase 02/03 verification
 
 - [ ] **Commands:** `pnpm install && pnpm build && pnpm test && pnpm lint && pnpm typecheck && pnpm --filter @cocpit/sdk size`
-  - **Error / Blocker:** Cannot execute in the sandbox VM because outbound internet access and package installation are disabled in settings (no local repo clone or npm registry access). Additionally, the GitHub MCP Server lacks Actions workflow-run inspection tools and `workflow` OAuth scope (returned `403 Forbidden` when updating `.github/workflows/ci.yml`).
-  - **Hypothesis / Manual intervention required:** Either (a) enable internet access for the remote computer in settings so `pnpm install` can run, (b) update `.github/workflows/ci.yml` on GitHub UI to use `pnpm install --no-frozen-lockfile` + `pnpm --filter @cocpit/sdk size` and inspect the Actions run, or (c) run the 6 commands once in an online environment and push the updated `pnpm-lock.yaml` to `main`.
+  - **Error / Blocker:** Verification skipped per user instruction during code-only implementation pass on `main`; requires an online environment or updated `.github/workflows/ci.yml` (`--no-frozen-lockfile`) to execute.
 
 ## Per-phase
 
@@ -45,3 +44,6 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **Consent management:** GDPR/CCPA opt-in flow.
 - [ ] **PII redaction helper:** Optional redaction helper for `track()` properties.
 - [ ] **`data-cocpit-ignore` selector spec:** Document full selector behavior in SDK docs.
+- [ ] **React Server Components variant for Next.js App Router** (Phase 04).
+- [ ] **`<CocpitProvider>` global-singleton alternative** — currently a single instance per provider; if two providers are mounted, second wins (Phase 04).
+- [ ] **Support for React 19 concurrent features** (Phase 04).

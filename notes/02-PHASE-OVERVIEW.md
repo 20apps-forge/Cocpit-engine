@@ -12,7 +12,7 @@
 | 01 | Workspace foundation | DONE | M | 00 | 02, 03, 04 | [`phase-01-workspace-foundation.md`](./phases/phase-01-workspace-foundation.md) |
 | 02 | Core engine | DONE-WITH-GAPS | L | 01 | 03, 05, 06, 08, 10, 11 | [`phase-02-core-engine.md`](./phases/phase-02-core-engine.md) |
 | 03 | Browser SDK | DONE-WITH-GAPS | L | 01, 02 | 04, 05, 08, 13, 14 | [`phase-03-browser-sdk.md`](./phases/phase-03-browser-sdk.md) |
-| 04 | React bindings | PLANNED | S | 01, 03 | 08, 15 | [`phase-04-react-bindings.md`](./phases/phase-04-react-bindings.md) |
+| 04 | React bindings | DONE-WITH-GAPS | S | 01, 03 | 08, 15 | [`phase-04-react-bindings.md`](./phases/phase-04-react-bindings.md) |
 | 05 | CLI | PLANNED | M | 01, 02, 03 | 08, 15 | [`phase-05-cli.md`](./phases/phase-05-cli.md) |
 | 06 | Full CSS/JS rewriting | PLANNED | M | 02 | 07, 14, 15 | [`phase-06-full-css-js-rewriting.md`](./phases/phase-06-full-css-js-rewriting.md) |
 | 07 | CF-native rewriter tests | PLANNED | S | 02, 06 | 14, 15 | [`phase-07-cf-native-rewriter-tests.md`](./phases/phase-07-cf-native-rewriter-tests.md) |
@@ -44,16 +44,15 @@ Phases that touch disjoint packages/apps and can run concurrently once their pre
 
 ## Recommended execution order
 
-1. **Verify Phases 02-03** — Run `pnpm install`, `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, and `pnpm --filter @cocpit/sdk size` to close carried-forward gaps.
-2. **Phase 04 — React bindings** — Unblocks `examples/nextjs-app` and completes the client-side library surface.
-3. **Phase 05 — CLI** — Unblocks `cocpit dev`/`init`/`add-route` workflows for examples and docs.
-4. **Phase 06 — Full CSS/JS rewriting** — Completes core rewriting parity before edge testing.
-5. **Phase 07 — CF-native rewriter tests** — Proves `HTMLRewriter` parity with Node `cheerio` under `miniflare`.
-6. **Phase 08 — Example expansion** — Validates Next.js, Docker/VPS, and Coolify integrations end-to-end.
-7. **Phase 09 — Docs site** — Builds `apps/docs` over the stabilized APIs.
-8. **Phase 10 — Playground** — Builds `apps/playground` for local route testing without live upstream tools.
-9. **Phase 11 — Production hardening** — Adds per-runtime timeouts, SDK retries, error boundaries, and request-id tracing.
-10. **Phase 12 — Security and auth** — Adds cookie scoping, CSP-safe headers, and collector HMAC verification.
-11. **Phase 13 — SDK analytics dashboard** — Adds read-only event viewer inside `apps/docs` or `apps/dashboard`.
-12. **Phase 14 — Performance benchmarks** — Validates cold-start, proxy latency (< 20 ms p50), and bundle size budgets.
-13. **Phase 15 — v0.1 freeze and audit** — Final scope, test-coverage, doc-completeness, and v0.1 changelog gate.
+1. **Phase 04 — React bindings** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
+2. **Phase 05 — CLI** — Unblocks `cocpit dev`/`init`/`add-route` workflows for examples and docs.
+3. **Phase 06 — Full CSS/JS rewriting** — Completes core rewriting parity before edge testing.
+4. **Phase 07 — CF-native rewriter tests** — Proves `HTMLRewriter` parity with Node `cheerio` under `miniflare`.
+5. **Phase 08 — Example expansion** — Validates Next.js, Docker/VPS, and Coolify integrations end-to-end.
+6. **Phase 09 — Docs site** — Builds `apps/docs` over the stabilized APIs.
+7. **Phase 10 — Playground** — Builds `apps/playground` for local route testing without live upstream tools.
+8. **Phase 11 — Production hardening** — Adds per-runtime timeouts, SDK retries, error boundaries, and request-id tracing.
+9. **Phase 12 — Security and auth** — Adds cookie scoping, CSP-safe headers, and collector HMAC verification.
+10. **Phase 13 — SDK analytics dashboard** — Adds read-only event viewer inside `apps/docs` or `apps/dashboard`.
+11. **Phase 14 — Performance benchmarks** — Validates cold-start, proxy latency (< 20 ms p50), and bundle size budgets.
+12. **Phase 15 — v0.1 freeze and audit** — Final scope, test-coverage, doc-completeness, and v0.1 changelog gate.

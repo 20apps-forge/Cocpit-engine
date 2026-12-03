@@ -92,9 +92,11 @@ Map URL path prefixes to upstream origins.
 
 ### F13. React bindings
 
-- [ ] `CocpitProvider` supplies tracker via context.
-- [ ] `useTrack()` for custom events.
-- [ ] `useToolRoute()` for base-path/asset helpers.
+Implemented in `phase-04`:
+
+- [x] `CocpitProvider` supplies client via context (StrictMode-safe and SSR-safe).
+- [x] `useCocpit()`, `useTrack()`, `usePageview()`, `useIdentify()` for SDK interaction.
+- [x] `useToolRoute()` for `{ pathname, tool }` derivation.
 
 ## Pillar 7 — Middleware
 

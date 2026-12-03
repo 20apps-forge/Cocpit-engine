@@ -44,3 +44,10 @@
 - Not delivered (deferred): Local/CI `pnpm install` + build/size-limit/test/lint verification (offline sandbox); retries with backoff; cross-tab session continuity.
 - New open questions: 7 Session 3 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
 - Next phase recommended: `phase-04`
+
+## 2026-12-03 — Phase 04: React Bindings
+- Session goal: Implement `@cocpit/react` with `CocpitProvider`, `useCocpit`, `useTrack`, `usePageview`, `useIdentify`, `useToolRoute`, unit tests, and README.
+- Delivered: `packages/react/**` directly on `main` (`CocpitProvider`, 5 hooks, 14 unit tests across 4 files, `README.md`, `.changeset/react-bindings.md`, `project/07-FEATURES.md` update).
+- Not delivered (deferred): RSC variant (logged in `99-OPEN-QUESTIONS.md`); `pnpm install`/test/build verification (skipped per user instruction).
+- New open questions: React Server Components variant, `<CocpitProvider>` global-singleton alternative, React 19 concurrent features ([`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md)).
+- Next phase recommended: `phase-05`
