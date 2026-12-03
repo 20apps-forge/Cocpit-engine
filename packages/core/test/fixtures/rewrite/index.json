@@ -1,0 +1,82 @@
+{
+  "fixtures": [
+    {
+      "id": "01-simple-html",
+      "file": "01-simple-html.html",
+      "contentType": "text/html; charset=utf-8",
+      "kind": "html"
+    },
+    {
+      "id": "02-srcset-basic",
+      "file": "02-srcset-basic.html",
+      "contentType": "text/html; charset=utf-8",
+      "kind": "html"
+    },
+    {
+      "id": "03-srcset-data-url",
+      "file": "03-srcset-data-url.html",
+      "contentType": "text/html; charset=utf-8",
+      "kind": "html"
+    },
+    {
+      "id": "04-preload-links",
+      "file": "04-preload-links.html",
+      "contentType": "text/html; charset=utf-8",
+      "kind": "html"
+    },
+    {
+      "id": "05-inline-style-url",
+      "file": "05-inline-style-url.html",
+      "contentType": "text/html; charset=utf-8",
+      "kind": "html"
+    },
+    {
+      "id": "06-inline-style-import",
+      "file": "06-inline-style-import.html",
+      "contentType": "text/html; charset=utf-8",
+      "kind": "html"
+    },
+    {
+      "id": "07-canonical-existing",
+      "file": "07-canonical-existing.html",
+      "contentType": "text/html; charset=utf-8",
+      "kind": "html"
+    },
+    {
+      "id": "08-canonical-missing",
+      "file": "08-canonical-missing.html",
+      "contentType": "text/html; charset=utf-8",
+      "kind": "html"
+    },
+    {
+      "id": "09-script-src-js",
+      "file": "09-script-src-js.html",
+      "contentType": "text/html; charset=utf-8",
+      "kind": "html"
+    },
+    {
+      "id": "10-external-css",
+      "file": "10-external-css.css",
+      "contentType": "text/css; charset=utf-8",
+      "kind": "css"
+    },
+    {
+      "id": "11-css-import",
+      "file": "11-css-import.css",
+      "contentType": "text/css; charset=utf-8",
+      "kind": "css"
+    },
+    {
+      "id": "12-sourcemap-css",
+      "file": "12-sourcemap-css.css",
+      "contentType": "text/css; charset=utf-8",
+      "kind": "css"
+    },
+    {
+      "id": "13-sourcemap-js",
+      "file": "13-sourcemap-js.js",
+      "contentType": "application/javascript; charset=utf-8",
+      "kind": "js"
+    }
+  ]
+}
