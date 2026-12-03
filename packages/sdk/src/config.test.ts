@@ -43,8 +43,9 @@ describe("resolveConfig", () => {
   });
 
   it("accepts partial flags and preserves defaults", () => {
-    expect(resolveConfig({ endpoint: "/c", autoTrack: { pageview: false } }, mockWindow()).autoTrack)
-      .toEqual({ pageview: false, click: false, error: false });
+    expect(
+      resolveConfig({ endpoint: "/c", autoTrack: { pageview: false } }, mockWindow()).autoTrack,
+    ).toEqual({ pageview: false, click: false, error: false });
   });
 
   it("throws when endpoint is missing after resolution", () => {

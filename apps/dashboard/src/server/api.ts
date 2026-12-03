@@ -86,10 +86,13 @@ export function createDashboardApi(store: EventStore): Hono {
       tools?: string[];
     } | null;
     const count =
-      typeof body?.count === "number" && body.count > 0 ? Math.min(5000, Math.floor(body.count)) : 100;
-    const tools = Array.isArray(body?.tools) && body.tools.length > 0
-      ? body.tools.filter((t): t is string => typeof t === "string")
-      : ["demo-tool", "fixture-tool", "grouper"];
+      typeof body?.count === "number" && body.count > 0
+        ? Math.min(5000, Math.floor(body.count))
+        : 100;
+    const tools =
+      Array.isArray(body?.tools) && body.tools.length > 0
+        ? body.tools.filter((t): t is string => typeof t === "string")
+        : ["demo-tool", "fixture-tool", "grouper"];
 
     const events = generateEvents({ count, tools });
     await store.appendMany(events);

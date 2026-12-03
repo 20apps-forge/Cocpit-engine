@@ -18,9 +18,7 @@ export function SummaryPanel({
         <h2 id="summary-heading" className="card-title">
           Summary
         </h2>
-        <span className="muted">
-          {lastUpdated ? `Last updated ${lastUpdated}` : "Loading..."}
-        </span>
+        <span className="muted">{lastUpdated ? `Last updated ${lastUpdated}` : "Loading..."}</span>
       </div>
       <div className="summary-grid">
         <div className="stat-box">

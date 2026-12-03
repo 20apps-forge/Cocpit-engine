@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { BenchmarkRun } from "./run-all";
@@ -63,7 +63,9 @@ function main(): void {
     .sort();
   const latest = files.at(-1);
   if (!latest) {
-    throw new Error("No benchmark JSON runs found under notes/benchmarks/. Run 'pnpm bench' first.");
+    throw new Error(
+      "No benchmark JSON runs found under notes/benchmarks/. Run 'pnpm bench' first.",
+    );
   }
 
   const run = JSON.parse(readFileSync(resolve(ARCHIVE_DIR, latest), "utf8")) as BenchmarkRun;

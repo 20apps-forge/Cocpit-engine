@@ -2,8 +2,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Miniflare } from "miniflare";
 import { build } from "esbuild";
+import { Miniflare } from "miniflare";
 import { nearestRank } from "./cold-start.node";
 import type { LatencyResult } from "./latency.node";
 

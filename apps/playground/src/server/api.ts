@@ -13,12 +13,19 @@ export interface PlaygroundApiState {
   mainDomain: string;
 }
 
-function validateRoute(input: unknown): { ok: true; route: PlaygroundRoute } | { ok: false; error: string } {
+function validateRoute(
+  input: unknown,
+): { ok: true; route: PlaygroundRoute } | { ok: false; error: string } {
   if (typeof input !== "object" || input === null) {
     return { ok: false, error: "Route must be an object" };
   }
   const r = input as Record<string, unknown>;
-  if (typeof r.path !== "string" || !r.path.startsWith("/") || r.path.includes("?") || r.path.includes("#")) {
+  if (
+    typeof r.path !== "string" ||
+    !r.path.startsWith("/") ||
+    r.path.includes("?") ||
+    r.path.includes("#")
+  ) {
     return { ok: false, error: "Route path must start with '/' and must not contain '?' or '#'" };
   }
   if (typeof r.target !== "string") {

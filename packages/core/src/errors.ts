@@ -100,7 +100,10 @@ export class ProxyRetriesExhaustedError extends CocpitError {
    * @param attempts - Total number of attempts made.
    */
   constructor(target: string, requestId: string, attempts: number) {
-    super(`Upstream retries exhausted after ${attempts} attempts: ${target}`, "PROXY_RETRIES_EXHAUSTED");
+    super(
+      `Upstream retries exhausted after ${attempts} attempts: ${target}`,
+      "PROXY_RETRIES_EXHAUSTED",
+    );
     this.name = "ProxyRetriesExhaustedError";
     this.target = target;
     this.requestId = requestId;

@@ -3,11 +3,7 @@ import { Hono } from "hono";
 import { type CircuitBreaker, noopCircuitBreaker } from "./circuit-breaker";
 import { type CollectorOptions, createCollector } from "./collector";
 import { resolveCookiePolicy, rewriteSetCookie } from "./cookies";
-import {
-  ProxyRetriesExhaustedError,
-  ProxyTimeoutError,
-  ProxyUpstreamError,
-} from "./errors";
+import { ProxyRetriesExhaustedError, ProxyTimeoutError, ProxyUpstreamError } from "./errors";
 import { preserveSecurityHeaders, rewriteCspHeaders } from "./headers";
 import { type Logger, noopLogger } from "./middleware/logger";
 import { proxyRequest } from "./proxy";
@@ -81,7 +77,11 @@ function applyCookieAndSecurityPolicies(
       nextHeaders.delete("set-cookie");
       for (const rawCookie of setCookies) {
         const rewritten = rewriteSetCookie(rawCookie, policy);
-        if (policy.mode === "scoped-parent" && rewritten === rawCookie && /domain\s*=/i.test(rawCookie)) {
+        if (
+          policy.mode === "scoped-parent" &&
+          rewritten === rawCookie &&
+          /domain\s*=/i.test(rawCookie)
+        ) {
           logger.info("cookie-rewrite: refused out-of-scope domain", {
             route: route.path,
             mode: policy.mode,
@@ -299,7 +299,12 @@ export function createEngine(opts: EngineOptions): Hono {
       throw err;
     }
 
-    const redirected = rewriteRedirectLocation(proxied, resolved.route, targetUrl, config.mainDomain);
+    const redirected = rewriteRedirectLocation(
+      proxied,
+      resolved.route,
+      targetUrl,
+      config.mainDomain,
+    );
     const secured = applyCookieAndSecurityPolicies(
       redirected,
       resolved.route,

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
-import { build } from "esbuild";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 import { Miniflare } from "miniflare";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

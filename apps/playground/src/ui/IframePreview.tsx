@@ -12,9 +12,7 @@ export function IframePreview({ path }: { path: string | null }) {
 
   if (!path) {
     return (
-      <div className="preview-empty">
-        Select or add a route to preview its proxied response.
-      </div>
+      <div className="preview-empty">Select or add a route to preview its proxied response.</div>
     );
   }
 
@@ -37,12 +35,7 @@ export function IframePreview({ path }: { path: string | null }) {
           </a>
         </div>
       </div>
-      <iframe
-        key={src}
-        className="preview-frame"
-        src={src}
-        title={`Preview of ${path}`}
-      />
+      <iframe key={src} className="preview-frame" src={src} title={`Preview of ${path}`} />
     </div>
   );
 }

@@ -7,7 +7,10 @@ import { z } from "zod";
 export const ToolRouteSchema = z.object({
   path: z.string().startsWith("/").describe("Public path on the main domain."),
   target: z.string().url().describe("Absolute origin URL of the tool."),
-  stripPrefix: z.boolean().optional().describe("Strip the public route prefix before forwarding. Default: true."),
+  stripPrefix: z
+    .boolean()
+    .optional()
+    .describe("Strip the public route prefix before forwarding. Default: true."),
   rewriteHtml: z.boolean().optional().describe("Rewrite HTML and asset paths. Default: true."),
   rewriteCsp: z
     .boolean()

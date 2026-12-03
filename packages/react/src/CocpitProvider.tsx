@@ -15,7 +15,8 @@ export interface CocpitProviderProps {
 }
 
 function sameOptions(a: ClientInitOptions, b: ClientInitOptions): boolean {
-  return a.endpoint === b.endpoint &&
+  return (
+    a.endpoint === b.endpoint &&
     a.sampleRate === b.sampleRate &&
     a.debug === b.debug &&
     a.tool === b.tool &&
@@ -24,7 +25,8 @@ function sameOptions(a: ClientInitOptions, b: ClientInitOptions): boolean {
     a.autoTrack?.error === b.autoTrack?.error &&
     a.fetchImpl === b.fetchImpl &&
     a.sendBeaconImpl === b.sendBeaconImpl &&
-    a.hmac === b.hmac;
+    a.hmac === b.hmac
+  );
 }
 
 /**
@@ -84,7 +86,10 @@ export function CocpitProvider({ config, fetchImpl, children }: CocpitProviderPr
     [],
   );
 
-  const value = useMemo(() => ({ client: client ?? ssrStub, ready: client !== null }), [client, ssrStub]);
+  const value = useMemo(
+    () => ({ client: client ?? ssrStub, ready: client !== null }),
+    [client, ssrStub],
+  );
 
   return <CocpitContext.Provider value={value}>{children}</CocpitContext.Provider>;
 }

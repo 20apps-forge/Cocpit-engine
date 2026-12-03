@@ -28,11 +28,7 @@ function isValidEvent(value: unknown): value is CocpitEvent {
   return typeof e.id === "string" && typeof e.type === "string" && typeof e.ts === "string";
 }
 
-function logRejection(
-  opts: CollectorOptions,
-  c: Context,
-  error: string,
-): void {
+function logRejection(opts: CollectorOptions, c: Context, error: string): void {
   opts.logger?.warn("Collector rejected request", {
     error,
     origin: c.req.header("origin") ?? null,

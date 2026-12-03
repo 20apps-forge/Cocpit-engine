@@ -74,8 +74,7 @@ export async function rewriteSourcemapComment(
   }
 
   const replacement = `${prefix}${nextUrl}${suffix}`;
-  const updated =
-    text.slice(0, last.index) + replacement + text.slice(last.index + last[0].length);
+  const updated = text.slice(0, last.index) + replacement + text.slice(last.index + last[0].length);
 
   const headers = new Headers(response.headers);
   headers.delete("content-length");

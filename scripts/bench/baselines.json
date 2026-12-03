@@ -17,8 +17,6 @@
     "coldStartNode": { "p50Ms": 0, "p95Ms": 0 },
     "latencyNode": { "p50Ms": 0, "p95Ms": 0, "p99Ms": 0, "throughput": 0 },
     "latencyCf": { "p50Ms": 0, "p95Ms": 0, "p99Ms": 0, "throughput": 0 },
-    "bundleSizes": [
-      { "package": "@cocpit/core", "entry": "dist/index.js", "gzipBytes": 0 }
-    ]
+    "bundleSizes": [{ "package": "@cocpit/core", "entry": "dist/index.js", "gzipBytes": 0 }]
   }
 }

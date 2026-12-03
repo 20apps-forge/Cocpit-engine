@@ -14,17 +14,14 @@ export function installErrorTracker(client: CocpitClient): () => void {
   const onError = (event: ErrorEvent) => {
     const err = event.error instanceof Error ? event.error : undefined;
     const stack = err?.stack ? err.stack.slice(0, 2000) : undefined;
-    const source = event.filename
-      ? `${event.filename}:${event.lineno}:${event.colno}`
-      : undefined;
+    const source = event.filename ? `${event.filename}:${event.lineno}:${event.colno}` : undefined;
     client.captureError(event.message || "Unknown error", stack, source);
   };
 
   const onRejection = (event: PromiseRejectionEvent) => {
     const reason = event.reason;
     const message = reason instanceof Error ? reason.message : String(reason);
-    const stack =
-      reason instanceof Error && reason.stack ? reason.stack.slice(0, 2000) : undefined;
+    const stack = reason instanceof Error && reason.stack ? reason.stack.slice(0, 2000) : undefined;
     client.captureError(message, stack, undefined);
   };
 

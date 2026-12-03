@@ -121,11 +121,7 @@ export async function signHmac(input: {
     ["sign"],
   );
   const payload = await computePayload(input.config.keyId, input.timestamp, input.body);
-  const sig = await globalThis.crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(payload),
-  );
+  const sig = await globalThis.crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
   return {
     signature: toHex(new Uint8Array(sig)),
     timestamp: input.timestamp,

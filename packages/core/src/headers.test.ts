@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  SECURITY_HEADERS,
   preserveSecurityHeaders,
   rewriteCspForPrefix,
   rewriteCspHeaders,
-  SECURITY_HEADERS,
 } from "./headers";
 
 describe("headers", () => {
@@ -38,8 +38,7 @@ describe("headers", () => {
   });
 
   it("leaves keywords, data:, blob:, external URLs, and * untouched", () => {
-    const csp =
-      "script-src 'self' 'unsafe-inline' data: blob: https://cdn.example/x.js * /main.js";
+    const csp = "script-src 'self' 'unsafe-inline' data: blob: https://cdn.example/x.js * /main.js";
     const out = rewriteCspForPrefix(csp, "/tools/grouper");
     expect(out).toBe(
       "script-src 'self' 'unsafe-inline' data: blob: https://cdn.example/x.js * /tools/grouper/main.js",
@@ -78,9 +77,7 @@ describe("headers", () => {
     expect(out.status).toBe(201);
     expect(out.headers.get("content-type")).toBe("text/html");
     expect(out.headers.get("x-custom")).toBe("keep");
-    expect(out.headers.get("content-security-policy")).toBe(
-      "script-src /tools/grouper/app.js",
-    );
+    expect(out.headers.get("content-security-policy")).toBe("script-src /tools/grouper/app.js");
     expect(out.headers.get("content-security-policy-report-only")).toBe(
       "style-src /tools/grouper/styles.css",
     );

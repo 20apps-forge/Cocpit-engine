@@ -81,11 +81,7 @@ describe("createCollector", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        events: [
-          validEvent,
-          { ...validEvent, id: "evt-2" },
-          { ...validEvent, id: "evt-3" },
-        ],
+        events: [validEvent, { ...validEvent, id: "evt-2" }, { ...validEvent, id: "evt-3" }],
       }),
     });
 

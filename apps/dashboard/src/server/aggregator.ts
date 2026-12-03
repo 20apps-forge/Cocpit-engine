@@ -117,7 +117,12 @@ export function groupByTool(events: CocpitEvent[]): ToolRow[] {
       map.set(tool, row);
     }
     row.total += 1;
-    if (ev.type === "pageview" || ev.type === "click" || ev.type === "error" || ev.type === "custom") {
+    if (
+      ev.type === "pageview" ||
+      ev.type === "click" ||
+      ev.type === "error" ||
+      ev.type === "custom"
+    ) {
       row.byType[ev.type] += 1;
     }
   }

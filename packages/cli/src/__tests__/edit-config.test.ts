@@ -10,7 +10,8 @@ describe("insertRouteIntoTS", () => {
   });
 
   it("inserts into multi-line empty routes array", () => {
-    const src = 'export default defineConfig({\n  mainDomain: "https://vib.tools",\n  routes: [\n  ],\n});\n';
+    const src =
+      'export default defineConfig({\n  mainDomain: "https://vib.tools",\n  routes: [\n  ],\n});\n';
     const res = insertRouteIntoTS(src, { path: "/tools/a", target: "https://a.vib.tools" });
     expect(res.ok).toBe(true);
     expect(res.source).toContain('    { path: "/tools/a", target: "https://a.vib.tools" },\n  ]');

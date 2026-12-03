@@ -43,10 +43,12 @@ describe("applyRewriters", () => {
       order.push("css");
       return r;
     });
-    const mapSpy = vi.spyOn(sourcemapMod, "rewriteSourcemapComment").mockImplementation(async (r) => {
-      order.push("sourcemap");
-      return r;
-    });
+    const mapSpy = vi
+      .spyOn(sourcemapMod, "rewriteSourcemapComment")
+      .mockImplementation(async (r) => {
+        order.push("sourcemap");
+        return r;
+      });
 
     const res = new Response("body{}", { headers: { "content-type": "text/css" } });
     await applyRewriters(res, ctx, "text/css");
@@ -336,7 +338,6 @@ describe("createEngine security & cookies", () => {
   });
 });
 
-
 describe("existing redirect and collector integration contracts", () => {
   it.each([
     ["/login?next=1#form", "https://vib.tools/tools/grouper/login?next=1#form"],
@@ -344,9 +345,9 @@ describe("existing redirect and collector integration contracts", () => {
     ["login", "https://vib.tools/tools/grouper/login"],
     ["https://external.example/login", "https://external.example/login"],
   ])("maps upstream redirect %s", async (location, expected) => {
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(null, { status: 302, headers: { location } }),
-    );
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 302, headers: { location } }));
     const engine = createEngine({ config: baseConfig, runtime: "node" });
     const response = await engine.fetch(new Request("https://vib.tools/tools/grouper/"));
     expect(response.status).toBe(302);

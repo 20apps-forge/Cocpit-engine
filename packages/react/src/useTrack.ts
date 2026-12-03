@@ -10,15 +10,14 @@ import { useCocpitContext } from "./context";
 export function useTrack(): (name: string, props?: Record<string, unknown>) => void {
   const { client } = useCocpitContext();
   const currentClient = useRef(client);
-  useEffect(() => { currentClient.current = client; }, [client]);
+  useEffect(() => {
+    currentClient.current = client;
+  }, [client]);
 
-  return useCallback(
-    (name: string, props?: Record<string, unknown>) => {
-      if (typeof window === "undefined") {
-        return;
-      }
-      currentClient.current.track(name, props);
-    },
-    [],
-  );
+  return useCallback((name: string, props?: Record<string, unknown>) => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    currentClient.current.track(name, props);
+  }, []);
 }

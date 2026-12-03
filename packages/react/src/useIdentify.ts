@@ -10,15 +10,14 @@ import { useCocpitContext } from "./context";
 export function useIdentify(): (id: string, traits?: Record<string, unknown>) => void {
   const { client } = useCocpitContext();
   const currentClient = useRef(client);
-  useEffect(() => { currentClient.current = client; }, [client]);
+  useEffect(() => {
+    currentClient.current = client;
+  }, [client]);
 
-  return useCallback(
-    (id: string, traits?: Record<string, unknown>) => {
-      if (typeof window === "undefined") {
-        return;
-      }
-      currentClient.current.identify(id, traits);
-    },
-    [],
-  );
+  return useCallback((id: string, traits?: Record<string, unknown>) => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    currentClient.current.identify(id, traits);
+  }, []);
 }

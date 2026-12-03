@@ -87,7 +87,8 @@ function extractFields(
 }
 
 function renderTable(rows: FieldDoc[]): string {
-  const header = "| Field | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |";
+  const header =
+    "| Field | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |";
   const body = rows
     .map((r) => `| ${r.field} | ${r.type} | ${r.required} | ${r.defaultVal} | ${r.description} |`)
     .join("\n");

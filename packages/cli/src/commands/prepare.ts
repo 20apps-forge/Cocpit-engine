@@ -81,11 +81,7 @@ export async function runPrepare(opts: PrepareOptions): Promise<void> {
       break;
     }
     case "nginx": {
-      writeFileSafe(
-        join(cwd, "nginx/cocpit.conf"),
-        renderTemplate(nginxTemplate, { host }),
-        force,
-      );
+      writeFileSafe(join(cwd, "nginx/cocpit.conf"), renderTemplate(nginxTemplate, { host }), force);
       opts.logger.info("Created nginx/cocpit.conf");
       opts.logger.info(
         "Next: copy nginx/cocpit.conf to your site-enabled directory and reload nginx",

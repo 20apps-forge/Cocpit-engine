@@ -32,7 +32,10 @@ export function nearestRank(values: number[], percentile: number): number {
     return 0;
   }
   const sorted = [...values].sort((a, b) => a - b);
-  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((percentile / 100) * sorted.length) - 1));
+  const idx = Math.min(
+    sorted.length - 1,
+    Math.max(0, Math.ceil((percentile / 100) * sorted.length) - 1),
+  );
   return Number((sorted[idx] ?? 0).toFixed(3));
 }
 

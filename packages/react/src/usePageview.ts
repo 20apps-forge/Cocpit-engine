@@ -10,7 +10,9 @@ import { useCocpitContext } from "./context";
 export function usePageview(): () => void {
   const { client, ready } = useCocpitContext();
   const currentClient = useRef(client);
-  useEffect(() => { currentClient.current = client; }, [client]);
+  useEffect(() => {
+    currentClient.current = client;
+  }, [client]);
   const firedRef = useRef(false);
 
   useEffect(() => {
