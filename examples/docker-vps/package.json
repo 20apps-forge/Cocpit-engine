@@ -1,0 +1,11 @@
+{
+  "name": "@cocpit/example-docker-vps",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Self-hosted Cocpit on Docker / VPS",
+  "dependencies": {
+    "@cocpit/core": "workspace:*",
+    "@cocpit/config": "workspace:*",
+    "@cocpit/types": "workspace:*"
+  }
+}

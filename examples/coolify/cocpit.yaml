@@ -1,0 +1,12 @@
+name: coolify-example
+services:
+  cocpit:
+    image: ghcr.io/cocpit/cocpit:latest
+    ports:
+      - "3000:3000"
+    environment:
+      COCPIT_ADAPTER: node
+      COCPIT_SDK_ENDPOINT: /_cocpit/collect
+    volumes:
+      - ./cocpit.yaml:/app/cocpit.yaml:ro
+    restart: unless-stopped

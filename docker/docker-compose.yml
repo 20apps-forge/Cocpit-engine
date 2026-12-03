@@ -1,0 +1,14 @@
+services:
+  cocpit:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      COCPIT_ADAPTER: node
+      COCPIT_SDK_ENDPOINT: /_cocpit/collect
+      PORT: 3000
+    volumes:
+      - ../cocpit.config.ts:/app/cocpit.config.ts:ro
+    restart: unless-stopped
