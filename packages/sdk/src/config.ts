@@ -1,23 +1,63 @@
-import type { TrackOptions } from "@cocpit/types";
+import type { SdkOptions } from "@cocpit/types";
 
-export interface CocpitWindowConfig {
-  enabled?: boolean;
-  endpoint?: string;
-  siteKey?: string;
-  sampleRate?: number;
-  trackOptions?: TrackOptions;
-}
-
-declare global {
-  interface Window {
-    __COCPIT__?: CocpitWindowConfig;
-  }
+/**
+ * Fully resolved SDK configuration.
+ */
+export interface ResolvedSdkConfig extends Required<Pick<SdkOptions, "endpoint">> {
+  /** Sampling rate between 0 and 1. Default: `1`. */
+  sampleRate: number;
+  /** Automatic event capture flags. */
+  autoTrack: { pageview: boolean; click: boolean; error: boolean };
+  /** Enable verbose console debug logging. Default: `false`. */
+  debug: boolean;
+  /** Tool identifier attached to every event. Default: `"unknown"`. */
+  tool: string;
+  /** Same-origin collector endpoint URL. */
+  endpoint: string;
 }
 
 /**
- * Read SDK configuration injected via window.__COCPIT__.
+ * Resolve SDK config from (in priority order):
+ * 1. `init(options)` argument
+ * 2. `window.__COCPIT__` global
+ * 3. Safe defaults
+ *
+ * Throws if `endpoint` is missing or `sampleRate` is outside `[0, 1]`.
+ *
+ * @param options - Explicit options passed to `init()`.
+ * @param global - Optional window-like object carrying `__COCPIT__`.
+ * @returns Resolved SDK configuration.
  */
-export function readConfig(): Required<Pick<CocpitWindowConfig, "enabled">> & CocpitWindowConfig {
-  const cfg = (typeof window !== "undefined" ? window.__COCPIT__ : undefined) ?? {};
-  return { enabled: true, ...cfg };
+export function resolveConfig(
+  options?: Partial<ResolvedSdkConfig>,
+  global?: Window & { __COCPIT__?: Partial<ResolvedSdkConfig> },
+): ResolvedSdkConfig {
+  const win =
+    global ??
+    (typeof window !== "undefined"
+      ? (window as Window & { __COCPIT__?: Partial<ResolvedSdkConfig> })
+      : undefined);
+  const g = win?.__COCPIT__;
+
+  const endpoint = options?.endpoint ?? g?.endpoint ?? "";
+  if (!endpoint) {
+    throw new Error("Cocpit SDK: 'endpoint' is required");
+  }
+
+  const sampleRate = options?.sampleRate ?? g?.sampleRate ?? 1;
+  if (Number.isNaN(sampleRate) || sampleRate < 0 || sampleRate > 1) {
+    throw new Error("Cocpit SDK: 'sampleRate' must be between 0 and 1");
+  }
+
+  return {
+    endpoint,
+    sampleRate,
+    autoTrack: {
+      pageview: options?.autoTrack?.pageview ?? g?.autoTrack?.pageview ?? true,
+      click: options?.autoTrack?.click ?? g?.autoTrack?.click ?? false,
+      error: options?.autoTrack?.error ?? g?.autoTrack?.error ?? false,
+    },
+    debug: options?.debug ?? g?.debug ?? false,
+    tool: options?.tool ?? g?.tool ?? "unknown",
+  };
 }

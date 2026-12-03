@@ -1,29 +1,49 @@
 {
   "name": "@cocpit/sdk",
   "version": "0.0.0",
-  "description": "Browser tracking SDK for Cocpit — pageviews, clicks, errors",
+  "description": "Dependency-free browser analytics SDK for Cocpit (ESM, CJS, and IIFE).",
+  "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/cocpit-sdk.cjs",
-  "module": "./dist/cocpit-sdk.esm.js",
-  "types": "./dist/cocpit-sdk.d.ts",
+  "module": "./dist/cocpit-sdk.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/cocpit-sdk.iife.js",
+  "jsdelivr": "./dist/cocpit-sdk.iife.js",
   "exports": {
     ".": {
-      "types": "./dist/cocpit-sdk.d.ts",
-      "import": "./dist/cocpit-sdk.esm.js",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/cocpit-sdk.js",
       "require": "./dist/cocpit-sdk.cjs"
     },
     "./auto": {
-      "types": "./dist/cocpit-sdk.d.ts",
+      "import": "./dist/cocpit-sdk.auto.js",
       "default": "./dist/cocpit-sdk.iife.js"
     }
   },
   "files": ["dist"],
-  "scripts": {},
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "size": "size-limit"
+  },
+  "size-limit": [
+    { "name": "IIFE (gzip)", "path": "dist/cocpit-sdk.iife.js", "limit": "15 KB" },
+    { "name": "ESM (gzip)", "path": "dist/cocpit-sdk.js", "limit": "12 KB" }
+  ],
   "dependencies": {
     "@cocpit/types": "workspace:*"
   },
   "devDependencies": {
+    "@size-limit/preset-small-lib": "^11.1.0",
+    "size-limit": "^11.1.0",
     "tsup": "^8.3.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
   }
 }
