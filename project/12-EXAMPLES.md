@@ -15,6 +15,7 @@ repo's workspace). Repo copies live in `examples/` — keep them in sync.
 | Next.js App Router | `examples/nextjs-app` | Implemented in phase-08 |
 | Docker / VPS + Nginx | `examples/docker-vps` | Implemented in phase-08 |
 | Coolify (Traefik) | `examples/coolify` | Implemented in phase-08 |
+| Docs site (Astro Starlight) | `apps/docs` | Implemented in phase-09 |
 
 ## 1. Cloudflare Worker (primary)
 

@@ -14,6 +14,11 @@ no ad-network rejection.
 
 > All development phases, scope locks, and agent rules are in [`/notes`](./notes/00-INDEX.md).
 
+## Documentation
+
+> Local docs: `pnpm --filter @cocpit-docs/docs dev` -> `http://localhost:4321`.
+> Source of truth for the public API: [`/apps/docs`](./apps/docs).
+
 ## What is Cocpit?
 
 A request to `vib.tools/tools/grouper` is reverse-proxied by a small edge

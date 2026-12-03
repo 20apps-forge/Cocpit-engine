@@ -80,3 +80,10 @@
 - Not delivered (deferred): Real Coolify deployment verification (documentation only); `pnpm install`/test/build verification (skipped per user instruction).
 - New open questions: 4 Phase 08 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
 - Next phase recommended: `phase-09`
+
+## 2026-12-03 — Phase 09: Docs Site
+- Session goal: Replace `apps/docs` stub with a buildable Astro Starlight documentation site, auto-generated config reference, and link/content tests.
+- Delivered: `apps/docs` with 30 pages, `scripts/generate-config-reference.ts`, `tests/{link-integrity,content-presence}.test.ts`, root `vitest.config.ts` and `README.md` updates, `project/{00-INDEX,12-EXAMPLES}.md` updates, empty changeset `.changeset/docs-site.md` (no package code changed).
+- Not delivered (deferred): Deployment to a public URL, i18n, search backend beyond Pagefind; `pnpm install`/build/test verification (skipped per user instruction).
+- New open questions: 5 Phase 09 items + missing `.describe()` fields in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-10`

@@ -1,3 +1,5 @@
+> Public docs site: [`/apps/docs`](../apps/docs).
+
 > Implementation phases live in [`/notes`](../notes/00-INDEX.md).
 
 > Purpose: Master index of the Cocpit A–Z project brief — reading order and quick links.

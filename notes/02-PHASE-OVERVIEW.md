@@ -17,7 +17,7 @@
 | 06 | Full CSS/JS rewriting | DONE-WITH-GAPS | M | 02 | 07, 14, 15 | [`phase-06-full-css-js-rewriting.md`](./phases/phase-06-full-css-js-rewriting.md) |
 | 07 | CF-native rewriter tests | DONE-WITH-GAPS | S | 02, 06 | 14, 15 | [`phase-07-cf-native-rewriter-tests.md`](./phases/phase-07-cf-native-rewriter-tests.md) |
 | 08 | Example expansion | DONE-WITH-GAPS | M | 02, 03, 04, 05 | 15 | [`phase-08-example-expansion.md`](./phases/phase-08-example-expansion.md) |
-| 09 | Docs site | PLANNED | M | 02, 03, 04, 05 | 13, 15 | [`phase-09-docs-site.md`](./phases/phase-09-docs-site.md) |
+| 09 | Docs site | DONE-WITH-GAPS | M | 02, 03, 04, 05 | 13, 15 | [`phase-09-docs-site.md`](./phases/phase-09-docs-site.md) |
 | 10 | Playground | PLANNED | S | 02, 03 | 15 | [`phase-10-playground.md`](./phases/phase-10-playground.md) |
 | 11 | Production hardening | PLANNED | M | 02, 03 | 12, 14, 15 | [`phase-11-production-hardening.md`](./phases/phase-11-production-hardening.md) |
 | 12 | Security and auth | PLANNED | M | 11 | 15 | [`phase-12-security-and-auth.md`](./phases/phase-12-security-and-auth.md) |
@@ -49,7 +49,7 @@ Phases that touch disjoint packages/apps and can run concurrently once their pre
 3. **Phase 06 — Full CSS/JS rewriting** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
 4. **Phase 07 — CF-native rewriter tests** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
 5. **Phase 08 — Example expansion** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-6. **Phase 09 — Docs site** — Builds `apps/docs` over the stabilized APIs.
+6. **Phase 09 — Docs site** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
 7. **Phase 10 — Playground** — Builds `apps/playground` for local route testing without live upstream tools.
 8. **Phase 11 — Production hardening** — Adds per-runtime timeouts, SDK retries, error boundaries, and request-id tracing.
 9. **Phase 12 — Security and auth** — Adds cookie scoping, CSP-safe headers, and collector HMAC verification.

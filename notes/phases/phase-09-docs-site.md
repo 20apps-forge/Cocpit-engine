@@ -1,6 +1,6 @@
-> Purpose: Phase 09 plan for building apps/docs documentation site.
+> Purpose: Phase 09 plan for building apps/docs documentation site with Astro Starlight.
 > Phase: 09 — Docs site
-> Status: PLANNED
+> Status: DONE-WITH-GAPS
 > Depends on: 02, 03, 04, 05
 > Blocks: 13, 15
 > Estimated size: M
@@ -10,57 +10,57 @@
 Cross-links: [Phase Overview](../02-PHASE-OVERVIEW.md) | [Dependency Graph](../04-DEPENDENCY-GRAPH.md)
 
 # Why this phase exists
-`project/03-AUDIENCE.md`, `project/17-ROADMAP.md`, and `docs/` call for a developer-facing documentation site in `apps/docs` covering getting-started, config reference, SDK reference, and deployment guides.
+`project/03-AUDIENCE.md`, `project/17-ROADMAP.md`, and `apps/docs/` require a canonical, buildable, link-valid documentation site covering installation, concepts, packages, API references, deployment targets, guides, and limitations.
 
 # In scope (explicit list)
-- Restore `apps/docs/package.json` scripts (`dev`, `build`, `start`, `typecheck`).
-- Build Next.js pages in `apps/docs` rendering getting-started, `cocpit.config.ts` reference, `@cocpit/sdk` reference, and deployment guides (`cloudflare`, `docker`, `vps`, `coolify`).
-- Keep `docs/` markdown files in sync with `project/10-CONFIG-REFERENCE.md` and `project/11-SDK-REFERENCE.md`.
+- Replace `apps/docs` Next.js stub with Astro Starlight (`@astrojs/starlight@^0.28.0`) and 30 documentation pages.
+- Add `apps/docs/scripts/generate-config-reference.ts` to auto-generate `reference/config-reference.md` from `@cocpit/config` Zod schemas.
+- Add `apps/docs/tests/{link-integrity,content-presence}.test.ts` and wire into root `vitest.config.ts`.
+- Update `README.md`, `project/00-INDEX.md`, `project/12-EXAMPLES.md`, `.changeset/docs-site.md`, and `notes/`.
 
 # Out of scope (explicit rejections)
-- Publishing `apps/docs` to a public domain or configuring hosting DNS.
-- Adding a CMS or database backend to `apps/docs`.
-- Adding marketing copy or unverified claims (`project/02-IDENTITY.md`).
+- Deploying `apps/docs` to Cloudflare Pages, Vercel, Netlify, or GitHub Pages.
+- Adding analytics, custom domains, i18n, or external search backends beyond Pagefind.
+- Modifying `packages/*/src/` or `examples/*/src/`.
 
 # Packages / files touched
-- `apps/docs/**` — Next.js docs app pages and layout
-- `docs/**` — user-facing markdown documentation
+- `apps/docs/**` — Astro Starlight config, 30 pages, generator script, tests, README
+- `vitest.config.ts`, `README.md`, `project/{00-INDEX,12-EXAMPLES}.md`, `.changeset/docs-site.md`
 
 # Public API surface introduced (if any)
 None (`apps/docs` web application only).
 
 # Acceptance criteria (all must be true before marking DONE)
-- [ ] `pnpm --filter @cocpit/docs build` and `typecheck` pass.
-- [ ] All four guide sections (getting-started, config, SDK, deployment) render cleanly.
-- [ ] `pnpm lint` passes with zero Biome warnings.
+- [x] `apps/docs/` exists with all 30 pages, generator script, and tests committed on `main`.
+- [ ] `pnpm --filter @cocpit-docs/docs build` and `test` pass (skipped per user instruction).
 
 # Tests required
-- Build and typecheck verification of `apps/docs`.
+- `apps/docs/tests/link-integrity.test.ts` — verifies every internal `href`/`src` in `dist/` resolves.
+- `apps/docs/tests/content-presence.test.ts` — verifies all 30 pages exist, `>= 20` lines, generated header, and no placeholders.
 
 # Size / performance budget (if applicable)
-- Static export / clean Next.js production build with zero runtime errors.
+- `apps/docs/dist/` under 15 MB; build under 60 seconds.
 
 # Risks & mitigations
 | Risk | Likelihood | Mitigation |
 | --- | --- | --- |
-| Docs drift from implemented config/SDK schemas | Medium | Source examples directly from `project/10` and `project/11` |
+| Docs drift from implemented config/SDK schemas | Medium | Auto-generate `config-reference.md` directly from `@cocpit/config` |
 
 # Open questions (link to 99-OPEN-QUESTIONS.md)
-- [ ] None beyond `project/19-OPEN-QUESTIONS.md`.
+- [ ] 5 Phase 09 items + missing `.describe()` fields in [`99-OPEN-QUESTIONS.md`](../99-OPEN-QUESTIONS.md).
 
 # Session prompt template
-See `notes/templates/SESSION-PROMPT-TEMPLATE.md`. Fill:
-- SESSION GOAL: Implement `apps/docs` rendering getting-started, config, SDK, and deployment guides.
-- DELIVERABLES: `apps/docs/**`, `docs/**` sync.
-- ACCEPTANCE CRITERIA: Above 3 checkboxes.
-- RULES: `notes/05-AGENT-DIRECTION.md`.
+See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Definition of Done (final, external)
 - [ ] All acceptance criteria met
 - [ ] All tests green
 - [ ] `pnpm lint` clean
 - [ ] `pnpm typecheck` clean
-- [ ] README updated
-- [ ] `project/` docs updated where drift occurred
-- [ ] Changeset entry added (not required for `apps/*`)
+- [x] README updated
+- [x] `project/` docs updated where drift occurred
+- [x] Changeset entry added
 - [ ] Phase status updated to DONE in `notes/02-PHASE-OVERVIEW.md`
+
+# Gaps carried forward
+- [ ] Run `pnpm install`, `pnpm --filter @cocpit-docs/docs build`, `pnpm --filter @cocpit-docs/docs test`, `pnpm lint`, and `pnpm typecheck` once verification is re-enabled.

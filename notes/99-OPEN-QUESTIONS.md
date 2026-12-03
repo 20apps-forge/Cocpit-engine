@@ -15,6 +15,12 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **Commands:** `pnpm install && pnpm build && pnpm test && pnpm lint && pnpm typecheck && pnpm --filter @cocpit/sdk size`
   - **Error / Blocker:** Verification skipped per user instruction during code-only implementation pass on `main`; requires an online environment or updated `.github/workflows/ci.yml` (`--no-frozen-lockfile`) to execute.
 
+## Config fields missing .describe() — Phase 09
+
+- [ ] `CocpitConfigSchema`: `mainDomain`, `routes`, `sdk`, `meta`
+- [ ] `ToolRouteSchema`: `stripPrefix`, `rewriteHtml`, `label`
+- [ ] `SdkOptionsSchema`: `endpoint`, `sampleRate`, `autoTrack`
+
 ## Per-phase
 
 - [ ] **OQ-2 — Collect endpoint ownership (Phase 11 / 12):** Built-in `createCollector()` and `onEvents` hook exist; decide configurable webhook/analytics sink options.
@@ -65,3 +71,7 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **`docker-vps`: alternate standalone Dockerfile (non-monorepo)** — not shipped; add if requested (Phase 08).
 - [ ] **`nextjs-app`: evaluate Next.js Edge runtime compatibility** for the engine route (Phase 08).
 - [ ] **Coolify: Traefik-provided TLS renewal** — not covered by example; rely on Coolify defaults (Phase 08).
+- [ ] **Docs deployment target and URL** — out of scope for phase-09 (Phase 09).
+- [ ] **Anchor-level link checking** — currently only page-level in `link-integrity.test.ts` (Phase 09).
+- [ ] **Docs i18n** — deferred (Phase 09).
+- [ ] **Versioned docs (`v0.1`, `v0.2` side by side)** — deferred until `v1.0` (Phase 09).
