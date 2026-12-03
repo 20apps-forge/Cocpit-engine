@@ -68,3 +68,13 @@ resolved; link the deciding doc/log.
 - [ ] Request timeout in `proxyRequest` — deferred (needs per-runtime AbortController wiring).
 - [ ] Redirect handling — pass-through only for now, revisit if a tool breaks.
 - [ ] Session/cookie domain scoping across main + subdomain — needs design pass.
+
+## SDK & collector (Session 3)
+
+- [ ] Retry with exponential backoff for failed `sendEvents` batches.
+- [ ] Cross-tab session continuity (localStorage + BroadcastChannel).
+- [ ] Server-side event validation schema (currently shallow).
+- [ ] Rate limiting on the collector endpoint.
+- [ ] Consent management (GDPR/CCPA opt-in flow).
+- [ ] PII redaction helper for `track()` props.
+- [ ] `data-cocpit-ignore` selector spec — document in SDK README.

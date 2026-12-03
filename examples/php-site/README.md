@@ -1,11 +1,5 @@
-# php-site example
+# PHP Site Example
 
-Cocpit tracking for a plain PHP site — no build step.
+This example demonstrates integrating the `@cocpit/sdk` IIFE bundle into a plain PHP page (`index.php`) using `window.__COCPIT__` configuration and a minimal `collect.php` receiver that logs incoming event batches to `events.log`.
 
-## Files
-
-- `index.php` — `<script>` snippet setting `window.__COCPIT__` and loading the
-  IIFE SDK bundle from CDN.
-
-Copy the snippet into any PHP page's `<head>` or before `</body>`.
-See `MANIFEST.md` for the file listing.
+Run locally with `php -S localhost:8000` inside `examples/php-site/` and open `http://localhost:8000`. To test against a local SDK build instead of the placeholder CDN URL, run `pnpm --filter @cocpit/sdk build`, copy `packages/sdk/dist/cocpit-sdk.iife.js` into this folder, and update the `<script src>` in `index.php` (or point it to `https://cdn.vib.tools/cocpit-sdk.iife.js`).

@@ -1,3 +1,5 @@
+export type { CollectorOptions } from "./collector";
+export { createCollector } from "./collector";
 export type { EngineOptions } from "./engine";
 export { createEngine } from "./engine";
 export {
