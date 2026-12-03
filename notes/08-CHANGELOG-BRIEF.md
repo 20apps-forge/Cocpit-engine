@@ -58,3 +58,10 @@
 - Not delivered (deferred): Interactive prompts (deferred); `pnpm install`/test/build verification (skipped per user instruction).
 - New open questions: Interactive prompts for `init`, `cocpit upgrade`/`doctor`, `ts-morph` evaluation, Windows path handling ([`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md)).
 - Next phase recommended: `phase-06`
+
+## 2026-12-03 — Phase 06: Full CSS/JS Rewriting
+- Session goal: Complete HTML asset rewriting (`srcset`, `preload`/`modulepreload`, inline `<style>`) and add `rewriteCss`, `rewriteSourcemapComment`, and `applyRewriters`.
+- Delivered: `packages/core/src/rewrite/{css,sourcemap}.ts`, extended `html.ts` and `engine.ts`, unit tests (`html.test.ts`, `css.test.ts`, `sourcemap.test.ts`, `engine.test.ts`), `examples/node-express/__tests__/integration.test.ts` + fixtures, `packages/core/README.md` limitations, `.changeset/css-js-rewriting.md`, `project/07-FEATURES.md` update.
+- Not delivered (deferred): JS source rewriting, decompression of encoded bodies, caching, minification; `pnpm install`/test/build verification (skipped per user instruction).
+- New open questions: 6 Phase 06 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-07`

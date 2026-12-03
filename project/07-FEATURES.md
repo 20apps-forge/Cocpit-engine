@@ -25,21 +25,23 @@ Map URL path prefixes to upstream origins.
 
 ### F3. HTML rewriting
 
-- [ ] `src`/`href` asset URLs rewritten to main-domain paths.
-- [ ] `<link rel="canonical">` injected pointing to the main-domain URL.
+- [x] HTML asset-attribute rewriting (`src`, `href`, `srcset`, `preload`, `modulepreload`) — extended in `phase-06`.
+- [x] `<link rel="canonical">` injected pointing to the main-domain URL.
+- [x] Inline `<style>` `url()` and `@import` rewriting — `phase-06`.
 - [ ] SDK snippet injected when `sdk.enabled` is true.
 - [ ] `injectHead` / `injectBody` / `stripSelectors` options honored.
-- [ ] Streaming rewrite on CF (`HTMLRewriter`), buffered cheerio fallback on Node.
+- [ ] Streaming rewrite on CF (`HTMLRewriter`), buffered cheerio fallback on Node (parity tests in `phase-07`).
 
-### F4. CSS rewriting
+### F4. CSS & sourcemap rewriting
 
-- [ ] `url(...)` references rewritten to the route's asset base.
-- [ ] Absolute upstream URLs handled; data URIs untouched.
+- [x] External CSS `url(...)` + `@import` rewriting (`rewriteCss`) — `phase-06`.
+- [x] Sourcemap comment rewriting (`rewriteSourcemapComment`) for CSS and JS — `phase-06`.
+- [x] Absolute upstream/external URLs and `data:` URIs untouched.
 
 ### F5. JS asset-path fixing (best-effort)
 
-- [ ] Root-relative asset literals in JS bundles rewritten.
-- [ ] Documented as best-effort — no correctness guarantee for minified code.
+- [ ] Root-relative asset literals in JS bundles rewritten (JS source rewriting deferred).
+- [ ] Caching and minification deferred.
 
 ### F6. Redirect rewriting
 

@@ -1,6 +1,6 @@
 # @cocpit/core
 
-The Cocpit orchestration engine built on Hono: path-based routing, reverse proxying, HTML rewriting (canonical URLs + asset paths), and runtime adapters for Cloudflare Workers and Node.js.
+The Cocpit orchestration engine built on Hono: path-based routing, reverse proxying, HTML/CSS/sourcemap rewriting (canonical URLs + asset paths), and runtime adapters for Cloudflare Workers and Node.js.
 
 ## Install
 
@@ -85,15 +85,22 @@ export default app;
 
 | Subpath | Exports |
 | --- | --- |
-| `@cocpit/core` (`.`) | `createEngine`, `createCollector`, `resolveRoute`, `proxyRequest`, `rewriteHtml`, `createConsoleLogger`, `noopLogger`, `joinUrl`, `stripPrefix`, `matchesPath`, error classes, and TypeScript types |
+| `@cocpit/core` (`.`) | `createEngine`, `applyRewriters`, `createCollector`, `resolveRoute`, `proxyRequest`, `rewriteHtml`, `rewriteCss`, `rewriteSourcemapComment`, `createConsoleLogger`, `noopLogger`, `joinUrl`, `stripPrefix`, `matchesPath`, error classes, and TypeScript types |
 | `@cocpit/core/node` (`./node`) | `serveNode` (dynamically imports `@hono/node-server`) |
 | `@cocpit/core/cloudflare` (`./cloudflare`) | `createWorkerHandler` |
+
+## Rewriter limitations
+
+- **No JS source-code rewriting:** Dynamic `import()`, `fetch()`, WebSocket URLs, and service worker URLs in JS bundles are not rewritten (only `sourceMappingURL` comments are rewritten).
+- **No decompression:** Responses with a `content-encoding` other than `identity` (e.g. `gzip`, `br`) are passed through untouched without rewriting.
+- **Regex/string scanning:** `rewriteCss` and `rewriteSourcemapComment` use regex/string scanning rather than a full CSS/JS AST parser; CSS comments (`/* ... */`) are preserved untouched, while `sourceMappingURL` patterns inside JS string literals may match.
+- **Cloudflare inline `<style>` pre-pass:** On Cloudflare Workers, inline `<style>` blocks are rewritten via a raw-string pre-pass before streaming attributes through `HTMLRewriter`.
 
 ## Deliberate design & non-goals
 
 Unmatched paths (including `/`) return a plain `404` JSON response without reading `cocpit.config.ts` directly or serving fallback HTML.
 
-This package intentionally excludes auth, CORS middleware, and standalone CSS/JS bundle rewriting in the current release — see [`project/13-NON-GOALS.md`](../../project/13-NON-GOALS.md).
+This package intentionally excludes auth, CORS middleware, caching, and minification in the current release — see [`project/13-NON-GOALS.md`](../../project/13-NON-GOALS.md).
 
 ## Error codes
 

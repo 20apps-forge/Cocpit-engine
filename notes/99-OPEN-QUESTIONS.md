@@ -51,3 +51,9 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **`cocpit upgrade` / `cocpit doctor` commands** (Phase 05).
 - [ ] **`add-route` for `.ts` files uses a regex heuristic** — evaluate `ts-morph` if false positives appear (Phase 05).
 - [ ] **Windows path handling in templates** — untested this session (Phase 05).
+- [ ] **JS dynamic `import()` / `fetch()` URL rewriting** — breaks some tools; needs AST or runtime shim (Phase 06).
+- [ ] **Decompression of `content-encoding: gzip/br` before rewriting** — deferred to Phase 11 (Phase 06).
+- [ ] **Sourcemap rewriting can match inside JS string literals** — known limitation (Phase 06).
+- [ ] **CSS comment content is not URL-rewritten** — documented limitation (Phase 06).
+- [ ] **`<img srcset>` with data URL containing comma** — verify browser-consistent behavior across tools (Phase 06).
+- [ ] **`<video poster>`, `<track src>`, `<source src>`** — currently handled by the same attribute list; confirm no regressions in the wild (Phase 06).
