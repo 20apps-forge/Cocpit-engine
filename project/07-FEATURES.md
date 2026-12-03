@@ -1,0 +1,112 @@
+> Purpose: Complete feature list grouped by pillar, each with acceptance criteria.
+
+# 07 — Features
+
+Every feature below has acceptance criteria (mini test plan). Anything not
+listed here is out of scope — see [13-NON-GOALS.md](./13-NON-GOALS.md).
+
+## Pillar 1 — Routing
+
+### F1. Path-prefix routing
+
+Map URL path prefixes to upstream origins.
+
+- [ ] `GET /tools/grouper/...` proxies to the configured target for `/tools/grouper`.
+- [ ] Most-specific (longest) prefix wins when routes overlap.
+- [ ] Unmatched paths return 404 (or fall through to a configured default).
+- [ ] Query strings are preserved end-to-end.
+
+### F2. Multi-route config
+
+- [ ] Multiple routes in one `cocpit.config.ts` work simultaneously.
+- [ ] Each route may have independent `rewrite` options.
+
+## Pillar 2 — Rewriting
+
+### F3. HTML rewriting
+
+- [ ] `src`/`href` asset URLs rewritten to main-domain paths.
+- [ ] `<link rel="canonical">` injected pointing to the main-domain URL.
+- [ ] SDK snippet injected when `sdk.enabled` is true.
+- [ ] `injectHead` / `injectBody` / `stripSelectors` options honored.
+- [ ] Streaming rewrite on CF (`HTMLRewriter`), buffered cheerio fallback on Node.
+
+### F4. CSS rewriting
+
+- [ ] `url(...)` references rewritten to the route's asset base.
+- [ ] Absolute upstream URLs handled; data URIs untouched.
+
+### F5. JS asset-path fixing (best-effort)
+
+- [ ] Root-relative asset literals in JS bundles rewritten.
+- [ ] Documented as best-effort — no correctness guarantee for minified code.
+
+### F6. Redirect rewriting
+
+- [ ] Upstream `Location` headers rewritten from upstream origin to main domain.
+
+## Pillar 3 — Config
+
+### F7. `cocpit.config.ts` auto-discovery
+
+- [ ] cosmiconfig finds `cocpit.config.{ts,js,mjs,cjs}`, `.cocpitrorc.*`,
+      and `cocpit` key in `package.json`.
+- [ ] zod validation with clear error messages on invalid config.
+- [ ] `COCPIT_*` env vars override file config.
+
+### F8. `defineConfig()` helper
+
+- [ ] Type-safe, validated config authoring in TypeScript.
+
+## Pillar 4 — SDK (`@cocpit/sdk`)
+
+### F9. Event tracking
+
+- [ ] `pageview` on load and SPA navigations.
+- [ ] `click` with CSS-selector path + truncated text.
+- [ ] `error` from `window.onerror` + unhandled rejections.
+- [ ] `custom` events via `track(name, payload)` and `identify`.
+
+### F10. Delivery
+
+- [ ] Batched queue with configurable `batchSize`/`flushInterval`.
+- [ ] `sendBeacon` primary, `fetch keepalive` fallback.
+- [ ] Flush on `pagehide`; never throws into host page.
+
+### F11. Builds
+
+- [ ] ESM, CJS, and IIFE outputs via tsup.
+- [ ] IIFE bundle **< 15 KB gzipped** (see [14-CONSTRAINTS.md](./14-CONSTRAINTS.md)).
+- [ ] Reads `window.__COCPIT__` for zero-config script-tag usage.
+
+## Pillar 5 — CLI (`@cocpit/cli`)
+
+### F12. Commands
+
+- [ ] `cocpit init` — generate `cocpit.config.ts`.
+- [ ] `cocpit add-route` — append a route.
+- [ ] `cocpit dev` — run engine locally.
+- [ ] `cocpit deploy` — deployment helpers per target.
+
+## Pillar 6 — React (`@cocpit/react`)
+
+### F13. React bindings
+
+- [ ] `CocpitProvider` supplies tracker via context.
+- [ ] `useTrack()` for custom events.
+- [ ] `useToolRoute()` for base-path/asset helpers.
+
+## Pillar 7 — Middleware
+
+### F14. Cross-cutting middleware
+
+- [ ] CORS (preflight + headers, configurable origins).
+- [ ] Auth (bearer token / verifier function).
+- [ ] Logger (json/pretty) wrapping requests.
+
+## Pillar 8 — Quality gates
+
+- [ ] Every exported function has ≥1 unit test (Vitest).
+- [ ] Every public API has TSDoc.
+- [ ] Zero Biome lint warnings.
+- [ ] Changeset required for any published-package change.

@@ -1,0 +1,52 @@
+> Purpose: Ambiguities found while writing the brief — resolve before implementing.
+
+# 19 — Open Questions
+
+Unchecked items are unresolved. Check the box and record the decision when
+resolved; link the deciding doc/log.
+
+## Config & engine
+
+- [ ] **OQ-1 — `mainDomain` field.** The brief's example config includes
+  `mainDomain: 'https://vib.tools'`, but the scaffolded `CocpitConfig` type
+  does not define it. **Proposal:** add `mainDomain: string` (required) —
+  used for canonical injection and redirect rewriting. *Blocks:* config
+  schema, HTML rewriter.
+- [ ] **OQ-2 — Collect endpoint ownership.** Does the engine terminate
+  `sdk.endpoint` itself (store/forward), or must operators provide a handler?
+  **Proposal:** engine exposes a built-in `POST` handler that validates and
+  forwards to a configurable sink (`sdk.sink` webhook or pluggable adapter);
+  no DB in core. *Blocks:* engine routes, SDK docs.
+- [ ] **OQ-3 — `identify` semantics.** Brief lists `identify` in SDK API but
+  not its payload shape or persistence. **Proposal:** `identify({ userId?,
+  traits? })` attaches identity to subsequent events in-session only; no
+  server-side profile store in v0.1. *Blocks:* SDK tracker, event types.
+- [ ] **OQ-4 — Default route behavior.** Unmatched paths: 404 always, or
+  optional `fallback` route to the main site's own app? **Proposal:** 404 by
+  default; optional `fallback.target` added in v0.2 if needed.
+
+## Rewriting
+
+- [ ] **OQ-5 — WebSocket/SSE proxying.** Not in v0.1 scope. **Proposal:"
+  defer to v1.0 evaluation; document as limitation meanwhile.
+- [ ] **OQ-6 — `srcset` rewriting.** HTML rewriter must handle `srcset`
+  (multiple URLs per attribute). **Proposal:** parse comma-separated
+  candidates; add acceptance test.
+- [ ] **OQ-7 — Absolute-URL links in HTML.** Should `<a href>` to the upstream
+  origin be rewritten to main domain? **Proposal:** yes for same-origin tool
+  links; leave external links untouched.
+
+## SDK
+
+- [ ] **OQ-8 — SPA framework coverage.** `pushState` patching covers most
+  routers; verify against Next.js App Router in example app. **Proposal:"
+  test in `examples/nextjs-app` during v0.1.
+- [ ] **OQ-9 — IIFE global name.** Confirm `window.Cocpit` (tsup
+  `globalName`) is the intended public global alongside `__COCPIT__`.
+
+## Process
+
+- [ ] **OQ-10 — Implementation gap vs brief.** The scaffold predates this
+  brief: engine is not yet on Hono, `mainDomain`/`identify`/canonical
+  injection are missing. **Proposal:** treat `17-ROADMAP.md` v0.1 as the
+  alignment plan; next session ports `core` to Hono first.
