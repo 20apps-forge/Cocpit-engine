@@ -3,7 +3,7 @@ title: React API
 description: Public API reference for @cocpit/react hooks and CocpitProvider.
 ---
 
-`@cocpit/react` (`0.0.0`) provides StrictMode-safe and SSR-safe React bindings over `@cocpit/sdk`.
+`@cocpit/react` (`0.1.0`, unpublished candidate) provides StrictMode-safe and SSR-safe React bindings over `@cocpit/sdk`.
 
 ## `<CocpitProvider>` and `useCocpit()`
 

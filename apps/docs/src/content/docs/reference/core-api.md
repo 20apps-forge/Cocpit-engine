@@ -3,7 +3,7 @@ title: Core API
 description: Complete public API reference for @cocpit/core.
 ---
 
-`@cocpit/core` (`0.0.0`) exports the Hono engine factory, route resolver, proxy helper, asset rewriters, collector sub-app, and runtime adapters.
+`@cocpit/core` (`0.1.0`, unpublished candidate) exports the Hono engine factory, route resolver, proxy helper, asset rewriters, collector sub-app, and runtime adapters.
 
 ## Exports
 

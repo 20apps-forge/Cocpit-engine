@@ -1,41 +1,34 @@
 ---
 title: Installation
-description: Install @cocpit packages for Cloudflare Workers, Node.js, React, or static sites.
+description: Build the unpublished Cocpit candidate for supported runtime targets.
 ---
 
-Cocpit requires **Node.js 20+** and **pnpm 9+** for server-side and workspace projects. Choose the installation command matching your runtime target.
+The six public package manifests are prepared at **0.1.0**. No registry publication, release, tag or CDN upload is implied. Until a separately authorized publication exists, use the repository workspace, not registry install commands.
 
-## Cloudflare Workers (primary)
+## Build the workspace
 
-```bash
-pnpm add @cocpit/core@0.0.0 @cocpit/config@0.0.0
-```
-
-Cloudflare Workers uses the native streaming `HTMLRewriter` API and requires no optional Node dependencies.
-
-## Node.js (`>=20`)
+From an authorized checkout of the candidate branch, use Node.js 20+ and pnpm 9.15.0:
 
 ```bash
-pnpm add @cocpit/core@0.0.0 @cocpit/config@0.0.0 @hono/node-server cheerio
+pnpm install --frozen-lockfile
+pnpm build
 ```
 
-`@hono/node-server` and `cheerio` are declared as `optionalDependencies` of `@cocpit/core` and loaded dynamically on Node.js.
+The example workspaces already link the six packages through `workspace:*`.
 
-## React / Next.js tool client
+- Cloudflare Workers: `examples/cloudflare-worker`; the Worker export uses native streaming HTMLRewriter.
+- Node.js: `examples/node-express`; the Node adapter uses the optional Node server and Cheerio packages.
+- React / Next.js: `examples/nextjs-app` demonstrates the SDK and React integration.
 
-```bash
-pnpm add @cocpit/react@0.0.0 @cocpit/sdk@0.0.0 react
-```
+## Static / PHP / Python sites
 
-## Static / PHP / Python sites (IIFE only)
-
-No npm installation is required. Load the IIFE bundle from your CDN or local static directory:
+Copy the built `packages/sdk/dist/cocpit-sdk.iife.js` to a static directory you control, and supply your own configured collector endpoint.
 
 ```html
 <script>
   window.__COCPIT__ = { endpoint: "/api/cocpit/collect", tool: "my-tool" };
 </script>
-<script src="https://cdn.vib.tools/cocpit-sdk.iife.js" defer></script>
+<script src="/assets/cocpit-sdk.iife.js" defer></script>
 ```
 
-Next: [First Route](/getting-started/first-route/) or [Cloudflare Quickstart](/getting-started/quickstart-cloudflare/).
+The host must explicitly load the SDK; the engine does not insert this script. See [First Route](/getting-started/first-route/) and [Cloudflare Quickstart](/getting-started/quickstart-cloudflare/).

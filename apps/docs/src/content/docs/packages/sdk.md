@@ -3,7 +3,7 @@ title: "@cocpit/sdk"
 description: Dependency-free browser analytics SDK in ESM, CJS, and IIFE builds.
 ---
 
-`@cocpit/sdk` (`0.0.0`) is a browser-first analytics client with zero external runtime dependencies and a hard `< 15 KB` gzipped IIFE budget.
+`@cocpit/sdk` (`0.1.0`, unpublished candidate) is a browser-first analytics client with zero external runtime dependencies and a hard `< 15 KB` gzipped IIFE budget.
 
 ## Three integration modes
 

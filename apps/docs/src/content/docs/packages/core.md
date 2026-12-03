@@ -3,7 +3,7 @@ title: "@cocpit/core"
 description: Hono orchestration engine, reverse proxy, rewriters, and runtime adapters.
 ---
 
-`@cocpit/core` (`0.0.0`) is the server-side orchestration engine built on Hono. Its main entry contains zero Node-only static imports so it runs natively on Cloudflare Workers.
+`@cocpit/core` (`0.1.0`, unpublished candidate) is the server-side orchestration engine built on Hono. Worker conditional exports select the dedicated native Worker bundle. The Node export retains Node-compatible adapters; do not treat the ordinary Node build as the native Worker bundle.
 
 ## Runtime adapters
 
@@ -11,8 +11,8 @@ description: Hono orchestration engine, reverse proxy, rewriters, and runtime ad
 | --- | --- | --- |
 | Cloudflare Workers | `@cocpit/core/cloudflare` (`createWorkerHandler`) | Native `HTMLRewriter` |
 | Node.js (`>=20`) | `@cocpit/core/node` (`serveNode`) | Dynamic `cheerio` |
-| Bun | `@cocpit/core` (`createEngine`) | Dynamic `cheerio` |
-| Deno | `@cocpit/core` (`createEngine`) | Dynamic `cheerio` |
+| Bun (not dynamically qualified) | `@cocpit/core` (`createEngine`) | Buffered fallback |
+| Deno (not dynamically qualified) | `@cocpit/core` (`createEngine`) | Buffered fallback |
 
 ## Minimal example
 

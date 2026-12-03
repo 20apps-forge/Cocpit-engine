@@ -3,7 +3,7 @@ title: Architecture
 description: Cocpit package dependency graph and adapter isolation model.
 ---
 
-Cocpit enforces a strict unidirectional dependency graph with `@cocpit/types` (`0.0.0`) as the zero-dependency leaf package. See `project/08-ARCHITECTURE.md` and `notes/04-DEPENDENCY-GRAPH.md`.
+Cocpit enforces a strict unidirectional dependency graph with `@cocpit/types` (`0.1.0`, unpublished candidate) as the zero-dependency leaf package. See `project/08-ARCHITECTURE.md` and `notes/04-DEPENDENCY-GRAPH.md`.
 
 ## Package graph
 
