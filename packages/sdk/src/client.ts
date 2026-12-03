@@ -1,7 +1,7 @@
 import type {
   ClickEvent,
-  CustomEvent,
   ErrorEvent as CocpitErrorEvent,
+  CustomEvent,
   PageviewEvent,
 } from "@cocpit/types";
 import { type ResolvedSdkConfig, resolveConfig } from "./config";
@@ -85,7 +85,9 @@ export class CocpitClient {
         }
       };
       document.addEventListener("visibilitychange", onVisibilityChange);
-      this.cleanups.push(() => document.removeEventListener("visibilitychange", onVisibilityChange));
+      this.cleanups.push(() => {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      });
     }
 
     if (typeof window !== "undefined") {

@@ -12,11 +12,15 @@ export interface RewriteContext {
   useNativeRewriter: boolean;
 }
 
+interface CfEndTag {
+  before(content: string, options?: { html?: boolean }): void;
+}
+
 interface CfElement {
   getAttribute(name: string): string | null;
   setAttribute(name: string, value: string): void;
   append(content: string, options?: { html?: boolean }): void;
-  onEndTag(handler: (endTag: { before(content: string, options?: { html?: boolean }): void }) => void): void;
+  onEndTag(handler: (endTag: CfEndTag) => void): void;
 }
 
 interface CfTextChunk {
@@ -96,12 +100,15 @@ function rewriteInlineCss(css: string, publicPrefix: string): string {
   if (normalized === "/") {
     return css;
   }
-  return css.replace(/url\(\s*(['"]?)(\/[^'")]+)\1\s*\)/g, (match, quote: string, path: string) => {
-    if (path.startsWith("//") || matchesPath(path, normalized)) {
-      return match;
-    }
-    return `url(${quote}${normalized}${path}${quote})`;
-  });
+  return css.replace(
+    /url\(\s*(['"]?)(\/[^'")]+)\1\s*\)/g,
+    (match, quote: string, path: string) => {
+      if (path.startsWith("//") || matchesPath(path, normalized)) {
+        return match;
+      }
+      return `url(${quote}${normalized}${path}${quote})`;
+    },
+  );
 }
 
 function escapeHtmlAttr(value: string): string {
@@ -202,13 +209,14 @@ async function rewriteWithCheerio(response: Response, ctx: RewriteContext): Prom
   const html = await response.text();
   const $ = cheerio.load(html);
 
+  const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(ctx.canonicalUrl)}">`;
   const existingCanonical = $('link[rel="canonical"]');
   if (existingCanonical.length > 0) {
     existingCanonical.first().attr("href", ctx.canonicalUrl);
   } else if ($("head").length > 0) {
-    $("head").append(`<link rel="canonical" href="${escapeHtmlAttr(ctx.canonicalUrl)}">`);
+    $("head").append(canonicalTag);
   } else {
-    $.root().prepend(`<head><link rel="canonical" href="${escapeHtmlAttr(ctx.canonicalUrl)}"></head>`);
+    $.root().prepend(`<head>${canonicalTag}</head>`);
   }
 
   $("[href], [src], [action], [poster]").each((_, el) => {

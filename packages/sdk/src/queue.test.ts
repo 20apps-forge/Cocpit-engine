@@ -24,7 +24,7 @@ describe("Queue", () => {
     const q = new Queue({ maxBatchSize: 2, flushIntervalMs: 5000, send });
     q.push({ id: 1 });
     q.push({ id: 2 });
-    await vi.runAllTicks();
+    await vi.advanceTimersByTimeAsync(0);
     expect(send).toHaveBeenCalledWith([{ id: 1 }, { id: 2 }]);
     q.destroy();
   });
@@ -34,7 +34,7 @@ describe("Queue", () => {
     const q = new Queue({ maxBatchSize: 10, maxQueueSize: 2, flushIntervalMs: 5000, send });
     q.push({ id: 1 });
     q.push({ id: 2 });
-    await vi.runAllTicks();
+    await vi.advanceTimersByTimeAsync(0);
     expect(send).toHaveBeenCalledTimes(1);
     q.destroy();
   });

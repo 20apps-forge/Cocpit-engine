@@ -8,11 +8,7 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 
 ## Blocking
 
-- [ ] **Lockfile & offline CI verification (from Phases 02-03):** `pnpm install` must run in an environment with npm registry access to update `pnpm-lock.yaml` and verify `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, and `pnpm --filter @cocpit/sdk size` before Phase 04 begins.
-
-## Blocking — pre-Phase-04
-
-- [ ] `pnpm install && pnpm build && pnpm test && pnpm lint && pnpm typecheck && pnpm --filter @cocpit/sdk size` — **Blocked / Failed pre-session check:** Outbound internet access and package installation are disabled on the sandbox VM, and `pnpm-lock.yaml` has not yet been updated for Phases 02-03 dependencies (`hono`, `@hono/node-server`, `cheerio`, `@cloudflare/workers-types`, `wrangler`, `size-limit`, `@size-limit/preset-small-lib`). Run these commands in an online environment and push the updated `pnpm-lock.yaml` before starting Phase 04.
+- [ ] **CI workflow lockfile mode (`.github/workflows/ci.yml`):** Because development runs directly via GitHub without a local PC, `.github/workflows/ci.yml` needs `pnpm install --no-frozen-lockfile` (plus `pnpm --filter @cocpit/sdk size` and `dist/` grep checks) updated once by a repo maintainer with `workflow` token scope so CI runs cleanly on every PR and push.
 
 ## Per-phase
 
