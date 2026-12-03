@@ -1,9 +1,10 @@
-> Purpose: Complete `cocpit.config.ts` reference — schema, options, defaults, examples.
+> Purpose: Full `cocpit.config.ts` reference — schema, options, defaults, examples.
 
 # 10 — Config Reference
 
-`cocpit.config.ts` is auto-discovered by cosmiconfig (see
-[08-ARCHITECTURE.md](./08-ARCHITECTURE.md)) and validated with zod.
+`cocpit.config.ts` is auto-discovered by cosmiconfig via `@cocpit/config`
+(`loadConfig()` / `loadConfigOrNull()`) and validated with zod
+(`CocpitConfigSchema`). Implementation: `packages/config/src/{schema,loader,env,define}.ts`.
 
 ## Top-level schema
 
@@ -11,63 +12,73 @@
 import { defineConfig } from '@cocpit/config';
 
 export default defineConfig({
-  mainDomain: 'https://vib.tools',   // canonical/main domain (see OQ-1)
-  adapter: 'cloudflare',             // optional: cloudflare|node|bun|deno
-  routes: [ /* Route[] — min 1 */ ],
-  middleware: { /* optional */ },
+  mainDomain: 'https://vib.tools',   // required — absolute URL
+  routes: [ /* ToolRoute[] — min 1 */ ],
   sdk: { /* optional */ },
-  name: 'my-cockpit',                // optional project name
+  meta: { /* optional */ },
 });
 ```
 
-## `Route`
+## `mainDomain`
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `mainDomain` | `string` (URL) | yes | Absolute URL of the main domain; canonical/redirect rewriting target |
+
+## `ToolRoute`
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `path` | `string` | yes | — | URL prefix, must start with `/`. Longest prefix wins. |
-| `target` | `string` (URL) | yes | — | Upstream origin the request proxies to. |
-| `rewrite` | `RewriteOptions` | no | — | Per-route rewrite behavior. |
+| `path` | `string` | yes | — | Public path on main domain; must start with `/` |
+| `target` | `string` (URL) | yes | — | Absolute origin URL of the tool |
+| `stripPrefix` | `boolean` | no | `true` | Strip `path` prefix before forwarding to `target` |
+| `rewriteHtml` | `boolean` | no | `true` | Rewrite HTML/CSS/JS asset paths in the response |
+| `label` | `string` | no | — | Human-readable label for docs/CLI |
 
-## `RewriteOptions`
+## `sdk` (`SdkOptions`)
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `endpoint` | `string` (min 1) | yes* | — | Same-origin collect path, e.g. `/api/cocpit/collect` |
+| `sampleRate` | `number` 0–1 | no | `1` | Fraction of events sent |
+| `autoTrack.pageview` | `boolean` | no | on | Auto pageview tracking |
+| `autoTrack.click` | `boolean` | no | on | Auto click tracking |
+| `autoTrack.error` | `boolean` | no | on | Auto error tracking |
+
+*`sdk` itself is optional; if present, `endpoint` is required.
+
+## `meta`
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `assetBase` | `string` | Base path prepended to rewritten asset URLs |
-| `injectHead` | `string[]` | Raw HTML injected before `</head>` |
-| `injectBody` | `string[]` | Raw HTML injected before `</body>` |
-| `stripSelectors` | `string[]` | CSS selectors whose elements are removed |
+| `meta` | `Record<string, string>` | Custom pass-through metadata |
 
-## `middleware`
+## Discovered file names
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `cors` | `boolean \| CorsOptions` | CORS handling (preflight + headers) |
-| `auth` | `AuthOptions` | Bearer token or async verifier on the engine |
-| `logger` | `boolean \| { format }` | Request logging (`json` or `pretty`) |
+Searched via cosmiconfig (`moduleName: 'cocpit'`):
 
-`CorsOptions`: `origin`, `methods`, `headers`, `credentials`, `maxAge`.
-`AuthOptions`: `header` (default `authorization`), `token` (string or
-`(token) => boolean | Promise<boolean>`).
+- `package.json` (`cocpit` key)
+- `.cocpitrc`, `.cocpitrc.{json,yaml,yml,js,cjs,ts}`
+- `cocpit.config.{js,cjs,ts,json,yaml,yml}`
 
-## `sdk`
-
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `enabled` | `boolean` | `true` | Auto-inject SDK into proxied HTML |
-| `endpoint` | `string` | `/_cocpit/collect` | Same-origin collect endpoint |
-| `siteKey` | `string` | — | Public site identifier attached to events |
-| `sampleRate` | `number` (0–1) | `1` | Event sampling rate |
-| `config` | `Record<string, unknown>` | — | Extra keys exposed on `window.__COCPIT__` |
+> `.mjs` variants are excluded — `cosmiconfigSync` cannot load ESM configs
+> synchronously (see OQ-11).
 
 ## Environment overrides (`COCPIT_*`)
 
-| Variable | Overrides |
-| --- | --- |
-| `COCPIT_ADAPTER` | `adapter` |
-| `COCPIT_SDK_ENDPOINT` | `sdk.endpoint` |
-| `COCPIT_SITE_KEY` | `sdk.siteKey` |
-| `COCPIT_PORT` | dev server port |
-| `COCPIT_LOG_LEVEL` | logger verbosity |
+Applied by `applyEnvOverrides()` **before** zod validation:
+
+| Variable | Overrides | Notes |
+| --- | --- | --- |
+| `COCPIT_MAIN_DOMAIN` | `mainDomain` | |
+| `COCPIT_SDK_ENDPOINT` | `sdk.endpoint` | merges into existing `sdk` object |
+| `COCPIT_ROUTES` | `routes` | JSON string replacing the whole array |
+
+## Errors
+
+- `loadConfig()` throws `CocpitConfigNotFoundError` when nothing is found.
+- `loadConfigOrNull()` returns `null` instead.
+- `parseConfig()` throws `Error` with a per-field issue list on invalid input.
 
 ## Canonical example
 
@@ -84,8 +95,5 @@ export default defineConfig({
 });
 ```
 
-Results: `vib.tools/tools/grouper` serves `grouper.vib.tools` natively;
+Result: `vib.tools/tools/grouper` serves `grouper.vib.tools` natively;
 `grouper.vib.tools` still works standalone; canonical = main-domain URL.
-
-See [19-OPEN-QUESTIONS.md](./19-OPEN-QUESTIONS.md) OQ-1 for the `mainDomain`
-field status.

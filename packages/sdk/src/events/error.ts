@@ -1,10 +1,10 @@
-import type { CocpitTracker } from '../tracker';
+import type { CocpitTracker } from "../tracker";
 
 /** Track uncaught errors and unhandled promise rejections. */
 export function trackErrors(tracker: CocpitTracker): () => void {
   const onError = (e: ErrorEvent) => {
     tracker.enqueue({
-      type: 'error',
+      type: "error",
       data: {
         message: e.message,
         source: e.filename,
@@ -18,7 +18,7 @@ export function trackErrors(tracker: CocpitTracker): () => void {
   const onRejection = (e: PromiseRejectionEvent) => {
     const reason = e.reason;
     tracker.enqueue({
-      type: 'error',
+      type: "error",
       data: {
         message: reason instanceof Error ? reason.message : String(reason),
         stack: reason instanceof Error ? reason.stack : undefined,
@@ -26,11 +26,11 @@ export function trackErrors(tracker: CocpitTracker): () => void {
     });
   };
 
-  window.addEventListener('error', onError);
-  window.addEventListener('unhandledrejection', onRejection);
+  window.addEventListener("error", onError);
+  window.addEventListener("unhandledrejection", onRejection);
 
   return () => {
-    window.removeEventListener('error', onError);
-    window.removeEventListener('unhandledrejection', onRejection);
+    window.removeEventListener("error", onError);
+    window.removeEventListener("unhandledrejection", onRejection);
   };
 }

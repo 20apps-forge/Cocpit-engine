@@ -1,73 +1,39 @@
-export type CocpitAdapter = 'cloudflare' | 'node' | 'bun' | 'deno';
-
-export interface CocpitRoute {
-  /** Path prefix this route handles, e.g. "/tools/seo" */
+/** A single path → target mapping in the Cocpit engine. */
+export interface ToolRoute {
+  /** Public path on the main domain, e.g. "/tools/grouper". Must start with "/". */
   path: string;
-  /** Upstream URL the request is proxied to */
+  /** Absolute origin URL of the tool, e.g. "https://grouper.vib.tools". */
   target: string;
-  /** Optional rewrite rules */
-  rewrite?: RewriteOptions;
+  /** Strip the `path` prefix before forwarding to `target`. Default: true. */
+  stripPrefix?: boolean;
+  /** Rewrite HTML/CSS/JS asset paths in the response. Default: true. */
+  rewriteHtml?: boolean;
+  /** Human-readable label shown in the docs / CLI. Optional. */
+  label?: string;
 }
 
-export interface RewriteOptions {
-  /** Base URL used when rewriting asset paths in HTML/CSS/JS */
-  assetBase?: string;
-  /** Additional <script>/<link> tags injected into <head> */
-  injectHead?: string[];
-  /** Additional tags injected before </body> */
-  injectBody?: string[];
-  /** Strip elements matching these CSS selectors from the response */
-  stripSelectors?: string[];
-}
-
-export interface CocpitMiddlewareConfig {
-  cors?: CorsOptions | boolean;
-  auth?: AuthOptions;
-  logger?: boolean | LoggerOptions;
-}
-
-export interface CorsOptions {
-  origin?: string | string[];
-  methods?: string[];
-  headers?: string[];
-  credentials?: boolean;
-  maxAge?: number;
-}
-
-export interface AuthOptions {
-  /** Header name carrying the token, defaults to "authorization" */
-  header?: string;
-  /** Static bearer token or async verifier */
-  token?: string | ((token: string) => boolean | Promise<boolean>);
-}
-
-export interface LoggerOptions {
-  /** Log format: "json" for structured logs, "pretty" for human readable */
-  format?: 'json' | 'pretty';
-}
-
-export interface CocpitConfig {
-  /** Runtime adapter. Auto-detected when omitted. */
-  adapter?: CocpitAdapter;
-  /** Upstream routes */
-  routes: CocpitRoute[];
-  /** Middleware configuration */
-  middleware?: CocpitMiddlewareConfig;
-  /** SDK injection settings */
-  sdk?: SdkConfig;
-  /** Project metadata */
-  name?: string;
-}
-
-export interface SdkConfig {
-  /** Enable automatic SDK injection into proxied HTML pages */
-  enabled?: boolean;
-  /** Endpoint the SDK reports events to */
-  endpoint?: string;
-  /** Public project/site key */
-  siteKey?: string;
-  /** Sampling rate 0..1 for event collection */
+/** SDK options stored inside CocpitConfig. */
+export interface SdkOptions {
+  /** Where the SDK sends events. Must be same-origin path for CORS safety. */
+  endpoint: string;
+  /** 0.0–1.0 sampling rate. Default: 1. */
   sampleRate?: number;
-  /** Additional config exposed on window.__COCPIT__ */
-  config?: Record<string, unknown>;
+  /** Auto-track flags. */
+  autoTrack?: {
+    pageview?: boolean;
+    click?: boolean;
+    error?: boolean;
+  };
+}
+
+/** Full runtime configuration loaded from cocpit.config.ts. */
+export interface CocpitConfig {
+  /** Absolute URL of the main domain, e.g. "https://vib.tools". */
+  mainDomain: string;
+  /** All tool routes served by the engine. */
+  routes: ToolRoute[];
+  /** Optional SDK defaults shared by all tools. */
+  sdk?: SdkOptions;
+  /** Optional map of custom metadata passed through to tools. */
+  meta?: Record<string, string>;
 }

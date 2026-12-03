@@ -1,4 +1,4 @@
-import type { CocpitTracker } from '../tracker';
+import type { CocpitTracker } from "../tracker";
 
 function cssPath(el: Element): string {
   if (el.id) return `#${el.id}`;
@@ -8,9 +8,7 @@ function cssPath(el: Element): string {
     let part = node.tagName.toLowerCase();
     const parent: Element | null = node.parentElement;
     if (parent) {
-      const siblings = Array.from(parent.children).filter(
-        (c) => c.tagName === node!.tagName,
-      );
+      const siblings = Array.from(parent.children).filter((c) => c.tagName === node?.tagName);
       if (siblings.length > 1) {
         part += `:nth-of-type(${siblings.indexOf(node) + 1})`;
       }
@@ -18,17 +16,17 @@ function cssPath(el: Element): string {
     parts.unshift(part);
     node = parent;
   }
-  return parts.join(' > ');
+  return parts.join(" > ");
 }
 
 /** Track clicks via a single delegated listener. */
 export function trackClicks(tracker: CocpitTracker): () => void {
   const onClick = (e: MouseEvent) => {
     const target = e.target as Element | null;
-    if (!target || typeof target.closest !== 'function') return;
+    if (!target || typeof target.closest !== "function") return;
 
     tracker.enqueue({
-      type: 'click',
+      type: "click",
       data: {
         selector: cssPath(target),
         text: target.textContent?.trim().slice(0, 100) || undefined,
@@ -37,6 +35,6 @@ export function trackClicks(tracker: CocpitTracker): () => void {
     });
   };
 
-  document.addEventListener('click', onClick, { capture: true, passive: true });
-  return () => document.removeEventListener('click', onClick, { capture: true });
+  document.addEventListener("click", onClick, { capture: true, passive: true });
+  return () => document.removeEventListener("click", onClick, { capture: true });
 }

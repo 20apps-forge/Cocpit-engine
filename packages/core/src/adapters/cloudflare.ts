@@ -1,5 +1,5 @@
-import { HTMLRewriter } from './cloudflare-runtime';
-import type { RewriteContext } from '@cocpit/types';
+import type { RewriteContext } from "@cocpit/types";
+import { HTMLRewriter } from "./cloudflare-runtime";
 
 /**
  * Cloudflare adapter: uses the native HTMLRewriter API for streaming
@@ -17,25 +17,30 @@ export class CloudflareHtmlRewriter {
       return response;
     }
 
-    const base = options.assetBase?.replace(/\/$/, '');
+    const base = options.assetBase?.replace(/\/$/, "");
 
     class AttrRewriter {
       element(element: Element) {
-        const attrs = ['src', 'href'];
+        const attrs = ["src", "href"];
         for (const attr of attrs) {
           const value = element.getAttribute(attr);
-          if (value && base && !value.startsWith(base) && (value.startsWith('/') || value.startsWith('http'))) {
+          if (
+            value &&
+            base &&
+            !value.startsWith(base) &&
+            (value.startsWith("/") || value.startsWith("http"))
+          ) {
             element.setAttribute(attr, `${base}${value}`);
           }
         }
       }
     }
 
-    let rewriter = new HTMLRewriter().on('script[src], link[href], img[src]', new AttrRewriter());
+    let rewriter = new HTMLRewriter().on("script[src], link[href], img[src]", new AttrRewriter());
 
     if (options.injectHead?.length) {
-      const tags = options.injectHead.join('');
-      rewriter = rewriter.on('head', {
+      const tags = options.injectHead.join("");
+      rewriter = rewriter.on("head", {
         element(el) {
           el.append(tags, { html: true });
         },
@@ -43,8 +48,8 @@ export class CloudflareHtmlRewriter {
     }
 
     if (options.injectBody?.length) {
-      const tags = options.injectBody.join('');
-      rewriter = rewriter.on('body', {
+      const tags = options.injectBody.join("");
+      rewriter = rewriter.on("body", {
         element(el) {
           el.append(tags, { html: true });
         },

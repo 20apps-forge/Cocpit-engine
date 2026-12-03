@@ -1,17 +1,15 @@
-import { defineConfig } from '@cocpit/config';
+import { defineConfig } from "@cocpit/config";
 
 export default defineConfig({
-  name: 'cloudflare-worker-example',
-  adapter: 'cloudflare',
+  name: "cloudflare-worker-example",
+  adapter: "cloudflare",
   routes: [
     {
-      path: '/tools/example',
-      target: 'https://example.com',
+      path: "/tools/example",
+      target: "https://example.com",
       rewrite: {
-        assetBase: '/tools/example',
-        injectHead: [
-          '<script>window.__COCPIT__={siteKey:"example"};</script>',
-        ],
+        assetBase: "/tools/example",
+        injectHead: ['<script>window.__COCPIT__={siteKey:"example"};</script>'],
       },
     },
   ],
@@ -21,7 +19,7 @@ export default defineConfig({
   },
   sdk: {
     enabled: true,
-    endpoint: '/_cocpit/collect',
-    siteKey: 'example-site',
+    endpoint: "/_cocpit/collect",
+    siteKey: "example-site",
   },
 });

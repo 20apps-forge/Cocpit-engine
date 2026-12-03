@@ -1,27 +1,23 @@
-node_modules/
-dist/
-build/
-.turbo/
-*.tsbuildinfo
-
-# Env
+node_modules
+dist
+.turbo
+coverage
+*.log
+.DS_Store
 .env
 .env.*
 !.env.example
-
-# Logs (root only — project/logs/ is committed)
-/logs/
-*.log
-npm-debug.log*
-pnpm-debug.log*
+.changeset/*.md.bak
 
 # OS / editor
-.DS_Store
 Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
 
-# SDK dist (generated)
-packages/sdk/dist/
+# Logs (root only — project/logs/ is committed)
+/logs/
+
+# Build artifacts
+*.tsbuildinfo

@@ -1,13 +1,13 @@
-import { createCloudflareWorker } from '@cocpit/core';
-import type { CocpitConfig } from '@cocpit/types';
+import { createCloudflareWorker } from "@cocpit/core";
+import type { CocpitConfig } from "@cocpit/types";
 
 const config: CocpitConfig = {
-  adapter: 'cloudflare',
+  adapter: "cloudflare",
   routes: [
     {
-      path: '/tools/example',
-      target: 'https://example.com',
-      rewrite: { assetBase: '/tools/example' },
+      path: "/tools/example",
+      target: "https://example.com",
+      rewrite: { assetBase: "/tools/example" },
     },
   ],
   middleware: { cors: true, logger: true },

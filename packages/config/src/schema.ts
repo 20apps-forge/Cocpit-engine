@@ -1,76 +1,58 @@
-import { z } from 'zod';
-import type { CocpitConfig } from '@cocpit/types';
+import { z } from "zod";
 
-const rewriteSchema = z.object({
-  assetBase: z.string().optional(),
-  injectHead: z.array(z.string()).optional(),
-  injectBody: z.array(z.string()).optional(),
-  stripSelectors: z.array(z.string()).optional(),
+/**
+ * Zod schema for a single path → target route mapping.
+ * Mirrors `ToolRoute` in `@cocpit/types`.
+ */
+export const ToolRouteSchema = z.object({
+  path: z.string().startsWith("/").describe("Public path on the main domain."),
+  target: z.string().url().describe("Absolute origin URL of the tool."),
+  stripPrefix: z.boolean().optional(),
+  rewriteHtml: z.boolean().optional(),
+  label: z.string().optional(),
 });
 
-const routeSchema = z.object({
-  path: z.string().startsWith('/'),
-  target: z.string().url(),
-  rewrite: rewriteSchema.optional(),
+/** Zod schema for SDK options embedded in the config. */
+export const SdkOptionsSchema = z.object({
+  endpoint: z.string().min(1),
+  sampleRate: z.number().min(0).max(1).optional(),
+  autoTrack: z
+    .object({
+      pageview: z.boolean().optional(),
+      click: z.boolean().optional(),
+      error: z.boolean().optional(),
+    })
+    .optional(),
 });
 
-const corsSchema = z.union([
-  z.boolean(),
-  z.object({
-    origin: z.union([z.string(), z.array(z.string())]).optional(),
-    methods: z.array(z.string()).optional(),
-    headers: z.array(z.string()).optional(),
-    credentials: z.boolean().optional(),
-    maxAge: z.number().optional(),
-  }),
-]);
+/** Zod schema for the full cocpit.config.ts payload. */
+export const CocpitConfigSchema = z.object({
+  mainDomain: z.string().url(),
+  routes: z.array(ToolRouteSchema).min(1),
+  sdk: SdkOptionsSchema.optional(),
+  meta: z.record(z.string()).optional(),
+});
 
-const middlewareSchema = z
-  .object({
-    cors: corsSchema.optional(),
-    auth: z
-      .object({
-        header: z.string().optional(),
-        token: z.union([z.string(), z.function()]).optional(),
-      })
-      .optional(),
-    logger: z
-      .union([
-        z.boolean(),
-        z.object({ format: z.enum(['json', 'pretty']).optional() }),
-      ])
-      .optional(),
-  })
-  .optional();
+/** Raw input shape accepted by `defineConfig()` / config files. */
+export type CocpitConfigInput = z.input<typeof CocpitConfigSchema>;
 
-const sdkSchema = z
-  .object({
-    enabled: z.boolean().optional(),
-    endpoint: z.string().optional(),
-    siteKey: z.string().optional(),
-    sampleRate: z.number().min(0).max(1).optional(),
-    config: z.record(z.unknown()).optional(),
-  })
-  .optional();
+/** Validated output shape produced by parsing. */
+export type CocpitConfigParsed = z.output<typeof CocpitConfigSchema>;
 
-export const cocpitConfigSchema = z.object({
-  adapter: z.enum(['cloudflare', 'node', 'bun', 'deno']).optional(),
-  routes: z.array(routeSchema).min(1),
-  middleware: middlewareSchema,
-  sdk: sdkSchema,
-  name: z.string().optional(),
-}) satisfies z.ZodType<CocpitConfig>;
-
-export function parseConfig(input: unknown): CocpitConfig {
-  return cocpitConfigSchema.parse(input) as CocpitConfig;
-}
-
-export function safeParseConfig(
-  input: unknown,
-): { success: true; data: CocpitConfig } | { success: false; error: z.ZodError } {
-  const result = cocpitConfigSchema.safeParse(input);
+/**
+ * Validate an unknown value against {@link CocpitConfigSchema}.
+ *
+ * @param input - Raw config object (from a config file or `defineConfig`).
+ * @returns The parsed, typed config.
+ * @throws {Error} With a per-field issue list when validation fails.
+ */
+export function parseConfig(input: unknown): CocpitConfigParsed {
+  const result = CocpitConfigSchema.safeParse(input);
   if (result.success) {
-    return { success: true, data: result.data as CocpitConfig };
+    return result.data;
   }
-  return { success: false, error: result.error };
+  const issues = result.error.issues
+    .map((issue) => `  - ${issue.path.join(".") || "(root)"}: ${issue.message}`)
+    .join("\n");
+  throw new Error(`Invalid Cocpit configuration:\n${issues}`);
 }

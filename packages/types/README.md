@@ -1,12 +1,14 @@
 # @cocpit/types
 
-Shared TypeScript types used by every other `@cocpit/*` package.
+Shared TypeScript types for Cocpit — the single source of truth for
+`CocpitConfig`, `ToolRoute`, SDK events, and tool metadata.
 
-## Contents
+Every other `@cocpit/*` package imports its contract types from here, so a
+change in this package is a change to the whole platform. It contains **zero
+runtime code and zero dependencies** — types only.
 
-- `src/config.ts` — `CocpitConfig`, routes, rewrite options, middleware, SDK config
-- `src/events.ts` — `CocpitEvent` and per-type payloads (pageview, click, error, custom)
-- `src/tool.ts` — `ToolRoute`, `RouteMatch`, proxy request/response types
+```ts
+import type { CocpitConfig, CocpitEvent } from '@cocpit/types';
+```
 
-No runtime code — types only. Build with `pnpm --filter @cocpit/types build`.
 See `MANIFEST.md` for the file listing.

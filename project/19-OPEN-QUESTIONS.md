@@ -50,3 +50,12 @@ resolved; link the deciding doc/log.
   brief: engine is not yet on Hono, `mainDomain`/`identify`/canonical
   injection are missing. **Proposal:** treat `17-ROADMAP.md` v0.1 as the
   alignment plan; next session ports `core` to Hono first.
+- [ ] **OQ-11 — Session-1 spec deviations (resolved, recorded).**
+  - `turbo.json` uses `"tasks"` not `"pipeline"` — Turbo 2.x renamed the
+    field and errors on `pipeline`.
+  - `.mjs` config files excluded from cosmiconfig `searchPlaces` —
+    `cosmiconfigSync` cannot load ESM synchronously.
+  - Stale scaffold packages (`core`, `sdk`, `react`, `cli`, `apps/*`,
+    `examples/*`) had `build`/`typecheck`/`test`/`dev` scripts removed so
+    `turbo build`/`typecheck` stay green until they are rebuilt per the
+    brief. Restore scripts when each package is re-implemented.

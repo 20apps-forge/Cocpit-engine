@@ -1,7 +1,7 @@
-import type { CocpitConfig, RouteMatch } from '@cocpit/types';
-import { rewriteHtml } from './rewrite/html';
-import { rewriteCss } from './rewrite/css';
-import { rewriteJsAssetPaths } from './rewrite/js';
+import type { CocpitConfig, RouteMatch } from "@cocpit/types";
+import { rewriteCss } from "./rewrite/css";
+import { rewriteHtml } from "./rewrite/html";
+import { rewriteJsAssetPaths } from "./rewrite/js";
 
 export interface Proxy {
   /** Forward a request to the matched upstream and return a rewritten Response. */
@@ -10,18 +10,18 @@ export interface Proxy {
 
 export interface ProxyOptions {
   adapter: string;
-  sdk?: CocpitConfig['sdk'];
+  sdk?: CocpitConfig["sdk"];
 }
 
 const HOP_BY_HOP = new Set([
-  'connection',
-  'keep-alive',
-  'proxy-authenticate',
-  'proxy-authorization',
-  'te',
-  'trailer',
-  'transfer-encoding',
-  'upgrade',
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
 ]);
 
 /**
@@ -34,33 +34,33 @@ export function createProxy(options: ProxyOptions): Proxy {
       const targetUrl = match.targetUrl + new URL(request.url).search;
 
       const headers = new Headers(request.headers);
-      headers.set('host', new URL(targetUrl).host);
+      headers.set("host", new URL(targetUrl).host);
       for (const h of HOP_BY_HOP) headers.delete(h);
 
       const upstream = await fetch(targetUrl, {
         method: request.method,
         headers,
         body: request.body,
-        redirect: 'manual',
+        redirect: "manual",
       });
 
       const responseHeaders = new Headers(upstream.headers);
       for (const h of HOP_BY_HOP) responseHeaders.delete(h);
 
-      const contentType = responseHeaders.get('content-type') ?? '';
+      const contentType = responseHeaders.get("content-type") ?? "";
       const rewriteOptions = match.route.rewrite;
 
       let body: BodyInit | null = upstream.body;
 
-      if (contentType.includes('text/html') && rewriteOptions) {
+      if (contentType.includes("text/html") && rewriteOptions) {
         const html = await upstream.text();
         body = rewriteHtml(html, { route: match.route, options: rewriteOptions });
         // Note: streaming rewrite lands with the Cloudflare adapter.
-      } else if (contentType.includes('text/css') && rewriteOptions?.assetBase) {
+      } else if (contentType.includes("text/css") && rewriteOptions?.assetBase) {
         const css = await upstream.text();
         body = rewriteCss(css, rewriteOptions.assetBase);
       } else if (
-        (contentType.includes('javascript') || contentType.includes('application/json')) &&
+        (contentType.includes("javascript") || contentType.includes("application/json")) &&
         rewriteOptions?.assetBase
       ) {
         const js = await upstream.text();

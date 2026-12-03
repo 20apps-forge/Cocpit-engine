@@ -1,4 +1,4 @@
-import type { CocpitTracker } from '../tracker';
+import type { CocpitTracker } from "../tracker";
 
 /**
  * Factory for custom event tracking.

@@ -1,15 +1,15 @@
-import type { CocpitConfig } from '@cocpit/types';
-import { parseConfig } from './schema';
+import type { CocpitConfigInput } from "./schema";
 
 /**
- * Identity helper that gives type inference and validation for
- * cocpit.config.ts files.
+ * Identity helper for `cocpit.config.ts` — gives full editor autocomplete
+ * and type-checking when authoring config files.
  *
  * @example
  * export default defineConfig({
- *   routes: [{ path: '/tools/seo', target: 'https://seo.example.com' }],
+ *   mainDomain: 'https://vib.tools',
+ *   routes: [{ path: '/tools/grouper', target: 'https://grouper.vib.tools' }],
  * });
  */
-export function defineConfig(config: CocpitConfig): CocpitConfig {
-  return parseConfig(config) as CocpitConfig;
+export function defineConfig(config: CocpitConfigInput): CocpitConfigInput {
+  return config;
 }

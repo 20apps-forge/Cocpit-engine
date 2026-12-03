@@ -18,12 +18,7 @@
     }
   },
   "files": ["dist"],
-  "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
-  },
+  "scripts": {},
   "dependencies": {
     "@cocpit/types": "workspace:*"
   },

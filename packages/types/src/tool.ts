@@ -1,40 +1,21 @@
-import type { CocpitRoute, RewriteOptions } from './config';
-
-export interface ToolRoute extends CocpitRoute {
-  /** Human-friendly name shown in tooling UIs */
-  name?: string;
-  /** Icon name (from the icon set) */
-  icon?: string;
-  /** Visibility: hidden tools are routed but not listed */
-  hidden?: boolean;
-  /** Tags for categorization */
-  tags?: string[];
+/** Static metadata describing a single tool served by Cocpit. */
+export interface ToolMeta {
+  /** Unique tool id, e.g. "grouper". Derived from route path. */
+  id: string;
+  /** Public route prefix, e.g. "/tools/grouper". */
+  path: string;
+  /** Origin of the tool, e.g. "https://grouper.vib.tools". */
+  target: string;
+  /** Optional label. */
+  label?: string;
 }
 
-export interface RouteMatch {
-  route: ToolRoute;
-  /** The matched path portion */
-  matchedPath: string;
-  /** Remaining path after the route prefix */
-  rest: string;
-  /** Resolved upstream URL */
-  targetUrl: string;
+/** Per-request context handed to tool-facing helpers/middleware. */
+export interface ToolContext {
+  /** Resolved tool metadata for the matched route. */
+  meta: ToolMeta;
+  /** Request headers as a plain object (already normalized). */
+  headers: Record<string, string>;
+  /** Query string params. */
+  query: Record<string, string>;
 }
-
-export interface ProxyRequest {
-  method: string;
-  url: string;
-  headers: Headers;
-  body?: ReadableStream | null;
-}
-
-export interface ProxyResponse {
-  status: number;
-  headers: Headers;
-  body: BodyInit | null;
-}
-
-export type RewriteContext = {
-  route: ToolRoute;
-  options: RewriteOptions;
-};

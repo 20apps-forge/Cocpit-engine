@@ -1,10 +1,10 @@
-import type { CocpitTracker } from '../tracker';
+import type { CocpitTracker } from "../tracker";
 
 /** Track pageviews on load and on history API navigation (SPA-friendly). */
 export function trackPageviews(tracker: CocpitTracker): () => void {
   const send = () => {
     tracker.enqueue({
-      type: 'pageview',
+      type: "pageview",
       data: { title: document.title, path: location.pathname },
     });
   };
@@ -23,12 +23,12 @@ export function trackPageviews(tracker: CocpitTracker): () => void {
     origReplace.apply(this, args as Parameters<typeof origReplace>);
     onNav();
   };
-  window.addEventListener('popstate', onNav);
+  window.addEventListener("popstate", onNav);
 
   return () => {
     history.pushState = origPush;
     history.replaceState = origReplace;
-    window.removeEventListener('popstate', onNav);
+    window.removeEventListener("popstate", onNav);
   };
 }
 

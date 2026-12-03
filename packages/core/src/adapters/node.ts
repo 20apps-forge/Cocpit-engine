@@ -1,19 +1,19 @@
-import type { CocpitConfig, RouteMatch } from '@cocpit/types';
-import { createEngine, type Engine } from '../engine';
+import type { CocpitConfig, RouteMatch } from "@cocpit/types";
+import { type Engine, createEngine } from "../engine";
 
-export type Adapter = 'cloudflare' | 'node' | 'bun';
+export type Adapter = "cloudflare" | "node" | "bun";
 
 /**
  * Detect the current runtime adapter.
  */
 export function detectAdapter(): Adapter {
-  if (typeof (globalThis as { HTMLRewriter?: unknown }).HTMLRewriter !== 'undefined') {
-    return 'cloudflare';
+  if (typeof (globalThis as { HTMLRewriter?: unknown }).HTMLRewriter !== "undefined") {
+    return "cloudflare";
   }
-  if (typeof (globalThis as { Bun?: unknown }).Bun !== 'undefined') {
-    return 'bun';
+  if (typeof (globalThis as { Bun?: unknown }).Bun !== "undefined") {
+    return "bun";
   }
-  return 'node';
+  return "node";
 }
 
 /**
@@ -22,7 +22,7 @@ export function detectAdapter(): Adapter {
 export function createCloudflareWorker(config: CocpitConfig): {
   fetch(request: Request): Promise<Response>;
 } {
-  const engine: Engine = createEngine(config, { adapter: 'cloudflare' });
+  const engine: Engine = createEngine(config, { adapter: "cloudflare" });
   return {
     fetch: (request: Request) => engine.fetch(request),
   };
@@ -32,7 +32,7 @@ export function createCloudflareWorker(config: CocpitConfig): {
  * Node adapter entrypoint (used by examples/node-express).
  */
 export function createNodeHandler(config: CocpitConfig) {
-  const engine = createEngine(config, { adapter: 'node' });
+  const engine = createEngine(config, { adapter: "node" });
   return engine;
 }
 
@@ -40,7 +40,7 @@ export function createNodeHandler(config: CocpitConfig) {
  * Bun adapter entrypoint.
  */
 export function createBunHandler(config: CocpitConfig) {
-  const engine = createEngine(config, { adapter: 'bun' });
+  const engine = createEngine(config, { adapter: "bun" });
   return engine;
 }
 

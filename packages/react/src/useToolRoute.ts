@@ -1,5 +1,5 @@
-import { useContext } from 'react';
-import { CocpitContext } from './CocpitProvider';
+import { useContext } from "react";
+import { CocpitContext } from "./CocpitProvider";
 
 export interface ToolRouteInfo {
   /** Whether the current page is running inside a Cocpit-managed route */
@@ -18,15 +18,17 @@ export function useToolRoute(): ToolRouteInfo {
   const tracker = useContext(CocpitContext);
   void tracker;
 
-  const isEmbedded = typeof window !== 'undefined' && window.parent !== window;
-  const routePrefix = isEmbedded ? (window.location.pathname.split('/').slice(0, 3).join('/') || null) : null;
+  const isEmbedded = typeof window !== "undefined" && window.parent !== window;
+  const routePrefix = isEmbedded
+    ? window.location.pathname.split("/").slice(0, 3).join("/") || null
+    : null;
 
   return {
     isEmbedded,
     routePrefix,
     assetUrl: (path: string) => {
-      const base = routePrefix ?? '';
-      return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+      const base = routePrefix ?? "";
+      return `${base}${path.startsWith("/") ? path : `/${path}`}`;
     },
   };
 }

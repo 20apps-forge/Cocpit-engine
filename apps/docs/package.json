@@ -3,11 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Cocpit documentation site",
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
-  },
+  "scripts": {},
   "dependencies": {
     "next": "^15.1.0",
     "react": "^19.0.0",

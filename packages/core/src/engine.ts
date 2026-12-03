@@ -1,11 +1,11 @@
-import type { CocpitConfig } from '@cocpit/types';
-import { detectAdapter } from './adapters/node';
-import type { Adapter } from './adapters/node';
-import { createRouter } from './router';
-import { createProxy } from './proxy';
-import { applyCorsHeaders, handleCorsPreflight } from './middleware/cors';
-import { checkAuth } from './middleware/auth';
-import { createLogger } from './middleware/logger';
+import type { CocpitConfig } from "@cocpit/types";
+import { detectAdapter } from "./adapters/node";
+import type { Adapter } from "./adapters/node";
+import { checkAuth } from "./middleware/auth";
+import { applyCorsHeaders, handleCorsPreflight } from "./middleware/cors";
+import { createLogger } from "./middleware/logger";
+import { createProxy } from "./proxy";
+import { createRouter } from "./router";
 
 export interface Engine {
   /** Handle an incoming request. Returns a Response. */
@@ -21,7 +21,7 @@ export interface EngineOptions {
   adapter?: CocpitAdapterName;
 }
 
-export type CocpitAdapterName = CocpitConfig['adapter'];
+export type CocpitAdapterName = CocpitConfig["adapter"];
 
 /**
  * Create a Cocpit engine instance.
@@ -31,19 +31,14 @@ export type CocpitAdapterName = CocpitConfig['adapter'];
  *   routes: [{ path: '/tools/seo', target: 'https://seo.example.com' }],
  * });
  */
-export function createEngine(
-  config: CocpitConfig,
-  options: EngineOptions = {},
-): Engine {
+export function createEngine(config: CocpitConfig, options: EngineOptions = {}): Engine {
   const adapterName = options.adapter ?? config.adapter ?? detectAdapter();
   const router = createRouter(config.routes);
   const proxy = createProxy({ adapter: adapterName, sdk: config.sdk });
   const logger =
     config.middleware?.logger === undefined || config.middleware.logger === false
       ? null
-      : createLogger(
-          typeof config.middleware.logger === 'object' ? config.middleware.logger : {},
-        );
+      : createLogger(typeof config.middleware.logger === "object" ? config.middleware.logger : {});
 
   const engine: Engine = {
     config,
@@ -66,7 +61,7 @@ export function createEngine(
       const run = async (): Promise<Response> => {
         const match = router.match(new URL(request.url).pathname);
         if (!match) {
-          return new Response('Not Found', { status: 404 });
+          return new Response("Not Found", { status: 404 });
         }
         return proxy.forward(request, match);
       };

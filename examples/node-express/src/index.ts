@@ -1,32 +1,29 @@
-import express from 'express';
-import { loadConfig } from '@cocpit/config';
-import { createNodeHandler } from '@cocpit/core';
+import { loadConfig } from "@cocpit/config";
+import { createNodeHandler } from "@cocpit/core";
+import express from "express";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
 
 const config = await loadConfig();
 if (!config) {
-  console.error('No cocpit.config found');
+  console.error("No cocpit.config found");
   process.exit(1);
 }
 const engine = createNodeHandler(config);
 
 app.use(async (req, res) => {
-  const url = `http://${req.headers.host ?? 'localhost'}${req.url}`;
+  const url = `http://${req.headers.host ?? "localhost"}${req.url}`;
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) {
-    if (typeof v === 'string') headers.set(k, v);
+    if (typeof v === "string") headers.set(k, v);
   }
   const request = new Request(url, {
     method: req.method,
     headers,
-    body:
-      req.method === 'GET' || req.method === 'HEAD'
-        ? null
-        : (req as unknown as BodyInit),
+    body: req.method === "GET" || req.method === "HEAD" ? null : (req as unknown as BodyInit),
     // @ts-expect-error duplex required for streaming bodies
-    duplex: 'half',
+    duplex: "half",
   });
 
   const response = await engine.fetch(request);

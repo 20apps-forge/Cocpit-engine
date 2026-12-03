@@ -1,5 +1,5 @@
-import { useCallback, useContext } from 'react';
-import { CocpitContext } from './CocpitProvider';
+import { useCallback, useContext } from "react";
+import { CocpitContext } from "./CocpitProvider";
 
 /**
  * Access the CocpitTracker from context and track custom events.

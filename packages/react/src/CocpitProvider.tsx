@@ -1,5 +1,5 @@
-import { createContext, useEffect, useRef, type ReactNode } from 'react';
-import { CocpitTracker, type TrackerConfig } from '@cocpit/sdk';
+import { CocpitTracker, type TrackerConfig } from "@cocpit/sdk";
+import { type ReactNode, createContext, useEffect, useRef } from "react";
 
 export interface CocpitProviderProps {
   config?: TrackerConfig;
@@ -14,11 +14,7 @@ export const CocpitContext = createContext<CocpitTracker | null>(null);
  * Provides a CocpitTracker instance to the React tree.
  * The tracker starts on mount and flushes on unmount.
  */
-export function CocpitProvider({
-  config = {},
-  autoStart = true,
-  children,
-}: CocpitProviderProps) {
+export function CocpitProvider({ config = {}, autoStart = true, children }: CocpitProviderProps) {
   const trackerRef = useRef<CocpitTracker | null>(null);
 
   if (!trackerRef.current) {
@@ -30,10 +26,7 @@ export function CocpitProvider({
     if (!tracker) return;
     if (autoStart) tracker.start();
     return () => tracker.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [autoStart]);
 
-  return (
-    <CocpitContext.Provider value={trackerRef.current}>{children}</CocpitContext.Provider>
-  );
+  return <CocpitContext.Provider value={trackerRef.current}>{children}</CocpitContext.Provider>;
 }

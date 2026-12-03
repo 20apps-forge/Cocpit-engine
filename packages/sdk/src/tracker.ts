@@ -1,9 +1,9 @@
-import type { CocpitEvent, CocpitEventType, TrackOptions } from '@cocpit/types';
-import { EventQueue } from './queue';
-import { sendEvents } from './transport';
-import { trackPageview } from './events/pageview';
-import { trackClicks } from './events/click';
-import { trackErrors } from './events/error';
+import type { CocpitEvent, CocpitEventType, TrackOptions } from "@cocpit/types";
+import { trackClicks } from "./events/click";
+import { trackErrors } from "./events/error";
+import { trackPageview } from "./events/pageview";
+import { EventQueue } from "./queue";
+import { sendEvents } from "./transport";
 
 export interface TrackerConfig extends TrackOptions {
   endpoint?: string;
@@ -23,7 +23,7 @@ export class CocpitTracker {
   private started = false;
 
   constructor(config: TrackerConfig = {}) {
-    this.endpoint = config.endpoint ?? '/_cocpit/collect';
+    this.endpoint = config.endpoint ?? "/_cocpit/collect";
     this.siteKey = config.siteKey;
     this.sampleRate = config.sampleRate ?? 1;
     this.queue = new EventQueue({
@@ -34,7 +34,7 @@ export class CocpitTracker {
   }
 
   start(): void {
-    if (this.started || typeof window === 'undefined') return;
+    if (this.started || typeof window === "undefined") return;
     this.started = true;
 
     this.cleanups.push(trackPageview(this));
@@ -43,8 +43,8 @@ export class CocpitTracker {
 
     // Flush on page hide so queued events aren't lost
     const onHide = () => this.queue.flush();
-    window.addEventListener('pagehide', onHide);
-    this.cleanups.push(() => window.removeEventListener('pagehide', onHide));
+    window.addEventListener("pagehide", onHide);
+    this.cleanups.push(() => window.removeEventListener("pagehide", onHide));
   }
 
   stop(): void {
@@ -57,13 +57,13 @@ export class CocpitTracker {
   /** Record a custom event. */
   track(name: string, payload?: unknown): void {
     this.enqueue({
-      type: 'custom',
+      type: "custom",
       data: { name, payload },
     });
   }
 
   /** Enqueue a raw event — used by the event modules. */
-  enqueue(partial: { type: CocpitEventType; data: CocpitEvent['data'] }): void {
+  enqueue(partial: { type: CocpitEventType; data: CocpitEvent["data"] }): void {
     if (Math.random() > this.sampleRate) return;
 
     const event: CocpitEvent = {

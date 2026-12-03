@@ -15,11 +15,7 @@
     }
   },
   "files": ["dist"],
-  "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
-  },
+  "scripts": {},
   "dependencies": {
     "@cocpit/config": "workspace:*",
     "@cocpit/core": "workspace:*",

@@ -1,34 +1,34 @@
-import { Command } from 'commander';
-import { loadConfig } from '@cocpit/config';
-import { createEngine } from '@cocpit/core';
+import { loadConfig } from "@cocpit/config";
+import { createEngine } from "@cocpit/core";
+import { Command } from "commander";
 
-export const devCommand = new Command('dev')
-  .description('Run the Cocpit engine locally')
-  .option('-p, --port <port>', 'Port to listen on', '3000')
+export const devCommand = new Command("dev")
+  .description("Run the Cocpit engine locally")
+  .option("-p, --port <port>", "Port to listen on", "3000")
   .action(async (opts: { port: string }) => {
     const config = await loadConfig();
     if (!config) {
-      console.error('No cocpit config found. Run `cocpit init` first.');
+      console.error("No cocpit config found. Run `cocpit init` first.");
       process.exit(1);
     }
 
-    const engine = createEngine(config, { adapter: 'node' });
+    const engine = createEngine(config, { adapter: "node" });
     const port = Number(opts.port);
 
-    const { createServer } = await import('node:http');
+    const { createServer } = await import("node:http");
     createServer(async (req, res) => {
-      const url = `http://${req.headers.host ?? 'localhost'}${req.url ?? '/'}`;
+      const url = `http://${req.headers.host ?? "localhost"}${req.url ?? "/"}`;
       const headers = new Headers();
       for (const [k, v] of Object.entries(req.headers)) {
-        if (typeof v === 'string') headers.set(k, v);
+        if (typeof v === "string") headers.set(k, v);
       }
-      const body = req.method === 'GET' || req.method === 'HEAD' ? null : req;
+      const body = req.method === "GET" || req.method === "HEAD" ? null : req;
       const request = new Request(url, {
         method: req.method,
         headers,
         body: body as unknown as BodyInit,
         // @ts-expect-error duplex required for streaming bodies
-        duplex: 'half',
+        duplex: "half",
       });
 
       const response = await engine.fetch(request);

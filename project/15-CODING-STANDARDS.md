@@ -12,11 +12,13 @@
 
 ## TypeScript
 
+- Import style: **extensionless** relative imports (bundler resolution,
+  `moduleResolution: "Bundler"`). One style per package — do not mix.
+  Example: `import { parseConfig } from "./schema";`
 - Strict mode (`tsconfig.base.json`): `strict`, `noUncheckedIndexedAccess`,
-  `noImplicitOverride`.
-- ESM imports with explicit `.js`-free specifiers resolved by bundler;
-  tsup handles emission.
-- Prefer `type` imports (`import type { ... }`) for type-only usage.
+  `noImplicitOverride`, `exactOptionalPropertyTypes`,
+  `verbatimModuleSyntax`.
+- ESM-first; `import type` required for type-only imports (verbatim syntax).
 - No `any` — use `unknown` + narrowing. Biome flags violations.
 - Discriminated unions for event payloads (already in `@cocpit/types`).
 

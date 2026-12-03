@@ -1,4 +1,4 @@
-import type { CocpitRoute, RouteMatch } from '@cocpit/types';
+import type { CocpitRoute, RouteMatch } from "@cocpit/types";
 
 export interface Router {
   /** Match a pathname against registered routes. Returns null when no route matches. */
@@ -24,15 +24,15 @@ export function createRouter(routes: CocpitRoute[]): Router {
     routes: sorted,
     match(pathname: string): RouteMatch | null {
       for (const route of sorted) {
-        const prefix = route.path.endsWith('/') ? route.path.slice(0, -1) : route.path;
+        const prefix = route.path.endsWith("/") ? route.path.slice(0, -1) : route.path;
         const isExact = pathname === prefix;
         const isNested = pathname.startsWith(`${prefix}/`);
 
         if (!isExact && !isNested) continue;
 
-        const rest = isExact ? '/' : pathname.slice(prefix.length);
+        const rest = isExact ? "/" : pathname.slice(prefix.length);
         const target = new URL(route.target);
-        const targetUrl = `${target.origin}${target.pathname.replace(/\/$/, '')}${rest}${new URL(`http://x${pathname}`).search}`;
+        const targetUrl = `${target.origin}${target.pathname.replace(/\/$/, "")}${rest}${new URL(`http://x${pathname}`).search}`;
 
         return {
           route: { ...route, rewrite: route.rewrite },

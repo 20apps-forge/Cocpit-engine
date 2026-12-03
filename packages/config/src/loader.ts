@@ -1,74 +1,69 @@
-import { cosmiconfig } from 'cosmiconfig';
-import type { CocpitConfig } from '@cocpit/types';
-import { parseConfig } from './schema';
+import { cosmiconfigSync } from "cosmiconfig";
+import { applyEnvOverrides } from "./env";
+import type { CocpitConfigParsed } from "./schema";
+import { parseConfig } from "./schema";
 
-const MODULE_NAME = 'cocpit';
+/** Thrown when no cocpit config file can be found from the given directory. */
+export class CocpitConfigNotFoundError extends Error {
+  constructor(cwd: string) {
+    super(`Cocpit config not found (searched from: ${cwd})`);
+    this.name = "CocpitConfigNotFoundError";
+  }
+}
 
-export interface LoadConfigOptions {
-  /** Directory to search from. Defaults to process.cwd(). */
-  searchFrom?: string;
+// NOTE: cosmiconfigSync cannot load .mjs configs (ESM is async-only),
+// so .mjs variants are intentionally excluded from searchPlaces.
+const SEARCH_PLACES = [
+  "package.json",
+  ".cocpitrc",
+  ".cocpitrc.json",
+  ".cocpitrc.yaml",
+  ".cocpitrc.yml",
+  ".cocpitrc.js",
+  ".cocpitrc.cjs",
+  ".cocpitrc.ts",
+  "cocpit.config.js",
+  "cocpit.config.cjs",
+  "cocpit.config.ts",
+  "cocpit.config.json",
+  "cocpit.config.yaml",
+  "cocpit.config.yml",
+];
+
+function defaultCwd(): string {
+  return typeof process !== "undefined" && process.cwd ? process.cwd() : ".";
+}
+
+function explorer() {
+  return cosmiconfigSync("cocpit", { searchPlaces: SEARCH_PLACES });
 }
 
 /**
- * Auto-load cocpit.config.{ts,js,mjs,cjs,json} via cosmiconfig.
- * Also supports a `cocpit` key in package.json.
+ * Load and validate `cocpit.config.*` from `cwd` (or an ancestor).
+ *
+ * @param cwd - Directory to start searching from. Defaults to `process.cwd()`.
+ * @returns The parsed {@link CocpitConfigParsed}.
+ * @throws {CocpitConfigNotFoundError} When no config file exists.
+ * @throws {Error} When the config fails zod validation.
  */
-export async function loadConfig(
-  options: LoadConfigOptions = {},
-): Promise<CocpitConfig | null> {
-  const explorer = cosmiconfig(MODULE_NAME, {
-    searchPlaces: [
-      'package.json',
-      `.${MODULE_NAME}rc`,
-      `.${MODULE_NAME}rc.json`,
-      `.${MODULE_NAME}rc.yaml`,
-      `.${MODULE_NAME}rc.yml`,
-      `.${MODULE_NAME}rc.ts`,
-      `.${MODULE_NAME}rc.mts`,
-      `.${MODULE_NAME}rc.js`,
-      `.${MODULE_NAME}rc.mjs`,
-      `${MODULE_NAME}.config.ts`,
-      `${MODULE_NAME}.config.mts`,
-      `${MODULE_NAME}.config.js`,
-      `${MODULE_NAME}.config.mjs`,
-      `${MODULE_NAME}.config.cjs`,
-    ],
-    loaders: {
-      '.ts': async (filepath: string) => {
-        const mod = (await import(filepath)) as Record<string, unknown>;
-        return mod.default ?? mod;
-      },
-      '.mts': async (filepath: string) => {
-        const mod = (await import(filepath)) as Record<string, unknown>;
-        return mod.default ?? mod;
-      },
-    },
-  });
-
-  const result = await explorer.search(options.searchFrom ?? process.cwd());
-  if (!result) return null;
-
-  // Apply env overrides before validation
-  const merged = applyEnvOverrides(result.config as Record<string, unknown>);
-  return parseConfig(merged);
+export function loadConfig(cwd: string = defaultCwd()): CocpitConfigParsed {
+  const result = explorer().search(cwd);
+  if (result === null) {
+    throw new CocpitConfigNotFoundError(cwd);
+  }
+  return parseConfig(applyEnvOverrides(result.config));
 }
 
-function applyEnvOverrides(config: Record<string, unknown>): Record<string, unknown> {
-  const merged = { ...config };
-  if (process.env.COCPIT_ADAPTER) {
-    merged.adapter = process.env.COCPIT_ADAPTER;
+/**
+ * Soft variant of {@link loadConfig} — returns `null` instead of throwing
+ * when no config file exists. Validation errors still throw.
+ *
+ * @param cwd - Directory to start searching from. Defaults to `process.cwd()`.
+ */
+export function loadConfigOrNull(cwd: string = defaultCwd()): CocpitConfigParsed | null {
+  const result = explorer().search(cwd);
+  if (result === null) {
+    return null;
   }
-  if (process.env.COCPIT_SDK_ENDPOINT) {
-    merged.sdk = {
-      ...((merged.sdk as Record<string, unknown>) ?? {}),
-      endpoint: process.env.COCPIT_SDK_ENDPOINT,
-    };
-  }
-  if (process.env.COCPIT_SITE_KEY) {
-    merged.sdk = {
-      ...((merged.sdk as Record<string, unknown>) ?? {}),
-      siteKey: process.env.COCPIT_SITE_KEY,
-    };
-  }
-  return merged;
+  return parseConfig(applyEnvOverrides(result.config));
 }

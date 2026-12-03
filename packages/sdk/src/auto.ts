@@ -1,5 +1,5 @@
-import { CocpitTracker } from './tracker';
-import { readConfig } from './config';
+import { readConfig } from "./config";
+import { CocpitTracker } from "./tracker";
 
 /**
  * Auto-init entry — reads window.__COCPIT__ and starts tracking.

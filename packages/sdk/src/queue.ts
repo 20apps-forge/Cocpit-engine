@@ -1,4 +1,4 @@
-import type { CocpitEvent } from '@cocpit/types';
+import type { CocpitEvent } from "@cocpit/types";
 
 export interface QueueOptions {
   batchSize: number;
