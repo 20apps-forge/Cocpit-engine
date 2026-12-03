@@ -102,10 +102,10 @@ function applyCookieAndSecurityPolicies(
     }
 
     return nextRes;
-  } catch (err) {
+  } catch {
     logger.error("cookie-or-header-policy failed", {
       route: route.path,
-      message: err instanceof Error ? err.message : "Unknown error",
+      code: "POLICY_ERROR",
     });
     return response;
   }
@@ -208,12 +208,11 @@ export function createEngine(opts: EngineOptions): Hono {
     ? createCollector({ ...opts.collector, onEvent: opts.onEvents })
     : null;
 
-  app.onError((err, c) => {
+  app.onError((_err, c) => {
     const requestId = resolveRequestId(c.req.raw);
     logger.error("Engine error", {
       requestId,
-      path: new URL(c.req.url).pathname,
-      message: err.message,
+      code: "INTERNAL",
     });
     return stampResponse(
       c.json({ error: "INTERNAL", message: "Internal error", requestId }, 500),
@@ -272,7 +271,7 @@ export function createEngine(opts: EngineOptions): Hono {
     } catch (err) {
       if (err instanceof ProxyTimeoutError) {
         return stampResponse(
-          c.json({ error: "PROXY_TIMEOUT", message: err.message, requestId }, 504),
+          c.json({ error: "PROXY_TIMEOUT", message: "Upstream timed out", requestId }, 504),
           requestId,
         );
       }
@@ -281,7 +280,7 @@ export function createEngine(opts: EngineOptions): Hono {
           c.json(
             {
               error: "PROXY_RETRIES_EXHAUSTED",
-              message: err.message,
+              message: "Upstream retries exhausted",
               requestId,
               attempts: err.attempts,
             },
@@ -292,7 +291,7 @@ export function createEngine(opts: EngineOptions): Hono {
       }
       if (err instanceof ProxyUpstreamError) {
         return stampResponse(
-          c.json({ error: "PROXY_UPSTREAM_ERROR", message: err.message, requestId }, 502),
+          c.json({ error: "PROXY_UPSTREAM_ERROR", message: "Upstream request failed", requestId }, 502),
           requestId,
         );
       }

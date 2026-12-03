@@ -172,6 +172,33 @@ describe("createCollector", () => {
     expect(expired.status).toBe(403);
   });
 
+  it("never ingests tampered, wrong-key, future, or expired signed requests", async () => {
+    const onEvent = vi.fn();
+    const app = createCollector({ onEvent, hmac: hmacConfig });
+    const body = JSON.stringify({ events: [validEvent] });
+    const now = Math.floor(Date.now() / 1000);
+    for (const candidate of [
+      { timestamp: now, keyId: "k1", body: JSON.stringify({ events: [] }) },
+      { timestamp: now, keyId: "wrong-key", body },
+      { timestamp: now + 120, keyId: "k1", body },
+      { timestamp: now - 600, keyId: "k1", body },
+    ]) {
+      const signed = await signHmac({ config: hmacConfig, body, timestamp: candidate.timestamp });
+      const res = await app.request("/", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-cocpit-signature": signed.signature,
+          "x-cocpit-timestamp": String(signed.timestamp),
+          "x-cocpit-key-id": candidate.keyId,
+        },
+        body: candidate.body,
+      });
+      expect(res.status).toBe(403);
+      expect(onEvent).not.toHaveBeenCalled();
+    }
+  });
+
   it("enforces originAllowlist (passes allowed, 403 on wrong/missing origin)", async () => {
     const app = createCollector({
       onEvent: vi.fn(),

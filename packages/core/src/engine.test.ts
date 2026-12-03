@@ -185,6 +185,31 @@ describe("createEngine hardening", () => {
     expect(JSON.parse(text)).toMatchObject({ error: "INTERNAL", message: "Internal error" });
   });
 
+  it("does not expose upstream query or raw exception in proxy error responses or logs", async () => {
+    const error = vi.fn();
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error("private-exception-marker"));
+    const engine = createEngine({
+      config: baseConfig,
+      retry: null,
+      runtime: "node",
+      logger: { info: vi.fn(), error },
+    });
+    const res = await engine.fetch(
+      new Request("https://vib.tools/tools/grouper?token=private-query-marker", {
+        headers: { "x-request-id": "req-private" },
+      }),
+    );
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({
+      error: "PROXY_UPSTREAM_ERROR",
+      message: "Upstream request failed",
+      requestId: "req-private",
+    });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(error.mock.calls)).not.toContain("private-query-marker");
+    expect(JSON.stringify(error.mock.calls)).not.toContain("private-exception-marker");
+  });
+
   it("decompresses gzip origin before rewriting HTML and removes content-encoding", async () => {
     const html = '<html><head><link rel="stylesheet" href="/a.css"></head></html>';
     const gzStream = new Blob([html]).stream().pipeThrough(new CompressionStream("gzip"));
