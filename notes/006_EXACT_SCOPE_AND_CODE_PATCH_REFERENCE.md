@@ -832,12 +832,14 @@ R16 corrected actual documentation/ledger (explicit SDK host integration, actual
 ## Phase 02 / PATCH-02 exact execution lock — 2026-12-04
 Approved input 294a7badec5488a8349bd1d048fa0e8b9e46eaa0, tree bc98f98ceb639b38c41c3ec04c76291abb9c44ee, main 529d3c6e15d2e089429655be146a248603b7990a; CI 47222965398 success, qualified f64e49a871e7771f22e065a386567b0ad0eccc01. R17: six public package manifests and SDK exported version only, 0.0.0 -> 0.1.0; preserve dependency specifiers/workspace links; consume 14 historical changesets into per-package changelogs and root record without invoking publication or creating tags. Private package versions unchanged. R16: create actual missing README/MANIFEST pairs and reconcile all 115 directory/root manifests against tracked files only; docs collection records have draft:true, no public navigation change. Preserve original phase records and append evidence reconciliation; frozen older baselines read-only. R15: use verified Phase 01 benchmark ZIP sample as initial baseline, preserve tolerance, archive measured payload (or exact verified source subset if raw transfer unavailable), generate report on hosted CI; qualify new version against existing budgets. CI add independent strict package version/packed workspace dependency, folder inventory, and browser Toast comparison (actual old component from immutable 48dc8575 and current, same CSS, local fixture); retain all 28 prior gates and Docker targets, no source/UI modification except SDK version. No new external service, no paid resources, no publish, release, tag or merge. Scope includes exact final freeze path; freeze only after verified exact candidate; independent review/external runtime/product decisions remain separately gated. New measured archive path if needed must be registered before adding. No phase expansion.
 
-### Phase 02 effective exact allowlist (266 paths)
+### Phase 02 effective exact allowlist (289 paths)
 ```text
 .changeset/MANIFEST.md
+.changeset/README.md
 .changeset/analytics-dashboard.md
 .changeset/cf-parity.md
 .changeset/cli-package.md
+.changeset/config.json
 .changeset/core-engine.md
 .changeset/css-js-rewriting.md
 .changeset/docs-site.md
@@ -857,6 +859,7 @@ Approved input 294a7badec5488a8349bd1d048fa0e8b9e46eaa0, tree bc98f98ceb639b38c4
 .github/workflows/ci.yml
 CHANGELOG.md
 MANIFEST.md
+README.md
 apps/MANIFEST.md
 apps/dashboard/.dashboard/MANIFEST.md
 apps/dashboard/.dashboard/README.md
@@ -892,18 +895,32 @@ apps/docs/src/content/docs/concepts/MANIFEST.md
 apps/docs/src/content/docs/concepts/README.md
 apps/docs/src/content/docs/contributing/MANIFEST.md
 apps/docs/src/content/docs/contributing/README.md
+apps/docs/src/content/docs/contributing/architecture.md
 apps/docs/src/content/docs/deployment/MANIFEST.md
 apps/docs/src/content/docs/deployment/README.md
 apps/docs/src/content/docs/getting-started/MANIFEST.md
 apps/docs/src/content/docs/getting-started/README.md
+apps/docs/src/content/docs/getting-started/first-route.md
+apps/docs/src/content/docs/getting-started/installation.md
+apps/docs/src/content/docs/getting-started/quickstart-cloudflare.md
 apps/docs/src/content/docs/guides/MANIFEST.md
 apps/docs/src/content/docs/guides/README.md
 apps/docs/src/content/docs/limitations/MANIFEST.md
 apps/docs/src/content/docs/limitations/README.md
+apps/docs/src/content/docs/limitations/rewriter-limitations.md
 apps/docs/src/content/docs/packages/MANIFEST.md
 apps/docs/src/content/docs/packages/README.md
+apps/docs/src/content/docs/packages/cli.md
+apps/docs/src/content/docs/packages/config.md
+apps/docs/src/content/docs/packages/core.md
+apps/docs/src/content/docs/packages/react.md
+apps/docs/src/content/docs/packages/sdk.md
+apps/docs/src/content/docs/packages/types.md
 apps/docs/src/content/docs/reference/MANIFEST.md
 apps/docs/src/content/docs/reference/README.md
+apps/docs/src/content/docs/reference/cli-reference.md
+apps/docs/src/content/docs/reference/core-api.md
+apps/docs/src/content/docs/reference/react-api.md
 apps/docs/src/content/docs/reference/sdk-api.md
 apps/docs/tests/MANIFEST.md
 apps/docs/tests/README.md
@@ -928,11 +945,17 @@ docker/MANIFEST.md
 docs/BENCHMARKS.md
 docs/MANIFEST.md
 docs/getting-started/MANIFEST.md
+docs/getting-started/index.md
 docs/guides/MANIFEST.md
+docs/guides/deployment.md
 docs/guides/sdk-reference.md
 docs/help/MANIFEST.md
+docs/help/index.md
+docs/index.md
 docs/settings/MANIFEST.md
+docs/settings/index.md
 docs/workflows/MANIFEST.md
+docs/workflows/index.md
 examples/MANIFEST.md
 examples/cloudflare-worker/MANIFEST.md
 examples/cloudflare-worker/src/MANIFEST.md
@@ -1101,3 +1124,7 @@ scripts/bench/baselines.json
 scripts/bench/fixtures/MANIFEST.md
 scripts/bench/fixtures/README.md
 ```
+
+
+### Phase 02 residual correction lock — CI 47226923519
+Exact tested 6171049bad8055f07d50795dd3ce6bce857223d1/tree 11126ed70d08df8d67b1ff5c1180adae391cfec9. Check artifact 15784920737, 516847 bytes, SHA256 8e71a2d15cc8fdd486ec0b1de9bccad98a99a14d7e78dc56ac336cd08c20ea86 verified, embedded checkout and frozen lock match. 29/35 gate statuses exit 0, six fail: Astro build, dependent typecheck/link tests/root test and browser; Changesets plan. 278/279 root tests, 40/40 parity+streaming, strict lint, six packed 0.1.0 packages, SDK browser delivery, seed 100, eight exact before/after Chromium visual pairs, baseline/report and benchmark PASS. Astro 4 UnknownContentCollectionError caused by root src/content/README.md and MANIFEST.md (collection directory requirement). Remove only these two newly added files; strict explicit exception to every-folder convention, their full direct inventory and purpose embedded in parent src/README.md, parent manifest lists content directory. Preserve draft internal records inside actual docs collection. Inventory gate must verify absence of prohibited root records, exact embedded inventory and actual successful rendered docs dist, not pass vacuously on missing dist. No changes to Astro source/config, tests or dependencies. Changesets config ignore names apps/* and examples/* invalid; replace with exact eight private workspace package names (verified manifests), preserve public registry/access and lock. Empty MANIFEST frontmatter retains existing empty changeset convention, no pending version bumps; document special behavior. R16 public version drift: amend exact additional paths below for correct unpublished candidate version and local built-artifact installation/CLI guidance; update actual phase01 parity evidence, root README CI link and remove unsupported publication/SEO guarantees. No live endpoints, no application logic change. Keep 35 gates and Docker qualification. No new source beyond approved correction. Phase 02 OPEN pending exact qualification.
