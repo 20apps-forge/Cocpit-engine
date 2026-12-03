@@ -256,6 +256,14 @@ jobs:
             test "$iife" -lt 15360 && test "$esm" -lt 12288 && test "$core" -lt 25600
           }
           run_gate gzip-budget gzip_budget || true
+          baseline_report() {
+            pnpm bench:report && git diff --exit-code -- docs/BENCHMARKS.md
+          }
+          run_gate baseline-report baseline_report || true
+          { date -u; nproc; cat /proc/loadavg; ps -eo comm,pcpu --sort=-pcpu | sed -n '1,30p'; } > "$evidence/bench-context-before.txt"
+          run_gate bench pnpm bench || true
+          { date -u; nproc; cat /proc/loadavg; ps -eo comm,pcpu --sort=-pcpu | sed -n '1,30p'; } > "$evidence/bench-context-after.txt"
+          run_gate benchmark-report pnpm bench:report || true
       - name: Qualify version and final residual gates
         shell: bash
         run: |
@@ -459,12 +467,6 @@ jobs:
             node -e 'const p=require(process.argv[1]); if(p.releases.length!==0) process.exit(1)' "$evidence/changeset-plan.json"
           }
           run_gate changeset-plan changeset_plan || true
-          baseline_report() {
-            pnpm bench:report && git diff --exit-code -- docs/BENCHMARKS.md
-          }
-          run_gate baseline-report baseline_report || true
-          run_gate bench pnpm bench || true
-          run_gate benchmark-report pnpm bench:report || true
           cp docs/BENCHMARKS.md "$evidence/BENCHMARKS.md"
           find notes/benchmarks -name '*.json' -exec cp {} "$evidence/" \;
           git ls-files '*test.ts' '*test.tsx' > "$evidence/test-inventory.txt"
