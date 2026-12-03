@@ -33,10 +33,10 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **CF-native `HTMLRewriter` tests (Phase 07):** Harness & fixtures committed; run `miniflare` suite in CI.
 - [ ] **CSS `<link>` and `<style>` content rewriting (Phase 06):** External CSS rewriting implemented; verify in CI.
 - [ ] **JS asset path rewriting (Phase 06):** Best-effort JS bundle path rewriting deferred.
-- [ ] **Request timeout in `proxyRequest` (Phase 11):** Needs per-runtime `AbortController` wiring.
+- [ ] **Request timeout in `proxyRequest` (Phase 11):** Implemented with `AbortController` (default 10s); verify in CI.
 - [ ] **Redirect handling (Phase 11):** Currently pass-through (`redirect: "manual"`); revisit `Location` header rewriting if tools break.
 - [ ] **Session/cookie domain scoping (Phase 12):** Cookie scoping across main domain and subdomain needs security design pass.
-- [ ] **Retry with exponential backoff for `sendEvents` (Phase 11):** Currently fire-and-forget.
+- [ ] **Retry with exponential backoff (Phase 11):** Implemented for `proxyRequest` GET/HEAD; SDK `sendEvents` retry remains open.
 - [ ] **Server-side event validation schema (Phase 12):** Currently shallow (`id`, `type`, `ts`) in `createCollector()`.
 - [ ] **Rate limiting on collector endpoint (Phase 12):** Protect collector against event flooding.
 
@@ -58,7 +58,7 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **`add-route` for `.ts` files uses a regex heuristic** — evaluate `ts-morph` if false positives appear (Phase 05).
 - [ ] **Windows path handling in templates** — untested this session (Phase 05).
 - [ ] **JS dynamic `import()` / `fetch()` URL rewriting** — breaks some tools; needs AST or runtime shim (Phase 06).
-- [ ] **Decompression of `content-encoding: gzip/br` before rewriting** — deferred to Phase 11 (Phase 06).
+- [ ] **Decompression of `content-encoding: gzip/br` before rewriting** — `DecompressionStream` implemented in Phase 11 (verify `br` on CF Workers).
 - [ ] **Sourcemap rewriting can match inside JS string literals** — known limitation (Phase 06).
 - [ ] **CSS comment content is not URL-rewritten** — documented limitation (Phase 06).
 - [ ] **`<img srcset>` with data URL containing comma** — verify browser-consistent behavior across tools (Phase 06).
@@ -80,3 +80,8 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **`apps/playground`: Support `useNativeRewriter` simulation toggle** in the Inspector tab (Phase 10).
 - [ ] **`apps/playground`: Add request/response header inspection panel** alongside diff view (Phase 10).
 - [ ] **`apps/playground`: Verify `pnpm --filter @cocpit-playground/playground build`, `test`, and `typecheck` in CI** (Phase 10).
+- [ ] **Stateful circuit breaker state machine** (Phase 11).
+- [ ] **Streaming decompression + rewriting for bodies > `maxBytes`** (Phase 11).
+- [ ] **Brotli decode availability on CF Workers — confirm with a runtime probe test** (Phase 11).
+- [ ] **Retry metrics export (observability hook)** (Phase 11).
+- [ ] **Timeout override per-route in `ToolRoute` (currently engine-global)** (Phase 11).

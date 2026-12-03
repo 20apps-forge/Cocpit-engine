@@ -1,6 +1,6 @@
 # @cocpit/core
 
-The Cocpit orchestration engine built on Hono: path-based routing, reverse proxying, HTML/CSS/sourcemap rewriting (canonical URLs + asset paths), and runtime adapters for Cloudflare Workers and Node.js.
+The Cocpit orchestration engine built on Hono: path-based routing, reverse proxying, HTML/CSS/sourcemap rewriting (canonical URLs + asset paths), production hardening (timeouts, retries, request-id tracing, decompression), and runtime adapters for Cloudflare Workers and Node.js.
 
 ## Install
 
@@ -85,9 +85,21 @@ export default app;
 
 | Subpath | Exports |
 | --- | --- |
-| `@cocpit/core` (`.`) | `createEngine`, `applyRewriters`, `createCollector`, `resolveRoute`, `proxyRequest`, `rewriteHtml`, `rewriteCss`, `rewriteSourcemapComment`, `createConsoleLogger`, `noopLogger`, `joinUrl`, `stripPrefix`, `matchesPath`, error classes, and TypeScript types |
+| `@cocpit/core` (`.`) | `createEngine`, `applyRewriters`, `createCollector`, `resolveRoute`, `proxyRequest`, `rewriteHtml`, `rewriteCss`, `rewriteSourcemapComment`, `withRetries`, `DEFAULT_RETRY`, `decompressResponse`, `canDecode`, `normalizeEncoding`, `generateRequestId`, `resolveRequestId`, `stampResponse`, `noopCircuitBreaker`, `createConsoleLogger`, `noopLogger`, `joinUrl`, `stripPrefix`, `matchesPath`, error classes, and TypeScript types |
 | `@cocpit/core/node` (`./node`) | `serveNode` (dynamically imports `@hono/node-server`) |
 | `@cocpit/core/cloudflare` (`./cloudflare`) | `createWorkerHandler` |
+
+## Production behavior
+
+- **Timeouts:** Every upstream `proxyRequest()` attempt uses an `AbortController` with a default `10000` ms (`10s`) timeout. Override via `EngineOptions.timeoutMs` or `ProxyOptions.timeoutMs`, or pass `0` to disable.
+- **Retries:** `createEngine()` enables `DEFAULT_RETRY` (`maxRetries: 2`, `initialBackoffMs: 100`, `backoffFactor: 3`, `totalBudgetMs: 5000`, `retryStatuses: [502, 503, 504]`, jittered) for idempotent `GET` and `HEAD` requests only. Pass `retry: null` to `createEngine()` to disable retries.
+- **Request-ID tracing:** Incoming `X-Request-Id` headers matching `^[A-Za-z0-9_-]{1,128}$` are preserved; missing or invalid values are replaced with a freshly generated ID. The ID is forwarded to the upstream origin, stamped on every response (`200`, `4xx`, `5xx`), and included in JSON error bodies.
+- **Decompression:** Upstream `gzip` and `deflate` (and `br` where `DecompressionStream("br")` is supported by the runtime) responses up to `10 MB` are decompressed before HTML/CSS/sourcemap rewriting. Oversized or unsupported encoded responses pass through untouched.
+- **Circuit breaker:** `EngineOptions.circuitBreaker` and `ProxyOptions.circuitBreaker` accept a `CircuitBreaker` interface and default to `noopCircuitBreaker` (stateful breaking is future work).
+
+### Behavioral changes since Phase 06
+
+Proxy requests now apply a **10-second default timeout** per attempt (`timeoutMs: 10000`) instead of waiting indefinitely. Set `timeoutMs: 0` in `createEngine()` or `proxyRequest()` to restore unbounded waits.
 
 ## Rewriter parity
 
@@ -98,7 +110,7 @@ See [`PARITY.md`](./PARITY.md) for the current parity summary and known divergen
 ## Rewriter limitations
 
 - **No JS source-code rewriting:** Dynamic `import()`, `fetch()`, WebSocket URLs, and service worker URLs in JS bundles are not rewritten (only `sourceMappingURL` comments are rewritten).
-- **No decompression:** Responses with a `content-encoding` other than `identity` (e.g. `gzip`, `br`) are passed through untouched without rewriting.
+- **Streaming oversized encoded bodies:** Responses exceeding `10 MB` or using an encoding unsupported by the runtime `DecompressionStream` (such as `br` if unavailable) pass through untouched without rewriting.
 - **Regex/string scanning:** `rewriteCss` and `rewriteSourcemapComment` use regex/string scanning rather than a full CSS/JS AST parser; CSS comments (`/* ... */`) are preserved untouched, while `sourceMappingURL` patterns inside JS string literals may match.
 - **Cloudflare inline `<style>` pre-pass:** On Cloudflare Workers, inline `<style>` blocks are rewritten via a raw-string pre-pass before streaming attributes through `HTMLRewriter`.
 
@@ -110,9 +122,10 @@ This package intentionally excludes auth, CORS middleware, caching, and minifica
 
 ## Error codes
 
-| Code | HTTP Status | Meaning |
+| Status | Error string | When it happens |
 | --- | --- | --- |
-| `ROUTE_NOT_FOUND` | `404` | Incoming pathname did not match any configured route |
-| `PROXY_UPSTREAM_ERROR` | `500` | Fetching from the upstream tool origin failed |
-| `REWRITE_ERROR` | `500` | Unexpected failure while rewriting HTML |
-| `INTERNAL` | `500` | Unhandled engine error |
+| `404` | `ROUTE_NOT_FOUND` | Incoming pathname did not match any configured route |
+| `502` | `PROXY_UPSTREAM_ERROR` | Fetching from the upstream tool origin failed due to a network error |
+| `503` | `PROXY_RETRIES_EXHAUSTED` | All configured upstream retry attempts were exhausted |
+| `504` | `PROXY_TIMEOUT` | Upstream request exceeded `timeoutMs` |
+| `500` | `INTERNAL` | Unhandled engine error (no stack trace exposed) |

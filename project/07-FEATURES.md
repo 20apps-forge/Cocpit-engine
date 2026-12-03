@@ -124,3 +124,13 @@ Implemented in `phase-04`:
 - [x] Next.js App Router example (engine + React SDK) — `phase-08`.
 - [x] Docker/VPS example with nginx — `phase-08`.
 - [x] Coolify example with Traefik + Keep-paths-as-is — `phase-08`.
+
+## Pillar 10 — Hardening
+
+- [x] Per-request timeout — `phase-11`
+- [x] Retry with backoff — `phase-11`
+- [x] Request-id tracing — `phase-11`
+- [x] Decompression before rewrite — `phase-11`
+- [x] Structured error responses — `phase-11`
+- [ ] Stateful circuit breaker — future
+- [ ] Streaming body rewrites for oversized responses — future

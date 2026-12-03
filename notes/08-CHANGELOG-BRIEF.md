@@ -94,3 +94,11 @@
 - Not delivered (deferred): `pnpm install`/build/test/typecheck/lint verification (skipped per user instruction).
 - New open questions: 5 Phase 10 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
 - Next phase recommended: `phase-11`
+
+## 2026-12-03 — Phase 11: Production hardening
+- Session goal: Harden `@cocpit/core` with timeouts, retries, request-id tracing, structured errors, decompression, and no-op circuit breaker.
+- Delivered: `request-id.ts`, `proxy/retry.ts`, `proxy/decompress.ts`, `circuit-breaker.ts`, extended `errors.ts`, `proxy.ts`, `engine.ts`, 6 unit/integration test files, `packages/core/README.md`, `project/07-FEATURES.md`, `.changeset/production-hardening.md`.
+- Behavior change: Default 10s timeout now applies to every proxy request (`timeoutMs: 0` to disable).
+- Not delivered (deferred): Stateful circuit breaker, streaming rewrites, brotli on CF; `pnpm install`/build/test/lint/typecheck/size verification (skipped per user instruction).
+- New open questions: 5 Phase 11 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-12`

@@ -1,6 +1,6 @@
-> Purpose: Phase 11 plan for timeouts, SDK retries, redirect rewriting, error boundaries, and request-id tracing.
+> Purpose: Phase 11 plan for timeouts, retries, request-id tracing, decompression, structured errors, and circuit-breaker scaffolding.
 > Phase: 11 — Production hardening
-> Status: PLANNED
+> Status: DONE-WITH-GAPS
 > Depends on: 02, 03
 > Blocks: 12, 14, 15
 > Estimated size: M
@@ -10,64 +10,76 @@
 Cross-links: [Phase Overview](../02-PHASE-OVERVIEW.md) | [Dependency Graph](../04-DEPENDENCY-GRAPH.md)
 
 # Why this phase exists
-`project/07-FEATURES.md` (F6), `project/17-ROADMAP.md`, and `project/19-OPEN-QUESTIONS.md` require production resilience: upstream request timeouts, redirect `Location` rewriting to `mainDomain`, SDK retry with exponential backoff, and request-id tracing.
+`project/07-FEATURES.md`, `project/17-ROADMAP.md`, and `notes/99-OPEN-QUESTIONS.md` require production resilience in `@cocpit/core`: upstream request timeouts, idempotent GET/HEAD retries with jittered exponential backoff, `X-Request-Id` tracing, structured error responses, `DecompressionStream` decoding before rewriting, and circuit-breaker scaffolding.
 
 # In scope (explicit list)
-- Add per-runtime `AbortController` timeout support to `proxyRequest()` and wire `EngineOptions.timeoutMs`.
-- Rewrite upstream `Location` redirect headers from `route.target` origin to `config.mainDomain`.
-- Add request-id tracing header (`x-cocpit-request-id`) and structured error boundaries in `createEngine()`.
-- Add exponential backoff retry (bounded) for failed `sendEvents()` batches in `@cocpit/sdk`.
+- Add `packages/core/src/request-id.ts` (`generateRequestId`, `resolveRequestId`, `stampResponse`).
+- Add `packages/core/src/proxy/retry.ts` (`RetryPolicy`, `DEFAULT_RETRY`, `withRetries`).
+- Add `packages/core/src/proxy/decompress.ts` (`normalizeEncoding`, `canDecode`, `decompressResponse`).
+- Add `packages/core/src/circuit-breaker.ts` (`CircuitBreaker`, `noopCircuitBreaker`).
+- Extend `packages/core/src/errors.ts` (`ProxyTimeoutError`, `ProxyRetriesExhaustedError`, optional `requestId` on `ProxyUpstreamError`).
+- Extend `packages/core/src/proxy.ts` and `packages/core/src/engine.ts` with timeout, retry, request-id, decompression, circuit breaker, and structured JSON errors.
+- Add unit tests for all new modules and extended behaviors.
+- Update `packages/core/README.md`, `project/07-FEATURES.md`, `.changeset/production-hardening.md`, and `notes/`.
 
 # Out of scope (explicit rejections)
-- Adding database persistence or external queue brokers.
-- WebSocket/SSE proxying (deferred past v0.1).
-- Adding auth or cookie rewriting (handled in Phase 12).
+- Stateful circuit-breaker state machine (interface + no-op only).
+- Streaming body rewrites for oversized responses (`> 10 MB` cap).
+- Redirect `Location` rewriting and cookie/SSRF/HMAC security (Phase 12).
+- Modifying `@cocpit/sdk`, `@cocpit/react`, `@cocpit/cli`, `@cocpit/config`, `examples/*`, or `apps/*`.
 
 # Packages / files touched
-- `packages/core/src/{proxy.ts,engine.ts,proxy.test.ts}` — timeouts, redirect `Location` rewriting, request-id
-- `packages/sdk/src/{transport.ts,transport.test.ts}` — bounded exponential backoff retry
-- `project/{07-FEATURES,19-OPEN-QUESTIONS}.md` — mark F6 and resolved items
+- `packages/core/src/{request-id.ts,circuit-breaker.ts,errors.ts,proxy.ts,engine.ts,index.ts}`
+- `packages/core/src/proxy/{retry.ts,decompress.ts}`
+- `packages/core/src/{request-id.test.ts,circuit-breaker.test.ts,proxy.test.ts,engine.test.ts}`
+- `packages/core/src/proxy/{retry.test.ts,decompress.test.ts}`
+- `packages/core/README.md`, `project/07-FEATURES.md`, `.changeset/production-hardening.md`
 
 # Public API surface introduced (if any)
 ```ts
-// ProxyOptions gains optional `timeoutMs?: number`
-// TransportOptions gains optional `maxRetries?: number`
+// ProxyOptions gains timeoutMs, requestId, retry, circuitBreaker, logger
+// EngineOptions gains timeoutMs, retry, circuitBreaker
+// Exports: generateRequestId, resolveRequestId, stampResponse, DEFAULT_RETRY, withRetries,
+//   canDecode, decompressResponse, normalizeEncoding, noopCircuitBreaker,
+//   ProxyTimeoutError, ProxyRetriesExhaustedError
 ```
 
 # Acceptance criteria (all must be true before marking DONE)
-- [ ] Upstream `fetch` aborts cleanly with `ProxyUpstreamError` when `timeoutMs` elapses.
-- [ ] Upstream `3xx` `Location` headers pointing to `route.target` rewrite to `mainDomain`.
-- [ ] Every engine response carries `x-cocpit-request-id` without leaking stack traces.
-- [ ] `sendEvents()` retries failed `fetch` attempts with bounded backoff and unit tests pass.
+- [x] `request-id.ts`, `proxy/retry.ts`, `proxy/decompress.ts`, `circuit-breaker.ts`, `errors.ts`, `proxy.ts`, and `engine.ts` committed on `main`.
+- [x] Unit tests for all new behaviors committed on `main`.
+- [ ] `pnpm --filter @cocpit/core build`, `test`, `test -- parity`, `lint`, `typecheck`, and `< 25 KB` gz size check pass (skipped per user instruction).
 
 # Tests required
-- `packages/core/src/proxy.test.ts` — timeout abort, hop-by-hop stripping, `Location` header rewriting.
-- `packages/sdk/src/transport.test.ts` — exponential backoff retry cases.
+- `packages/core/src/request-id.test.ts`
+- `packages/core/src/proxy/retry.test.ts`
+- `packages/core/src/proxy/decompress.test.ts`
+- `packages/core/src/circuit-breaker.test.ts`
+- `packages/core/src/proxy.test.ts`
+- `packages/core/src/engine.test.ts`
 
 # Size / performance budget (if applicable)
-- `@cocpit/sdk` IIFE must remain `< 15 KB` gzipped; `@cocpit/core` main entry `< 25 KB` gzipped.
+- `@cocpit/core` main entry ESM gzipped `< 25 KB` (`25600` bytes).
 
 # Risks & mitigations
 | Risk | Likelihood | Mitigation |
 | --- | --- | --- |
-| Retry logic increases SDK bundle size | Low | Keep backoff loop minimal; verify via `size-limit` |
+| New modules increase `@cocpit/core` main entry size | Low | Zero external deps; verify `gzip -c dist/index.js | wc -c < 25600` in CI |
 
 # Open questions (link to 99-OPEN-QUESTIONS.md)
-- [ ] `OQ-2`, `OQ-4`, `proxyRequest` timeout, redirect handling, SDK retry in [`99-OPEN-QUESTIONS.md`](../99-OPEN-QUESTIONS.md).
+- [ ] 5 Phase 11 items in [`99-OPEN-QUESTIONS.md`](../99-OPEN-QUESTIONS.md).
 
 # Session prompt template
-See `notes/templates/SESSION-PROMPT-TEMPLATE.md`. Fill:
-- SESSION GOAL: Harden `@cocpit/core` (timeouts, `Location` redirect rewriting, request-id) and `@cocpit/sdk` (bounded retries).
-- DELIVERABLES: `packages/core` proxy/engine updates + tests, `packages/sdk` transport updates + tests, `.changeset/*.md`.
-- ACCEPTANCE CRITERIA: Above 4 checkboxes.
-- RULES: `notes/05-AGENT-DIRECTION.md`.
+See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Definition of Done (final, external)
 - [ ] All acceptance criteria met
 - [ ] All tests green
 - [ ] `pnpm lint` clean
 - [ ] `pnpm typecheck` clean
-- [ ] README updated
-- [ ] `project/` docs updated where drift occurred
-- [ ] Changeset entry added
+- [x] README updated
+- [x] `project/` docs updated where drift occurred
+- [x] Changeset entry added
 - [ ] Phase status updated to DONE in `notes/02-PHASE-OVERVIEW.md`
+
+# Gaps carried forward
+- [ ] Run `pnpm install`, `pnpm --filter @cocpit/core build`, `pnpm --filter @cocpit/core test`, `pnpm --filter @cocpit/core test -- parity`, `gzip -c packages/core/dist/index.js | wc -c`, `pnpm lint`, and `pnpm typecheck` once verification is re-enabled.

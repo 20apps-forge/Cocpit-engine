@@ -9,12 +9,12 @@
 | R-01 | All | Agent invents a feature outside `project/07-FEATURES.md` | Medium | High | Enforce `03-SCOPE-LOCK.md` and `05-AGENT-DIRECTION.md` Rule 6 | Active |
 | R-02 | All | Agent changes a locked tech-stack decision | Low | High | Enforce `03-SCOPE-LOCK.md` Section A (ADR required) | Active |
 | R-03 | 02-06 | Agent adds an unapproved runtime dependency in `core` or `sdk` | Medium | High | PR diff check on `package.json` against `project/09-TECH-STACK.md` | Active |
-| R-04 | 03, 06, 14 | Size budget breach in `@cocpit/sdk` (`> 15 KB` gz) or `@cocpit/core` (`> 25 KB` gz) | Medium | High | Enforce `size-limit` in CI and `05-AGENT-DIRECTION.md` Rule 10 | Active |
+| R-04 | 03, 06, 11, 14 | Size budget breach in `@cocpit/sdk` (`> 15 KB` gz) or `@cocpit/core` (`> 25 KB` gz) | Medium | High | Zero-dep modules in Phase 11; verify `size-limit` and `gzip -c packages/core/dist/index.js | wc -c < 25600` in CI / Phase 14 | Active |
 | R-05 | 02, 06, 07 | CF-native `HTMLRewriter` behaves differently from Node `cheerio` fallback | Medium | High | Parity test suite under `miniflare` (`packages/core/src/rewrite/parity.test.ts`); tracked in `packages/core/PARITY.md` | Mitigated |
 | R-06 | 08, 12 | Cookie/session scoping breaks after proxy in a real tool | High | Medium | Design cookie/SameSite pass in Phase 12; test in Phase 08 | Open |
 | R-07 | 07, 08 | AdSense rejects proxied content due to missing canonical or broken assets | Low | High | Verify canonical tag + asset rewriting parity in Phases 06-08 | Open |
 | R-08 | All | Agent attempts package publishing or release automation despite plan exclusion | Low | Medium | Enforce `05-AGENT-DIRECTION.md` Rule 5 and `03-SCOPE-LOCK.md` Section D | Active |
 | R-09 | 02, 03, 04 | `pnpm-lock.yaml` drift causes CI `--frozen-lockfile` failures | High | Medium | Run `pnpm install` in online environment or update CI `--no-frozen-lockfile` | Open |
-| R-10 | 02, 11 | Unbounded upstream response or hung fetch stalls Worker/Node handler | Medium | High | Add per-runtime `AbortController` timeout and error boundaries in Phase 11 | Open |
+| R-10 | 02, 11 | Unbounded upstream response or hung fetch stalls Worker/Node handler | Medium | High | Default 10s `AbortController` timeout, jittered GET/HEAD retries, `10 MB` decompression cap, and structured errors added in Phase 11 | Mitigated |
 | R-11 | 03, 12 | Unauthenticated collector endpoint abused for event flooding | Medium | Medium | Add shallow schema limits, rate limiting, and HMAC option in Phase 12 | Open |
 | R-12 | 04, 08 | React 19 / Next.js App Router SSR hydration mismatch in `@cocpit/react` | Medium | Medium | Guard `window` access in `CocpitProvider`/`useToolRoute` and test in Phase 08 | Open |
