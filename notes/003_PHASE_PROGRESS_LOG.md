@@ -4,11 +4,11 @@ Baseline 48dc857595be7088296cc21c23449f78463fd256/fc32de6b75a7d45afef1b94e22f62e
 
 | Planned work | Status | Completed | Next |
 |---|---|---|---|
-| Phase 01 / PATCH-01 | PLANNED | None in planning | R01–R16, 006 scope |
+| Phase 01 / PATCH-01 | DONE (scoped recovery) | CI 47222965398, 28/28 + Docker | Phase 02 residual R15/R16 |
 | Phase 02 / PATCH-02 | NOT STARTED | None | Residual, R17/R18, versioned acceptance |
 | Final closeout | NOT STARTED | None | Main sync and freeze |
 
-Completed planned patches 0/2; remaining 2. 2026-12-04: documentation only. CI 47211307544 FAILED; 235/271, 36 FAIL, 53 lint. Lockfile and discovery improved. No new CI intended.
+Historical planning entry: completed planned patches 0/2; remaining 2. 2026-12-04: documentation only. CI 47211307544 FAILED; 235/271, 36 FAIL, 53 lint. Lockfile and discovery improved. No new CI intended.
 
 ## Append-only entry template
 - Date/time/timezone; phase and S-step; input/output HEAD/tree.
@@ -51,3 +51,18 @@ R04 uses TypeScript's own parsed project configuration and pre-emit diagnostics,
 
 ### R04 typed translation contract correction — candidate only
 Applied Starlight 0.28.6's supported StarlightApp.I18n ambient extension in existing docs content config, using 40 distinct literal keys extracted from the pinned upstream schemas/i18n.ts. No runtime collection, translation data, dependency, public API or compiler suppression change. All prior canonical roots and full diagnostics retained. New hosted qualification mandatory before acceptance.
+
+
+## Phase 01 / PATCH-01 — scoped acceptance CLOSED (2026-12-04, Asia/Dhaka)
+
+Exact qualified source: f64e49a871e7771f22e065a386567b0ad0eccc01; tree 5da983be149b37311d91c4ef0942474a7af3ffba. [CI 47222965398](https://github.com/20apps-forge/Cocpit-engine/actions/runs/47222965398): check job 144669766583 SUCCESS; docker-smoke job 144669767111 SUCCESS. Both downloaded ZIP digests and embedded checkout identity independently verified:
+- Check artifact 15781319393, 407218 bytes, SHA256 e548e227be944864eef6556d103036ed9bd94d70caf5a7463506217b19c8ec8c.
+- Docker artifact 15780849652, 12459 bytes, SHA256 73eeee9c1810a6d32f062bbccb9429c13b7cb71697cf1004c5c93fb586b48713.
+- Node 20.20.2, pnpm 9.15.0; frozen lock SHA256 2ae8ca3106e90c9fc8c14faa5fcde495a14f2be6315811b7330438b54cc40de2.
+- 28/28 check gates exit 0; build 13/13, typecheck 18/18 (5 cached prerequisite tasks; docs typecheck actually executed), strict Biome 231 files clean, root 279/279 in 43/43 files, native Worker parity+streaming 40/40. Six tarballs opened independently: every declared export/main/module/types file target present, versions 0.0.0; actual import/require smoke PASS.
+- R04: canonical realpath vendor declaration roots, full TS pre-emit diagnostics and 40 actual Starlight 0.28.6 built-in literal translation keys via supported StarlightApp.I18n extension; no compiler suppression, runtime translation/config mutation, dependency upgrade or index-signature bypass. R13 clean. R11: actual 2 MiB chunk-fed native Worker, early output and oversized-style preservation with subsequent rewriting; normal 39 strict assertions unchanged. R12: denied missing/invalid/expired HMAC cannot ingest; security/callback/cancellation and retry regressions pass.
+- R15: real Google Chrome 158.0.8127.36; native ESM/IIFE and browser-bundled CJS each delivered 3 events, ignored/password fields excluded. PHP local built-artifact integration (405/400 negatives, real browser event delivery); built CLI init/add-route/prepare four platforms/dev proxy/shutdown; dashboard/playground/docs browser render. Root/Docker VPS/Coolify 3/3 built and running with actual rewritten fixture and canonical URL. Compose 3/3. Startup probes saw transient reset/500 before readiness; bounded retries ultimately succeeded, no uninterrupted startup claim.
+- Bench: 9 size targets, 0 failure/0 warning; gzip IIFE 3933 B (<15360), ESM 3765 B (<12288), core ESM+shared 12176 B (<25600). Cold p50/p95 31.608/34.538 ms; Node p50/p95/p99 1.330/2.393/3.614 ms; CF p50/p95/p99 1.138/1.596/4.419 ms, 1000 requests each. Controlled local hosted fixture, not live production measurements.
+- Exact scope audit planning 54b0ca9cbe2214a5e11710d7383e5ac3823b100b to qualified source: 110 changed paths, all within amended 154-path allowlist, 0 outside/deleted. Original 43 test paths retained; 20 modified test files reviewed for literal it/test/describe names and skip/only/todo additions: none missing or added skips; root count original 271 + 8 new = 279. Tree 500 blobs/614 entries, not truncated. Main 529d3c6e15d2e089429655be146a248603b7990a unchanged. CI read-only auto push/PR; release/deploy manual main-only explicit confirmation; no publication, release, deployment, paid resource, version promotion, main sync, force push or local heavy build.
+
+R16 corrected actual documentation/ledger (explicit SDK host integration, actual APIs/schema/defaults, bounded streaming, operator-owned target policy). Phase 01 CLOSED for approved existing-code recovery and local hosted qualification; planned patches 1/2. NOT full v0.1 production acceptance. Residual R15/R16 in already-planned Phase 02: final measured benchmark baseline/report, folder README/manifests, original phases 00–15 reconciliation, real-browser visual equivalence of prior Toast semantic change (current app smoke only; no new UI change), broader/external runtime qualification if separately authorized. Immutable original roadmap conflicts remain explicit product decisions: automatic SDK/custom HTML injection, generic CORS/auth middleware vs phase exclusion, deploy vs prepare-only, SSRF guard vs operator-owned targets. No unauthorized feature implementation or silent acceptance of these items. Build warnings remain (Next typedRoutes migration, import-fresh dynamic dependency, Turbo output notices, Vite CJS API deprecation, absent NODE_AUTH_TOKEN for no-publish CI; expected test error logs). These are not failed gates; no blanket warning-free build claim. Phase 02 not started, needs explicit approval. Final production NO-GO until applicable final gates and independent review, required external authorization/contract decisions; do not publish/deploy/merge on Phase 01 evidence. Documentation-only closeout descendant records this exact tested source; it is not a new tested source.
