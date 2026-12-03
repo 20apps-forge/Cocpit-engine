@@ -22,7 +22,7 @@ Source 48dc857595be7088296cc21c23449f78463fd256/fc32de6b75a7d45afef1b94e22f62e53
 | R15 | packages/core/package.json; packages/config/package.json; packages/types/package.json; packages/sdk/package.json; packages/react/package.json; packages/cli/package.json; packages/core/tsup.config.ts; packages/sdk/tsup.config.ts; scripts/bench/baselines.json; docs/BENCHMARKS.md; packages/core/PARITY.md; vitest.config.ts; turbo.json |
 | R16 | project/07-FEATURES.md; project/06-HOW-IT-WORKS.md; project/10-CONFIG-REFERENCE.md; project/14-CONSTRAINTS.md; project/19-OPEN-QUESTIONS.md; notes/audit/known-issues.md; apps/docs/src/content/docs/reference/config-reference.md; apps/docs/src/content/docs/concepts/how-it-works.md; apps/docs/src/content/docs/reference/core-api.md; apps/docs/src/content/docs/reference/sdk-api.md; packages/core/README.md; packages/sdk/README.md; packages/react/README.md; packages/cli/README.md; docs/guides/config-reference.md; docs/guides/deployment.md; docs/guides/sdk-reference.md |
 
-### Phase 01 consolidated allowlist (153 paths)
+### Phase 01 consolidated allowlist (154 paths)
 ```text
 .github/workflows/bench.yml
 .github/workflows/ci.yml
@@ -38,6 +38,7 @@ apps/dashboard/src/ui/Toast.tsx
 apps/dashboard/tests/api-integration.test.ts
 apps/docs/package.json
 apps/docs/scripts/generate-config-reference.ts
+apps/docs/src/content/config.ts
 apps/docs/src/content/docs/concepts/how-it-works.md
 apps/docs/src/content/docs/limitations/rewriter-limitations.md
 apps/docs/src/content/docs/reference/config-reference.md
@@ -807,3 +808,7 @@ Exact tested candidate 6c90fc18ef0ccd896f6f572c6c86f30f15602c98/tree 76595585b06
 
 ## Phase 01 remaining acceptance closeout — scope locked 2026-12-04
 Entry 41830ebc135ff9bf2c3d915df8f7d5a62a2a47a1/tree 4c83cf6ccb4e123413866baaf41874adc287c681, main unchanged. Rechecked SHA256 of both run 47219526521 artifacts and exact checkout. R04: previous direct files inclusion creates symlink/realpath duplicate modules; actual TS2307 astro-expressive-code/i18next/bcp-47 and secondary TS2578/implicit-any errors. Use existing apps/docs/package.json and tsconfig.json to resolve Starlight declaration root paths with realpathSync via TypeScript compiler API, parse project config, retain all compiler options and all pre-emit diagnostics, hard fail any errors. No suppression or version change. R13 exact runner-proposed engine.ts formatting. R11 existing parity.test.ts, rewriter-worker.mjs and Miniflare helper: actual Worker chunk-fed large HTML, incremental output evidence, oversized style preservation and following style rewrite. Preserve all 39 strict fixture assertions. R12 existing collector.test.ts: missing/invalid signatures must not ingest; actual callback and cancellation regressions retained. R15 existing ci.yml: isolated local hosted browser SDK native ESM/IIFE and browser-bundled CJS, PHP example with local artifact substitution in temporary directory, CLI dev actual loopback smoke; independent gate exit status and artifact evidence. No external live service or new paid resource. R16 existing PARITY.md, rewriter-limitations.md, project/07-FEATURES.md, project/19-OPEN-QUESTIONS.md, notes/audit/known-issues.md: reconcile proven behaviors and explicit deferred features, do not mark unresolved contract conflicts as implemented. UI real-browser visual parity remains separate until actual evidence; no UI source modification. All paths already present in 153-path allowlist. No new file necessary; no changes to dependency resolution, public version, main, deploy/release. New tests only after this committed scope record. Phase 01 OPEN until required evidence.
+
+
+### R04 residual exact-path lock — 2026-12-04
+Run 47221744248 exact source 70c6915150c7ea3ad8741b9748fb0284680bcc43/tree 8b8655f93fdca1481a686d8bfdb224b93d627ec8: 27/28 gates, 279/279 tests, 40/40 parity+streaming, 13/13 build, strict lint and real Chromium SDK/PHP/CLI/apps PASS; Docker 3/3 PASS. Check artifact 15781737149 SHA256 51b3d4fffbacc93d1478cd87bb92bd10ee100892ad76bf2b0f36159186ae90ef; Docker artifact 15782207063 SHA256 b0162ae6810ba2767f6ae58ce3d980288c8ae699ccc1cac16e74208f4de438ba; both downloaded and verified. R04 now only TS2345 in Starlight 0.28.6 asides.ts:171 and expressive-code/translations.ts:32: inferred translation keys empty. Upstream createTranslationSystem.ts unions UserI18nKeys with keyof StarlightApp.I18n; use that supported ambient extension in existing apps/docs/src/content/config.ts, declaring only exact existing built-in translation keys from upstream schema, no index signature, no any, no suppression, no runtime collection or translation edits. Add this one existing file to Phase 01 R04 allowlist before modification. Keep canonical type roots, full diagnostics, dependencies, tests, UI and version unchanged. Requalify exact candidate. Phase 01 remains open pending evidence.
