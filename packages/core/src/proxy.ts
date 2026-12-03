@@ -1,19 +1,18 @@
-import type { CocpitConfig, RouteMatch } from "@cocpit/types";
-import { rewriteCss } from "./rewrite/css";
-import { rewriteHtml } from "./rewrite/html";
-import { rewriteJsAssetPaths } from "./rewrite/js";
+import { ProxyUpstreamError } from "./errors";
 
-export interface Proxy {
-  /** Forward a request to the matched upstream and return a rewritten Response. */
-  forward(request: Request, match: RouteMatch): Promise<Response>;
-}
-
+/**
+ * Options for forwarding an incoming request to an upstream tool origin.
+ */
 export interface ProxyOptions {
-  adapter: string;
-  sdk?: CocpitConfig["sdk"];
+  /** Request to forward. */
+  request: Request;
+  /** Absolute URL to forward to (already includes path + search). */
+  targetUrl: URL;
+  /** Optional headers to merge on top of the original. */
+  extraHeaders?: Record<string, string>;
 }
 
-const HOP_BY_HOP = new Set([
+const HOP_BY_HOP_HEADERS = [
   "connection",
   "keep-alive",
   "proxy-authenticate",
@@ -22,56 +21,58 @@ const HOP_BY_HOP = new Set([
   "trailer",
   "transfer-encoding",
   "upgrade",
-]);
+] as const;
 
 /**
- * Create a reverse proxy that forwards requests to upstream targets and
- * rewrites response bodies so assets resolve under the Cocpit origin.
+ * Forward a `Request` to `targetUrl` using global `fetch()`.
+ * Preserves method, body, headers (minus hop-by-hop), and manual redirect mode.
+ * Wraps upstream fetch errors in {@link ProxyUpstreamError}.
+ *
+ * @param opts - Proxy request options.
+ * @returns Upstream `Response`.
  */
-export function createProxy(options: ProxyOptions): Proxy {
-  return {
-    async forward(request: Request, match: RouteMatch): Promise<Response> {
-      const targetUrl = match.targetUrl + new URL(request.url).search;
+export async function proxyRequest(opts: ProxyOptions): Promise<Response> {
+  const { request, targetUrl, extraHeaders } = opts;
 
-      const headers = new Headers(request.headers);
-      headers.set("host", new URL(targetUrl).host);
-      for (const h of HOP_BY_HOP) headers.delete(h);
+  const headers = new Headers(request.headers);
+  for (const header of HOP_BY_HOP_HEADERS) {
+    headers.delete(header);
+  }
 
-      const upstream = await fetch(targetUrl, {
-        method: request.method,
-        headers,
-        body: request.body,
-        redirect: "manual",
-      });
+  const originalHost = request.headers.get("host");
+  if (originalHost) {
+    headers.set("x-forwarded-host", originalHost);
+  }
 
-      const responseHeaders = new Headers(upstream.headers);
-      for (const h of HOP_BY_HOP) responseHeaders.delete(h);
+  try {
+    const requestUrl = new URL(request.url);
+    headers.set("x-forwarded-proto", requestUrl.protocol.replace(/:$/, ""));
+  } catch {
+    // Ignore malformed request.url when computing x-forwarded-proto
+  }
 
-      const contentType = responseHeaders.get("content-type") ?? "";
-      const rewriteOptions = match.route.rewrite;
+  headers.set("host", targetUrl.host);
 
-      let body: BodyInit | null = upstream.body;
+  if (extraHeaders) {
+    for (const [key, value] of Object.entries(extraHeaders)) {
+      headers.set(key, value);
+    }
+  }
 
-      if (contentType.includes("text/html") && rewriteOptions) {
-        const html = await upstream.text();
-        body = rewriteHtml(html, { route: match.route, options: rewriteOptions });
-        // Note: streaming rewrite lands with the Cloudflare adapter.
-      } else if (contentType.includes("text/css") && rewriteOptions?.assetBase) {
-        const css = await upstream.text();
-        body = rewriteCss(css, rewriteOptions.assetBase);
-      } else if (
-        (contentType.includes("javascript") || contentType.includes("application/json")) &&
-        rewriteOptions?.assetBase
-      ) {
-        const js = await upstream.text();
-        body = rewriteJsAssetPaths(js, rewriteOptions.assetBase);
-      }
-
-      return new Response(body, {
-        status: upstream.status,
-        statusText: upstream.statusText,
-        headers: responseHeaders,
-      });
-    },
+  const init: RequestInit = {
+    method: request.method,
+    headers,
+    redirect: "manual",
   };
+
+  if (request.method !== "GET" && request.method !== "HEAD" && request.body !== null) {
+    init.body = request.body;
+    (init as RequestInit & { duplex?: string }).duplex = "half";
+  }
+
+  try {
+    return await fetch(targetUrl.toString(), init);
+  } catch (err) {
+    throw new ProxyUpstreamError(targetUrl.toString(), err);
+  }
 }

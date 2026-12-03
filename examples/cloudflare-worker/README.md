@@ -1,13 +1,5 @@
-# cloudflare-worker example
+# Cloudflare Worker Example
 
-Deploy Cocpit on Cloudflare Workers.
+This example demonstrates running `@cocpit/core` on Cloudflare Workers using `createWorkerHandler` to reverse-proxy `/tools/grouper` to `https://grouper.vib.tools` with streaming `HTMLRewriter` canonical and asset path rewriting.
 
-## Files
-
-- `src/index.ts` — worker entrypoint (loads config, creates engine)
-- `cocpit.config.ts` — routes, middleware, SDK settings
-- `wrangler.toml` — Wrangler config
-- `package.json` — scripts: `dev` (wrangler dev), `deploy` (wrangler deploy)
-
-Deploy with `pnpm --filter @cocpit/example-cloudflare-worker deploy`.
-Requires `CLOUDFLARE_API_TOKEN` for CI deploys. See `MANIFEST.md`.
+Run locally with `pnpm dev` (starts `wrangler dev`) and visit `http://localhost:8787/tools/grouper`. Deploy to your Cloudflare account with `pnpm deploy`.

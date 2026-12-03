@@ -1,56 +1,42 @@
-import type { LoggerOptions } from "@cocpit/types";
-
-export interface LogEntry {
-  level: "info" | "warn" | "error";
-  method: string;
-  path: string;
-  status: number;
-  durationMs: number;
-  timestamp: string;
+/**
+ * Structured logger interface consumed by the Cocpit engine.
+ */
+export interface Logger {
+  /** Log an informational event. */
+  info(msg: string, meta?: Record<string, unknown>): void;
+  /** Log an error event. */
+  error(msg: string, meta?: Record<string, unknown>): void;
 }
 
 /**
- * Create a request logger middleware.
- * Returns a wrapper that logs request/response pairs.
+ * Silent logger used as the default when no logger is configured.
  */
-export function createLogger(options: LoggerOptions = {}) {
-  const format = options.format ?? "json";
+export const noopLogger: Logger = {
+  info() {},
+  error() {},
+};
 
-  function log(entry: LogEntry) {
-    if (format === "json") {
-      console.log(JSON.stringify(entry));
-    } else {
-      console.log(`[cocpit] ${entry.method} ${entry.path} ${entry.status} ${entry.durationMs}ms`);
-    }
-  }
-
+/**
+ * Create a lightweight structured console logger.
+ * Never logs request bodies or cookies.
+ *
+ * @param prefix - Prefix prepended to log lines. Default: `"[cocpit]"`.
+ * @returns A {@link Logger} writing JSON-formatted metadata to `console`.
+ */
+export function createConsoleLogger(prefix = "[cocpit]"): Logger {
   return {
-    log,
-    /** Wrap a handler to time and log requests */
-    async wrap(request: Request, handler: () => Promise<Response>): Promise<Response> {
-      const start = Date.now();
-      const url = new URL(request.url);
-      try {
-        const response = await handler();
-        log({
-          level: response.status >= 500 ? "error" : "info",
-          method: request.method,
-          path: url.pathname,
-          status: response.status,
-          durationMs: Date.now() - start,
-          timestamp: new Date().toISOString(),
-        });
-        return response;
-      } catch (err) {
-        log({
-          level: "error",
-          method: request.method,
-          path: url.pathname,
-          status: 500,
-          durationMs: Date.now() - start,
-          timestamp: new Date().toISOString(),
-        });
-        throw err;
+    info(msg: string, meta?: Record<string, unknown>) {
+      if (meta !== undefined) {
+        console.log(`${prefix} ${msg} ${JSON.stringify(meta)}`);
+      } else {
+        console.log(`${prefix} ${msg}`);
+      }
+    },
+    error(msg: string, meta?: Record<string, unknown>) {
+      if (meta !== undefined) {
+        console.error(`${prefix} ${msg} ${JSON.stringify(meta)}`);
+      } else {
+        console.error(`${prefix} ${msg}`);
       }
     },
   };

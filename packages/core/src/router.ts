@@ -1,47 +1,44 @@
-import type { CocpitRoute, RouteMatch } from "@cocpit/types";
+import type { ToolRoute } from "@cocpit/types";
+import { matchesPath, stripPrefix } from "./utils/url";
 
-export interface Router {
-  /** Match a pathname against registered routes. Returns null when no route matches. */
-  match(pathname: string): RouteMatch | null;
-  /** All registered routes */
-  readonly routes: readonly CocpitRoute[];
+/**
+ * Result of matching an incoming pathname against configured tool routes.
+ */
+export interface ResolvedRoute {
+  /** Matched route configuration. */
+  route: ToolRoute;
+  /** Path forwarded to the target (prefix already stripped if `route.stripPrefix !== false`). */
+  forwardedPath: string;
+  /** Remaining public path on the main domain (for canonical URL + rewriter). */
+  publicPath: string;
 }
 
 /**
- * Sort routes by descending path length so the most specific prefix wins.
+ * Resolve a public pathname against the configured routes.
+ * Matches the longest path first so nested routes work correctly.
+ * Returns `null` if no route matches.
+ *
+ * @param pathname - Public request pathname.
+ * @param routes - Configured tool routes.
+ * @returns Matched route details, or `null` when unmatched.
  */
-function sortRoutes(routes: CocpitRoute[]): CocpitRoute[] {
-  return [...routes].sort((a, b) => b.path.length - a.path.length);
-}
+export function resolveRoute(pathname: string, routes: ToolRoute[]): ResolvedRoute | null {
+  const sorted = [...routes].sort((a, b) => b.path.length - a.path.length);
 
-/**
- * Create a router from a list of routes.
- */
-export function createRouter(routes: CocpitRoute[]): Router {
-  const sorted = sortRoutes(routes);
+  for (const route of sorted) {
+    if (!matchesPath(pathname, route.path)) {
+      continue;
+    }
 
-  return {
-    routes: sorted,
-    match(pathname: string): RouteMatch | null {
-      for (const route of sorted) {
-        const prefix = route.path.endsWith("/") ? route.path.slice(0, -1) : route.path;
-        const isExact = pathname === prefix;
-        const isNested = pathname.startsWith(`${prefix}/`);
+    const shouldStrip = route.stripPrefix !== false;
+    const forwardedPath = shouldStrip ? stripPrefix(pathname, route.path) : pathname;
 
-        if (!isExact && !isNested) continue;
+    return {
+      route,
+      forwardedPath,
+      publicPath: pathname,
+    };
+  }
 
-        const rest = isExact ? "/" : pathname.slice(prefix.length);
-        const target = new URL(route.target);
-        const targetUrl = `${target.origin}${target.pathname.replace(/\/$/, "")}${rest}${new URL(`http://x${pathname}`).search}`;
-
-        return {
-          route: { ...route, rewrite: route.rewrite },
-          matchedPath: prefix,
-          rest,
-          targetUrl,
-        };
-      }
-      return null;
-    },
-  };
+  return null;
 }

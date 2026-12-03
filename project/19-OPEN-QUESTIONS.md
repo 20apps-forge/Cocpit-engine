@@ -27,7 +27,7 @@ resolved; link the deciding doc/log.
 
 ## Rewriting
 
-- [ ] **OQ-5 — WebSocket/SSE proxying.** Not in v0.1 scope. **Proposal:"
+- [ ] **OQ-5 — WebSocket/SSE proxying.** Not in v0.1 scope. **Proposal:**
   defer to v1.0 evaluation; document as limitation meanwhile.
 - [ ] **OQ-6 — `srcset` rewriting.** HTML rewriter must handle `srcset`
   (multiple URLs per attribute). **Proposal:** parse comma-separated
@@ -39,7 +39,7 @@ resolved; link the deciding doc/log.
 ## SDK
 
 - [ ] **OQ-8 — SPA framework coverage.** `pushState` patching covers most
-  routers; verify against Next.js App Router in example app. **Proposal:"
+  routers; verify against Next.js App Router in example app. **Proposal:**
   test in `examples/nextjs-app` during v0.1.
 - [ ] **OQ-9 — IIFE global name.** Confirm `window.Cocpit` (tsup
   `globalName`) is the intended public global alongside `__COCPIT__`.
@@ -59,3 +59,22 @@ resolved; link the deciding doc/log.
     `examples/*`) had `build`/`typecheck`/`test`/`dev` scripts removed so
     `turbo build`/`typecheck` stay green until they are rebuilt per the
     brief. Restore scripts when each package is re-implemented.
+
+## Core engine (Session 2)
+
+- [ ] CF-native `HTMLRewriter` tests — deferred to session 4 (needs miniflare).
+- [ ] CSS `<link>` and `<style>` content rewriting (external CSS) — deferred to session 5.
+- [ ] JS asset path rewriting — deferred to session 5.
+- [ ] Request timeout in `proxyRequest` — deferred (needs per-runtime AbortController wiring).
+- [ ] Redirect handling — pass-through only for now, revisit if a tool breaks.
+- [ ] Session/cookie domain scoping across main + subdomain — needs design pass.
+
+## SDK & collector (Session 3)
+
+- [ ] Retry with exponential backoff for failed `sendEvents` batches.
+- [ ] Cross-tab session continuity (localStorage + BroadcastChannel).
+- [ ] Server-side event validation schema (currently shallow).
+- [ ] Rate limiting on the collector endpoint.
+- [ ] Consent management (GDPR/CCPA opt-in flow).
+- [ ] PII redaction helper for `track()` props.
+- [ ] `data-cocpit-ignore` selector spec — document in SDK README.
