@@ -20,8 +20,26 @@ export async function serveNode(
     port,
     hostname,
   });
+  const boundPort = await new Promise<number>((resolve, reject) => {
+    const onError = (error: Error) => {
+      server.removeListener("listening", onListening);
+      reject(error);
+    };
+    const onListening = () => {
+      server.removeListener("error", onError);
+      const address = server.address();
+      if (address === null || typeof address === "string") {
+        reject(new Error("Cocpit server did not bind a TCP port"));
+      } else {
+        resolve(address.port);
+      }
+    };
+    server.once("error", onError);
+    if (server.listening) onListening();
+    else server.once("listening", onListening);
+  });
 
-  const message = `Cocpit listening on http://${hostname}:${port}`;
+  const message = `Cocpit listening on http://${hostname}:${boundPort}`;
   if (opts.logger) {
     opts.logger.info(message);
   } else {
@@ -29,7 +47,7 @@ export async function serveNode(
   }
 
   return {
-    port,
+    port: boundPort,
     close() {
       return new Promise<void>((resolve, reject) => {
         server.close((err) => {

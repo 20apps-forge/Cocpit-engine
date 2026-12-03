@@ -1,6 +1,9 @@
 import { matchesPath } from "../utils/url";
 import type { RewriteContext } from "./html";
 
+/** Compatibility name for the existing CSS rewrite context. */
+export type RewriteOptions = RewriteContext;
+
 const SCHEME_REGEX = /^[a-z][a-z0-9+\-.]*:/i;
 
 function normalizePrefix(prefix: string): string {

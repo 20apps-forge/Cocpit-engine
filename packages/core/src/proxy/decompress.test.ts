@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canDecode, decompressResponse } from "./decompress";
 
-async function compress(text: string, format: CompressionFormat): Promise<Uint8Array> {
+async function compress(text: string, format: CompressionFormat): Promise<Uint8Array<ArrayBuffer>> {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream(format));
   const buf = await new Response(stream).arrayBuffer();
   return new Uint8Array(buf);

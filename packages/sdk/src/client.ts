@@ -4,7 +4,7 @@ import type {
   CustomEvent,
   PageviewEvent,
 } from "@cocpit/types";
-import { type ResolvedSdkConfig, resolveConfig } from "./config";
+import { type ResolvedSdkConfig, type SdkConfigInput, resolveConfig } from "./config";
 import { installClickTracker } from "./events/click";
 import { installErrorTracker } from "./events/error";
 import { capturePageview } from "./events/pageview";
@@ -18,7 +18,7 @@ import { uuid } from "./utils/uuid";
 /**
  * Options accepted by {@link CocpitClient} and `init()`.
  */
-export interface ClientInitOptions extends Partial<ResolvedSdkConfig> {
+export interface ClientInitOptions extends SdkConfigInput {
   /** Override `fetch` for tests. */
   fetchImpl?: typeof fetch;
   /** Override `sendBeacon` for tests. */
