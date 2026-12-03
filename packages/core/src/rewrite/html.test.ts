@@ -118,6 +118,14 @@ describe("rewriteHtml", () => {
     expect(await rewriteHtml(gzRes, ctx)).toBe(gzRes);
   });
 
+  it("preserves whitespace inside body and after the explicit html end tag", async () => {
+    const input = "<html><head></head><body>Hi \n</body></html>\r\n ";
+    const res = await rewriteHtml(htmlResponse(input), ctx);
+    expect(await res.text()).toBe(
+      '<html><head><link rel="canonical" href="https://vib.tools/tools/grouper"></head><body>Hi \n</body></html>\r\n ',
+    );
+  });
+
   it("preserves status and headers except content-length", async () => {
     const res = await rewriteHtml(
       htmlResponse("<html><head></head></html>", 201, {

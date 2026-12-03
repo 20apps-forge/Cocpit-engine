@@ -117,7 +117,12 @@ describe("defineConfig", () => {
     const defined: CocpitConfig = defineConfig({
       ...validConfig,
       routes: [
-        { path: "/a", target: "https://a.example", stripPrefix: undefined, cookies: { mode: undefined } },
+        {
+          path: "/a",
+          target: "https://a.example",
+          stripPrefix: undefined,
+          cookies: { mode: undefined },
+        },
       ],
       sdk: { endpoint: "/collect", autoTrack: { click: undefined } },
     });

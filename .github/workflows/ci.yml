@@ -78,6 +78,20 @@ jobs:
             return "$failed"
           }
           run_gate package-smoke package_smoke || true
+          gzip_budget() {
+            local iife esm core chunk
+            iife="$(gzip -n -c packages/sdk/dist/cocpit-sdk.iife.js | wc -c)" || return 1
+            esm="$(gzip -n -c packages/sdk/dist/cocpit-sdk.js | wc -c)" || return 1
+            core="$(gzip -n -c packages/core/dist/index.js | wc -c)" || return 1
+            for chunk in packages/core/dist/chunk-*.js; do
+              if [ -f "$chunk" ]; then
+                core=$((core + $(gzip -n -c "$chunk" | wc -c)))
+              fi
+            done
+            printf 'SDK IIFE gzip=%s bytes (limit <15360)\nSDK ESM gzip=%s bytes (limit <12288)\nCore ESM + shared chunks gzip=%s bytes (limit <25600)\n' "$iife" "$esm" "$core"
+            test "$iife" -lt 15360 && test "$esm" -lt 12288 && test "$core" -lt 25600
+          }
+          run_gate gzip-budget gzip_budget || true
           run_gate bench pnpm bench || true
           find notes/benchmarks -name '*.json' -exec cp {} "$evidence/" \;
           git ls-files '*test.ts' '*test.tsx' > "$evidence/test-inventory.txt"
@@ -134,9 +148,17 @@ jobs:
               failed=1; continue
             fi
             port="$(docker port cocpit-ci-app 3000/tcp | sed 's/.*://')"
-            if ! curl --fail --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 "http://127.0.0.1:$port/tools/grouper" -o "docker-evidence/$name-body.html" || ! grep -q '/tools/grouper/logo.png' "docker-evidence/$name-body.html"; then
-              failed=1
-            fi
+            ready=0
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent --show-error --max-time 5 "http://127.0.0.1:$port/tools/grouper" -o "docker-evidence/$name-body.html" 2>>"docker-evidence/$name-probe.log" &&
+                 grep -q '/tools/grouper/logo.png' "docker-evidence/$name-body.html"; then
+                ready=1; break
+              fi
+              if [ "$(docker inspect -f '{{.State.Running}}' cocpit-ci-app)" != true ]; then break; fi
+              sleep 1
+            done
+            if [ "$ready" -ne 1 ]; then failed=1; fi
+            docker inspect -f '{{json .State}}' cocpit-ci-app > "docker-evidence/$name-state.json"
             docker logs cocpit-ci-app > "docker-evidence/$name-runtime.log" 2>&1
             docker rm -f cocpit-ci-app
           done

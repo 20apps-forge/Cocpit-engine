@@ -259,7 +259,10 @@ async function rewriteWithNative(response: Response, ctx: RewriteContext): Promi
 async function rewriteWithCheerio(response: Response, ctx: RewriteContext): Promise<Response> {
   const cheerio = await import("cheerio");
   const html = await response.text();
-  const $ = cheerio.load(html);
+  // Parse5 moves whitespace after an explicit document end tag into <body>.
+  // Preserve the original outside-document suffix, as the native Worker rewriter does.
+  const suffix = html.match(/<\/html\s*>([\t\n\f\r ]+)$/i)?.[1] ?? "";
+  const $ = cheerio.load(suffix ? html.slice(0, -suffix.length) : html);
 
   const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(ctx.canonicalUrl)}">`;
   const existingCanonical = $('link[rel="canonical"]');
@@ -348,7 +351,7 @@ async function rewriteWithCheerio(response: Response, ctx: RewriteContext): Prom
     }
   });
 
-  return new Response($.html(), {
+  return new Response($.html() + suffix, {
     status: response.status,
     statusText: response.statusText,
     headers: cleanHeaders(response.headers),

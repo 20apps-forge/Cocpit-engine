@@ -1,4 +1,11 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "include": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "astro.config.mjs"]
+  "include": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "astro.config.mjs",
+    "node_modules/@astrojs/starlight/i18n.d.ts",
+    "node_modules/@astrojs/starlight/locals.d.ts"
+  ]
 }

@@ -29,11 +29,13 @@ export interface SdkOptions {
   /** 0.0-1.0 sampling rate. Default: 1. */
   sampleRate?: number | undefined;
   /** Auto-track flags. */
-  autoTrack?: {
-    pageview?: boolean | undefined;
-    click?: boolean | undefined;
-    error?: boolean | undefined;
-  } | undefined;
+  autoTrack?:
+    | {
+        pageview?: boolean | undefined;
+        click?: boolean | undefined;
+        error?: boolean | undefined;
+      }
+    | undefined;
 }
 
 /** Full runtime configuration loaded from cocpit.config.ts. */
