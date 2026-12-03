@@ -1,14 +1,11 @@
 import { defineConfig } from "@cocpit/config";
 
 export default defineConfig({
-  name: "docker-vps-example",
-  adapter: "node",
+  mainDomain: process.env.MAIN_DOMAIN ?? "http://localhost:8080",
   routes: [
     {
-      path: "/tools/example",
-      target: "https://example.com",
-      rewrite: { assetBase: "/tools/example" },
+      path: "/tools/grouper",
+      target: process.env.GROUPER_ORIGIN ?? "https://grouper.vib.tools",
     },
   ],
-  middleware: { cors: true, logger: true },
 });

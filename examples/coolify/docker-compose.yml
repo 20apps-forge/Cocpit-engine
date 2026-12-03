@@ -1,0 +1,18 @@
+services:
+  cocpit:
+    build:
+      context: ../..
+      dockerfile: examples/coolify/Dockerfile
+    restart: unless-stopped
+    environment:
+      MAIN_DOMAIN: ${MAIN_DOMAIN}
+      GROUPER_ORIGIN: ${GROUPER_ORIGIN}
+      PORT: 3000
+    expose:
+      - '3000'
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.cocpit.rule=Host(`${COOLIFY_FQDN}`)
+      - traefik.http.routers.cocpit.entrypoints=websecure
+      - traefik.http.routers.cocpit.tls.certresolver=letsencrypt
+      - traefik.http.services.cocpit.loadbalancer.server.port=3000

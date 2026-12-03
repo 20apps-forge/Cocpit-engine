@@ -1,0 +1,12 @@
+# Coolify application metadata. Populated by the Coolify UI on first import.
+# Do not commit real secrets here.
+app:
+  name: cocpit-example
+  type: docker-compose
+  source: github
+  build_pack: dockercompose
+  ports_exposes: '3000'
+  # CRITICAL: Coolify's Traefik strips path prefixes by default.
+  # This example requires the "Keep paths as-is" toggle to be enabled
+  # in the Coolify UI, otherwise /tools/grouper loses its prefix.
+  keep_paths_as_is: true
