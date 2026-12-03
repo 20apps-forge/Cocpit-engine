@@ -47,3 +47,7 @@ Entry 41830ebc135ff9bf2c3d915df8f7d5a62a2a47a1/tree 4c83cf6ccb4e123413866baaf418
 
 ### Remaining closeout source candidate (unqualified)
 R04 uses TypeScript's own parsed project configuration and pre-emit diagnostics, canonical vendor file roots, no skip/suppression or dependency upgrade; R13 exact engine.ts formatter patch; R11 real Worker chunk-fed 2 MiB body, early first output and >1 MiB style passthrough + subsequent style rewrite; R12 denied missing/invalid/expired signatures no ingestion assertion. Existing 39 parity cases and all existing test cases retained. Await hosted acceptance.
+
+
+### R04 typed translation contract correction — candidate only
+Applied Starlight 0.28.6's supported StarlightApp.I18n ambient extension in existing docs content config, using 42 distinct literal keys extracted from the pinned upstream schemas/i18n.ts. No runtime collection, translation data, dependency, public API or compiler suppression change. All prior canonical roots and full diagnostics retained. New hosted qualification mandatory before acceptance.
