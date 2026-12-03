@@ -75,3 +75,6 @@ Lock promotion PASS; diagnostics FAILED (5/14 pass), root 235/271, 53 lint on 47
 - [007_FINAL_ACCEPTANCE_AND_RESUME.md](007_FINAL_ACCEPTANCE_AND_RESUME.md)
 
 User requests documentation first, then Phase 01/PATCH-01 and Phase 02/PATCH-02 within existing recovery. No source change now. Exact scope in 006; planning commit skip CI; actual acceptance tied to tested source, not notes descendant.
+
+## Phase 01 / PATCH-01 — candidate submitted for qualification, 2026-12-04
+Candidate implements proposed R01/R02/R03/R04/R05/R06/R07/R08/R09/R10/R11 and initial R12/R13/R14/R15/R16 changes. No final PASS claim. Read-only CI restored; promotion job removed; Docker image smoke, package tarball/import smoke, full and package suites, benchmark evidence; format proposal generated only after actual candidate qualification. Original 43 test files retained, tests not skipped. Existing 0.0.0 versions preserved; main/freeze remain unchanged. Remaining: actual CI results, lint proposal review/transfer, Starlight dependency types, complete runtime/browser/security and feature ledger acceptance; do not advance Phase 02. No release/deploy/publish.

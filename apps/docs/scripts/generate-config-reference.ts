@@ -24,7 +24,7 @@ function unwrapType(schema: ZodTypeAny): {
   let required = true;
   let description = curr.description ?? "";
 
-  while (curr && curr._def) {
+  while (curr?._def) {
     if (!description && curr.description) {
       description = curr.description;
     }

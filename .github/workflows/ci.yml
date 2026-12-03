@@ -11,8 +11,8 @@ permissions:
 
 jobs:
   check:
-    if: github.ref != 'refs/heads/final-recovery-01'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,72 +24,16 @@ jobs:
         with:
           node-version: 20
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-
-  promote-lock:
-    if: github.ref == 'refs/heads/final-recovery-01' && github.event_name == 'push' && contains(github.event.head_commit.message, '[lock-artifact-promotion]')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    outputs:
-      candidate: ${{ steps.promote.outputs.candidate }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        with:
-          name: final-recovery-01-diagnostic
-          run-id: 47209896772
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/reviewed-lock
-      - name: Promote exact verified lockfile bytes
-        id: promote
-        shell: bash
-        run: |
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git hash-object pnpm-lock.yaml)" = 627ed4d99b5717a7d163f7a06335981a552a7d04
-          source="$RUNNER_TEMP/reviewed-lock/pnpm-lock.yaml"
-          echo "275e82165ae0ca3eb085f47ea228b6dc9a75724089bc5fb50154868f74b1e9be  $source" | sha256sum -c -
-          test "$(git hash-object "$source")" = c8e8a0c0f52b8e82fcac4e1a1c526885bb8c177e
-          test "$(git ls-remote origin refs/heads/final-recovery-01 | cut -f1)" = "$GITHUB_SHA"
-          cp "$source" pnpm-lock.yaml
-          git add -- pnpm-lock.yaml
-          test "$(git diff --cached --name-only)" = pnpm-lock.yaml
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'fix(recovery): restore reviewed workspace lockfile'
-          git push origin HEAD:refs/heads/final-recovery-01
-          echo "candidate=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "Promoted tree $(git rev-parse HEAD^{tree})"
-
-  diagnostic:
-    needs: promote-lock
-    if: github.ref == 'refs/heads/final-recovery-01' && needs.promote-lock.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.promote-lock.outputs.candidate }}
-          persist-credentials: false
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Collect independent diagnostics
+      - name: Qualify exact candidate
         shell: bash
         run: |
           mkdir -p recovery-evidence
           evidence="$PWD/recovery-evidence"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           printf 'commit=%s\ntree=%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" > "$evidence/provenance.txt"
           node --version >> "$evidence/provenance.txt"
           pnpm --version >> "$evidence/provenance.txt"
+          sha256sum pnpm-lock.yaml >> "$evidence/provenance.txt"
           run_gate() {
             local name="$1"
             shift
@@ -101,29 +45,106 @@ jobs:
             tail -n 80 "$evidence/$name.log"
             return "$rc"
           }
-          test "$(git hash-object pnpm-lock.yaml)" = c8e8a0c0f52b8e82fcac4e1a1c526885bb8c177e
           run_gate install pnpm install --frozen-lockfile || exit 1
           run_gate lint pnpm exec biome check --error-on-warnings --max-diagnostics=none . || true
           run_gate build pnpm exec turbo run build --continue=always || true
           run_gate typecheck pnpm exec turbo run typecheck --continue=always || true
           run_gate root-tests pnpm test --reporter=verbose || true
-          run_gate react-tests pnpm --filter @cocpit/react test --reporter=verbose || true
-          run_gate sdk-size pnpm --filter @cocpit/sdk size || true
+          run_gate core-tests pnpm --filter @cocpit/core test || true
           run_gate core-parity pnpm --filter @cocpit/core test -- parity || true
+          run_gate react-tests pnpm --filter @cocpit/react test || true
+          run_gate sdk-tests pnpm --filter @cocpit/sdk test || true
+          run_gate sdk-size pnpm --filter @cocpit/sdk size || true
+          run_gate cli-tests pnpm --filter @cocpit/cli test || true
+          run_gate config-tests pnpm --filter @cocpit/config test || true
           run_gate docs-tests pnpm --filter @cocpit-docs/docs test || true
           run_gate playground-tests pnpm --filter @cocpit-playground/playground test || true
           run_gate dashboard-tests pnpm --filter @cocpit-dashboard/dashboard test || true
+          run_gate node-example pnpm --filter @cocpit-examples/node-express test || true
+          run_gate next-example pnpm --filter @cocpit-examples/nextjs-app test || true
+          run_gate docker-example pnpm --filter @cocpit-examples/docker-vps test || true
+          run_gate coolify-example pnpm --filter @cocpit-examples/coolify test || true
           run_gate compose-root docker compose -f docker/docker-compose.yml config || true
           run_gate compose-example docker compose -f examples/docker-vps/docker-compose.yml config || true
+          run_gate compose-coolify docker compose -f examples/coolify/docker-compose.yml config || true
+          package_smoke() {
+            mkdir -p "$evidence/packages"
+            local failed=0
+            for pkg in types config core sdk react cli; do
+              (cd "packages/$pkg" && pnpm pack --pack-destination "$evidence/packages") || failed=1
+              (cd "packages/$pkg" && node --input-type=module -e 'const p=JSON.parse(await (await import("node:fs/promises")).readFile("package.json","utf8")); await import(p.name)') || failed=1
+              (cd "packages/$pkg" && node -e 'const p=require("./package.json"); if(p.exports?.["."]?.require) require(p.name)') || failed=1
+            done
+            return "$failed"
+          }
+          run_gate package-smoke package_smoke || true
           run_gate bench pnpm bench || true
+          find notes/benchmarks -name '*.json' -exec cp {} "$evidence/" \;
           git ls-files '*test.ts' '*test.tsx' > "$evidence/test-inventory.txt"
+          test "$(wc -l < "$evidence/test-inventory.txt")" -ge 43
+          git diff --name-only > "$evidence/generated-paths.txt"
           cat "$evidence/status.tsv"
           awk -F '\t' '$2 != 0 {failed=1} END {exit failed}' "$evidence/status.tsv"
-      - name: Upload diagnostic evidence
+      - name: Generate review-only lint correction evidence
+        if: always()
+        shell: bash
+        run: |
+          test -d node_modules || exit 0
+          mkdir -p recovery-evidence
+          git restore --worktree -- .
+          mapfile -t paths < <(sed -n '/^### Phase 01 consolidated allowlist/,/^Optional new bench workflow/p' notes/006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md | grep -E '^[a-zA-Z.][^ ]*\.(ts|tsx|mjs|json|css)$')
+          pnpm exec biome check --write --max-diagnostics=none "${paths[@]}" > recovery-evidence/lint-proposal.log 2>&1 || true
+          git diff --binary > recovery-evidence/lint-proposal.patch
+          while IFS= read -r path; do
+            printf 'FORMAT_PROPOSAL %s %s\n' "$path" "$(base64 -w0 "$path")"
+          done < <(git diff --name-only)
+          git restore --worktree -- .
+      - name: Upload exact candidate evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: final-recovery-01-candidate-diagnostic
+          name: final-recovery-01-phase01-check
           path: recovery-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run all existing container targets
+        shell: bash
+        run: |
+          mkdir -p docker-evidence
+          printf 'commit=%s\ntree=%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" > docker-evidence/provenance.txt
+          docker network create cocpit-ci
+          trap 'docker rm -f cocpit-ci-app cocpit-ci-origin >/dev/null 2>&1 || true; docker network rm cocpit-ci >/dev/null 2>&1 || true' EXIT
+          docker run -d --name cocpit-ci-origin --network cocpit-ci node:20-alpine node -e 'require("http").createServer((q,s)=>{s.setHeader("content-type","text/html");s.end("<html><head></head><body><img src=\"/logo.png\">CI fixture</body></html>")}).listen(8081,"0.0.0.0")'
+          failed=0
+          for target in docker/Dockerfile examples/docker-vps/Dockerfile examples/coolify/Dockerfile; do
+            name="$(dirname "$target" | tr / -)"
+            if ! docker build -f "$target" -t "cocpit-ci:$name" . > "docker-evidence/$name-build.log" 2>&1; then
+              tail -n 60 "docker-evidence/$name-build.log"; failed=1; continue
+            fi
+            docker rm -f cocpit-ci-app >/dev/null 2>&1 || true
+            if ! docker run -d --name cocpit-ci-app --network cocpit-ci -p 127.0.0.1::3000 -e GROUPER_ORIGIN=http://cocpit-ci-origin:8081 -e MAIN_DOMAIN=http://localhost "cocpit-ci:$name"; then
+              failed=1; continue
+            fi
+            port="$(docker port cocpit-ci-app 3000/tcp | sed 's/.*://')"
+            if ! curl --fail --retry 20 --retry-connrefused --retry-delay 1 --max-time 5 "http://127.0.0.1:$port/tools/grouper" -o "docker-evidence/$name-body.html" || ! grep -q '/tools/grouper/logo.png' "docker-evidence/$name-body.html"; then
+              failed=1
+            fi
+            docker logs cocpit-ci-app > "docker-evidence/$name-runtime.log" 2>&1
+            docker rm -f cocpit-ci-app
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-recovery-01-phase01-docker
+          path: docker-evidence/
           if-no-files-found: error
           retention-days: 14

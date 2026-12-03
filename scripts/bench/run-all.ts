@@ -151,13 +151,13 @@ async function main(): Promise<void> {
   }
 
   process.stdout.write(
-    [
+    `${[
       `Bundle sizes: ${bundleSizes.length} targets, ${sizeFails} fail, ${sizeWarnings} warning`,
       `Cold start:   p50=${coldStartNode.p50Ms}ms p95=${coldStartNode.p95Ms}ms`,
       `Node latency: p50=${latencyNode.p50Ms}ms p95=${latencyNode.p95Ms}ms p99=${latencyNode.p99Ms}ms (${latencyNode.runs} runs)`,
       `CF latency:   p50=${latencyCf.p50Ms}ms p95=${latencyCf.p95Ms}ms p99=${latencyCf.p99Ms}ms (${latencyCf.runs} runs)`,
       `Status: ${status}`,
-    ].join("\n") + "\n",
+    ].join("\n")}\n`,
   );
 
   if (status === "fail") {
