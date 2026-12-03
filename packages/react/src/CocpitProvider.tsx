@@ -1,32 +1,74 @@
-import { CocpitTracker, type TrackerConfig } from "@cocpit/sdk";
-import { type ReactNode, createContext, useEffect, useRef } from "react";
+import { type ClientInitOptions, type CocpitClient, destroy, init } from "@cocpit/sdk";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { CocpitContext } from "./context";
 
+/**
+ * Props accepted by {@link CocpitProvider}.
+ */
 export interface CocpitProviderProps {
-  config?: TrackerConfig;
-  /** Start tracking automatically. Default true. */
-  autoStart?: boolean;
+  /** Options passed to `init()` from `@cocpit/sdk`. Required. */
+  config: ClientInitOptions;
+  /** Optional `fetch` override forwarded to the SDK (tests, custom transports). */
+  fetchImpl?: typeof fetch;
+  /** Children rendered inside the provider. */
   children: ReactNode;
 }
 
-export const CocpitContext = createContext<CocpitTracker | null>(null);
-
 /**
- * Provides a CocpitTracker instance to the React tree.
- * The tracker starts on mount and flushes on unmount.
+ * Configure the Cocpit SDK once at the app root.
+ * Idempotent under React StrictMode double-render and SSR-safe.
+ * Tears down the SDK on unmount when initialized on the client.
+ *
+ * @param props - Provider configuration and children.
+ * @returns Context provider wrapping `children`.
  */
-export function CocpitProvider({ config = {}, autoStart = true, children }: CocpitProviderProps) {
-  const trackerRef = useRef<CocpitTracker | null>(null);
-
-  if (!trackerRef.current) {
-    trackerRef.current = new CocpitTracker(config);
-  }
+export function CocpitProvider({ config, fetchImpl, children }: CocpitProviderProps): JSX.Element {
+  const initializedRef = useRef(false);
+  const [client, setClient] = useState<CocpitClient | null>(null);
 
   useEffect(() => {
-    const tracker = trackerRef.current;
-    if (!tracker) return;
-    if (autoStart) tracker.start();
-    return () => tracker.stop();
-  }, [autoStart]);
+    if (typeof window === "undefined") {
+      return;
+    }
 
-  return <CocpitContext.Provider value={trackerRef.current}>{children}</CocpitContext.Provider>;
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      const opts: ClientInitOptions = {
+        ...config,
+        ...(fetchImpl !== undefined ? { fetchImpl } : {}),
+      };
+      const instance = init(opts);
+      setClient(instance);
+    }
+
+    return () => {
+      if (initializedRef.current) {
+        initializedRef.current = false;
+        destroy();
+        setClient(null);
+      }
+    };
+  }, [config, fetchImpl]);
+
+  const ssrStub = useMemo(
+    () =>
+      ({
+        init() {},
+        track() {},
+        identify() {},
+        pageview() {},
+        captureClick() {},
+        captureError() {},
+        flush: async () => {},
+        destroy() {},
+        get identity() {
+          return null;
+        },
+      }) as unknown as CocpitClient,
+    [],
+  );
+
+  const value = useMemo(() => ({ client: client ?? ssrStub }), [client, ssrStub]);
+
+  return <CocpitContext.Provider value={value}>{children}</CocpitContext.Provider>;
 }

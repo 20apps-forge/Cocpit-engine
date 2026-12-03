@@ -1,34 +1,29 @@
-import { useContext } from "react";
-import { CocpitContext } from "./CocpitProvider";
-
+/**
+ * Tool route information derived from the current URL pathname.
+ */
 export interface ToolRouteInfo {
-  /** Whether the current page is running inside a Cocpit-managed route */
-  isEmbedded: boolean;
-  /** The Cocpit route prefix for this page, if any */
-  routePrefix: string | null;
-  /** Build an absolute URL for an asset that stays on the Cocpit origin */
-  assetUrl: (path: string) => string;
+  /** Full pathname from `window.location` (or `"/"` on server). */
+  pathname: string;
+  /** Derived tool id if pathname matches `/tools/<id>[/...]`, else `null`. */
+  tool: string | null;
 }
 
+const TOOL_PATH_REGEX = /^\/tools\/([^/]+)/;
+
 /**
- * Detect whether the app is embedded under a Cocpit route and provide
- * helpers for asset URLs that must resolve through the Cocpit proxy.
+ * Read-only hook that derives the current tool from `window.location.pathname`.
+ * Pure, no network, no config needed. SSR-safe (returns `"/"` and `null` on server).
+ *
+ * @returns {@link ToolRouteInfo} for the current route.
  */
 export function useToolRoute(): ToolRouteInfo {
-  const tracker = useContext(CocpitContext);
-  void tracker;
+  if (typeof window === "undefined") {
+    return { pathname: "/", tool: null };
+  }
 
-  const isEmbedded = typeof window !== "undefined" && window.parent !== window;
-  const routePrefix = isEmbedded
-    ? window.location.pathname.split("/").slice(0, 3).join("/") || null
-    : null;
+  const pathname = window.location.pathname || "/";
+  const match = TOOL_PATH_REGEX.exec(pathname);
+  const tool = match?.[1] ?? null;
 
-  return {
-    isEmbedded,
-    routePrefix,
-    assetUrl: (path: string) => {
-      const base = routePrefix ?? "";
-      return `${base}${path.startsWith("/") ? path : `/${path}`}`;
-    },
-  };
+  return { pathname, tool };
 }

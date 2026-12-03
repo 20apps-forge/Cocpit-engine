@@ -1,20 +1,22 @@
-import { useCallback, useContext } from "react";
-import { CocpitContext } from "./CocpitProvider";
+import { useCallback } from "react";
+import { useCocpitContext } from "./context";
 
 /**
- * Access the CocpitTracker from context and track custom events.
+ * Return a stable callback to track a custom event.
+ * Memoized with `useCallback` and safe in SSR.
  *
- * @example
- * const track = useTrack();
- * track('signup', { plan: 'pro' });
+ * @returns `(name, props?) => void` event tracking function.
  */
-export function useTrack() {
-  const tracker = useContext(CocpitContext);
+export function useTrack(): (name: string, props?: Record<string, unknown>) => void {
+  const { client } = useCocpitContext();
 
   return useCallback(
-    (name: string, payload?: unknown) => {
-      tracker?.track(name, payload);
+    (name: string, props?: Record<string, unknown>) => {
+      if (typeof window === "undefined") {
+        return;
+      }
+      client.track(name, props);
     },
-    [tracker],
+    [client],
   );
 }
