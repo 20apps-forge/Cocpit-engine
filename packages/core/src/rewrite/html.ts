@@ -1,5 +1,8 @@
 import { rewriteAssetToken, rewriteCssString } from "./css";
 
+// Defined only by the dedicated Worker build; generic Node output retains Cheerio.
+declare const __COCPIT_WORKER_ONLY__: boolean;
+
 /**
  * Context passed to {@link rewriteHtml}, {@link rewriteCss}, and {@link rewriteSourcemapComment}.
  */
@@ -384,5 +387,8 @@ export async function rewriteHtml(response: Response, ctx: RewriteContext): Prom
     return rewriteWithNative(response, ctx);
   }
 
+  if (typeof __COCPIT_WORKER_ONLY__ !== "undefined" && __COCPIT_WORKER_ONLY__) {
+    throw new Error("Native HTMLRewriter is required by the Worker build");
+  }
   return rewriteWithCheerio(response, ctx);
 }

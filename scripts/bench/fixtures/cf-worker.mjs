@@ -1,4 +1,4 @@
-import { createEngine } from "../../../packages/core/dist/index.js";
+import { createEngine } from "../../../packages/core/dist/index.worker.js";
 
 export default {
   async fetch(request, env) {

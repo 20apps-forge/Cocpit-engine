@@ -97,7 +97,8 @@ export async function decompressResponse(
       }
       totalBytes += value.byteLength;
       if (totalBytes > maxBytes) {
-        await reader.cancel();
+        // A cloned stream is teed: awaiting cancellation can wait for the untouched branch.
+        void reader.cancel().catch(() => {});
         return { response, decoded: false, encoding };
       }
       chunks.push(value);

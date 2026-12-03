@@ -1,4 +1,4 @@
-import { rewriteCss, rewriteHtml, rewriteSourcemapComment } from "../../dist/index.js";
+import { rewriteCss, rewriteHtml, rewriteSourcemapComment } from "../../dist/index.worker.js";
 
 export default {
   async fetch(request) {

@@ -72,6 +72,15 @@ describe("decompressResponse", () => {
     expect(out.response).toBe(res);
   });
 
+  it("returns readable original compressed bytes when decoded size exceeds the cap", async () => {
+    const gz = await compress("x".repeat(4096), "gzip");
+    const res = new Response(gz, { headers: { "content-encoding": "gzip" } });
+    const out = await decompressResponse(res, { maxBytes: 64 });
+    expect(out.decoded).toBe(false);
+    expect(out.response).toBe(res);
+    expect(new Uint8Array(await out.response.arrayBuffer())).toEqual(gz);
+  });
+
   it("preserves content-type, cache-control, and etag after decode", async () => {
     const gz = await compress("body{color:red}", "gzip");
     const res = new Response(gz, {

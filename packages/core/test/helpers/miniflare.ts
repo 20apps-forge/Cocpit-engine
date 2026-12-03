@@ -6,7 +6,7 @@ import { Miniflare } from "miniflare";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CORE_ROOT = resolve(HERE, "../..");
-const DIST_INDEX = resolve(CORE_ROOT, "dist/index.js");
+const DIST_INDEX = resolve(CORE_ROOT, "dist/index.worker.js");
 const WORKER_FILE = resolve(CORE_ROOT, "test/fixtures/rewriter-worker.mjs");
 
 let mf: Miniflare | null = null;

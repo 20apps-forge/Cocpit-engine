@@ -11,6 +11,8 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "workerd": "./dist/index.worker.js",
+      "worker": "./dist/index.worker.js",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
@@ -21,13 +23,15 @@
     },
     "./cloudflare": {
       "types": "./dist/adapters/cloudflare.d.ts",
+      "workerd": "./dist/adapters/cloudflare.worker.js",
+      "worker": "./dist/adapters/cloudflare.worker.js",
       "import": "./dist/adapters/cloudflare.js",
       "require": "./dist/adapters/cloudflare.cjs"
     }
   },
   "files": ["dist"],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && esbuild index.worker=src/index.ts adapters/cloudflare.worker=src/adapters/cloudflare.ts --bundle --format=esm --platform=neutral --conditions=workerd,worker,browser --main-fields=module,main --define:__COCPIT_WORKER_ONLY__=true --minify-syntax --external:cheerio --external:@hono/node-server --outdir=dist",
     "dev": "tsup --watch",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

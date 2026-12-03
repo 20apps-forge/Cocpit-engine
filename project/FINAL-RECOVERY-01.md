@@ -24,3 +24,6 @@ Candidate implements proposed R01/R02/R03/R04/R05/R06/R07/R08/R09/R10/R11 and in
 
 ### Phase 01 residual formatting
 Applied the 51 reviewed safe Biome proposals from exact run 47216212501, preserving original test assertions and behavior. Actual lint acceptance requires a new hosted run.
+
+### Phase 01 residual candidate — 2026-12-04
+Following run 47216212501, exact-path scope amendment, verified 51 formatter proposals (all Git blob prefixes match), config optional-property compatibility, separate native Worker build/conditional exports, real Worker fixture and benchmark wiring, and decompression cancellation with regression case implemented. New qualification required; no claim of PASS. Starlight vendor typing, actual Worker parity, Docker, benchmark, security/UI and ledger acceptance remain open. No Phase 02/version promotion/main merge.
