@@ -48,6 +48,7 @@ jobs:
           run_gate install pnpm install --frozen-lockfile || exit 1
           run_gate lint pnpm exec biome check --error-on-warnings --max-diagnostics=none . || true
           run_gate build pnpm exec turbo run build --continue=always || true
+          pnpm --filter @cocpit-docs/docs exec tsc --listFilesOnly > "$evidence/docs-typecheck-files.log" 2>&1 || true
           run_gate typecheck pnpm exec turbo run typecheck --continue=always || true
           run_gate root-tests pnpm test --reporter=verbose || true
           run_gate core-tests pnpm --filter @cocpit/core test || true

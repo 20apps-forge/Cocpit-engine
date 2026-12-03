@@ -30,3 +30,6 @@ Second qualification run 47217686350: 265/274 tests, 13/13 build, 17/18 typechec
 
 ### R12 scoped security correction candidate
 Redacted public upstream error messages and log metadata without changing status/code/requestId/attempt count; incoming abort now propagates to fetch/retry scheduler; added three regression cases for cancellation, privacy marker and denied HMAC delivery. Internal typed errors remain available. Await hosted evidence.
+
+### Phase 01 fourth candidate
+Includes R12 privacy/cancellation/denied-HMAC regressions and explicit Starlight declaration files with hosted file-list evidence. Third run verified full regression/parity/build/lint/bench/gzip PASS, vendor translation typecheck and Docker gate still require exact candidate qualification. All existing original 43 test files and 271 cases retained. No version promotion or main sync.

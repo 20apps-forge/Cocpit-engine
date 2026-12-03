@@ -32,3 +32,6 @@ Following run 47216212501, exact-path scope amendment, verified 51 formatter pro
 
 ### Phase 01 third candidate — residual corrections, 2026-12-04
 Second qualification run 47217686350: 265/274 tests, 13/13 build, 17/18 typecheck, benchmark PASS, 3/3 Docker images built but all initial connection-reset smoke attempts failed. Verified exact artifacts and hashes in notes/006 and FINAL-RECOVERY-01. Implemented Node trailing document whitespace preservation with new strict regression, vendor Starlight declarations and pinned missing YAML types, bounded Docker readiness retry with real fixture/header body criterion, reviewed two formatting corrections, and strict actual gzip gate. Await exact hosted qualification; no test weakening or feature/UI redesign. R12 security/browser and R16 original scope ledger verification remain open. No Phase 02.
+
+### Phase 01 fourth candidate
+Includes R12 privacy/cancellation/denied-HMAC regressions and explicit Starlight declaration files with hosted file-list evidence. Third run verified full regression/parity/build/lint/bench/gzip PASS, vendor translation typecheck and Docker gate still require exact candidate qualification. All existing original 43 test files and 271 cases retained. No version promotion or main sync.
