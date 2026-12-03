@@ -66,7 +66,8 @@ export function rewriteSrcsetValue(value: string, publicPrefix: string): string 
       continue;
     }
 
-    if (current.trim().startsWith("data:") && !/\s/.test(ch)) {
+    const token = current.trimStart();
+    if (token.startsWith("data:") && !/\s/.test(token) && !/\s/.test(ch)) {
       inDataUrl = true;
     } else if (/\s/.test(ch)) {
       inDataUrl = false;

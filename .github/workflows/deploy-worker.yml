@@ -1,16 +1,17 @@
 name: Deploy Worker
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'examples/cloudflare-worker/**'
-      - 'packages/core/**'
-      - 'packages/types/**'
   workflow_dispatch:
+    inputs:
+      confirm_deployment:
+        description: 'Separately authorized live Worker deployment'
+        required: true
+        type: boolean
+        default: false
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_deployment == true
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -26,7 +27,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
         working-directory: .
-      - run: pnpm --filter @cocpit/cloudflare-worker-example build
+      - run: pnpm --filter @cocpit-examples/cloudflare-worker build
       - name: Deploy to Cloudflare
         uses: cloudflare/wrangler-action@v3
         with:

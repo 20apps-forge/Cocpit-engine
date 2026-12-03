@@ -1,11 +1,17 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      confirm_publication:
+        description: 'Separately authorized package publication'
+        required: true
+        type: boolean
+        default: false
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_publication == true
     runs-on: ubuntu-latest
     permissions:
       contents: write

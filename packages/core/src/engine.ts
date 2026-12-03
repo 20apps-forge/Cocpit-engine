@@ -1,7 +1,7 @@
 import type { CocpitConfig, CocpitEvent } from "@cocpit/types";
 import { Hono } from "hono";
 import { type CircuitBreaker, noopCircuitBreaker } from "./circuit-breaker";
-import { createCollector } from "./collector";
+import { type CollectorOptions, createCollector } from "./collector";
 import { resolveCookiePolicy, rewriteSetCookie } from "./cookies";
 import {
   ProxyRetriesExhaustedError,
@@ -18,7 +18,7 @@ import { rewriteCss } from "./rewrite/css";
 import { type RewriteContext, rewriteHtml } from "./rewrite/html";
 import { rewriteSourcemapComment } from "./rewrite/sourcemap";
 import { resolveRoute } from "./router";
-import { joinUrl } from "./utils/url";
+import { joinUrl, matchesPath, stripPrefix } from "./utils/url";
 
 /**
  * Options passed to {@link createEngine}.
@@ -38,6 +38,8 @@ export interface EngineOptions {
   runtime?: "cloudflare-worker" | "node" | "bun" | "deno";
   /** Optional callback to handle SDK events posted to `config.sdk.endpoint`. */
   onEvents?: (event: CocpitEvent) => void | Promise<void>;
+  /** Optional existing collector security policies. Secrets stay server-side. */
+  collector?: Omit<CollectorOptions, "onEvent">;
 }
 
 function detectRuntime(): "cloudflare-worker" | "node" | "bun" | "deno" {
@@ -109,6 +111,48 @@ function applyCookieAndSecurityPolicies(
   }
 }
 
+function rewriteRedirectLocation(
+  response: Response,
+  route: CocpitConfig["routes"][number],
+  targetUrl: URL,
+  mainDomain: string,
+): Response {
+  const location = response.headers.get("location");
+  if (!location || response.status < 300 || response.status >= 400) {
+    return response;
+  }
+
+  try {
+    const destination = new URL(location, targetUrl);
+    const upstream = new URL(route.target);
+    if (destination.origin !== upstream.origin) {
+      return response;
+    }
+    const basePath = upstream.pathname.replace(/\/+$/, "") || "/";
+    if (!matchesPath(destination.pathname, basePath)) {
+      return response;
+    }
+    const forwardedPath = stripPrefix(destination.pathname, basePath);
+    const prefix = route.path.replace(/\/+$/, "");
+    if (route.stripPrefix === false && !matchesPath(forwardedPath, route.path)) {
+      return response;
+    }
+    const publicUrl = new URL(mainDomain);
+    publicUrl.pathname = route.stripPrefix === false ? forwardedPath : `${prefix}${forwardedPath}`;
+    publicUrl.search = destination.search;
+    publicUrl.hash = destination.hash;
+    const headers = new Headers(response.headers);
+    headers.set("location", publicUrl.toString());
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  } catch {
+    return response;
+  }
+}
+
 /**
  * Dispatch response rewriters based on `Content-Type`.
  * Skips responses whose `Content-Encoding` is non-identity.
@@ -160,7 +204,9 @@ export function createEngine(opts: EngineOptions): Hono {
   const timeoutMs = opts.timeoutMs === undefined ? 10_000 : opts.timeoutMs;
   const retry = opts.retry === null ? undefined : (opts.retry ?? DEFAULT_RETRY);
   const circuitBreaker = opts.circuitBreaker ?? noopCircuitBreaker;
-  const collector = opts.onEvents ? createCollector({ onEvent: opts.onEvents }) : null;
+  const collector = opts.onEvents
+    ? createCollector({ ...opts.collector, onEvent: opts.onEvents })
+    : null;
 
   app.onError((err, c) => {
     const requestId = resolveRequestId(c.req.raw);
@@ -253,8 +299,9 @@ export function createEngine(opts: EngineOptions): Hono {
       throw err;
     }
 
+    const redirected = rewriteRedirectLocation(proxied, resolved.route, targetUrl, config.mainDomain);
     const secured = applyCookieAndSecurityPolicies(
-      proxied,
+      redirected,
       resolved.route,
       config.mainDomain,
       logger,

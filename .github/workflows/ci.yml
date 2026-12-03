@@ -30,13 +30,51 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  promote-lock:
+    if: github.ref == 'refs/heads/final-recovery-01' && github.event_name == 'push' && contains(github.event.head_commit.message, '[lock-artifact-promotion]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      candidate: ${{ steps.promote.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: final-recovery-01-diagnostic
+          run-id: 47209896772
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/reviewed-lock
+      - name: Promote exact verified lockfile bytes
+        id: promote
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object pnpm-lock.yaml)" = 627ed4d99b5717a7d163f7a06335981a552a7d04
+          source="$RUNNER_TEMP/reviewed-lock/pnpm-lock.yaml"
+          echo "275e82165ae0ca3eb085f47ea228b6dc9a75724089bc5fb50154868f74b1e9be  $source" | sha256sum -c -
+          test "$(git hash-object "$source")" = c8e8a0c0f52b8e82fcac4e1a1c526885bb8c177e
+          test "$(git ls-remote origin refs/heads/final-recovery-01 | cut -f1)" = "$GITHUB_SHA"
+          cp "$source" pnpm-lock.yaml
+          git add -- pnpm-lock.yaml
+          test "$(git diff --cached --name-only)" = pnpm-lock.yaml
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'fix(recovery): restore reviewed workspace lockfile'
+          git push origin HEAD:refs/heads/final-recovery-01
+          echo "candidate=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Promoted tree $(git rev-parse HEAD^{tree})"
+
   diagnostic:
-    if: github.ref == 'refs/heads/final-recovery-01' && github.event_name == 'push'
+    needs: promote-lock
+    if: github.ref == 'refs/heads/final-recovery-01' && needs.promote-lock.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.promote-lock.outputs.candidate }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
@@ -63,16 +101,11 @@ jobs:
             tail -n 80 "$evidence/$name.log"
             return "$rc"
           }
-          if run_gate resolve pnpm install --lockfile-only --no-frozen-lockfile; then
-            cp pnpm-lock.yaml "$evidence/pnpm-lock.yaml"
-            git diff -- pnpm-lock.yaml > "$evidence/lockfile.diff"
-          else
-            exit 1
-          fi
+          test "$(git hash-object pnpm-lock.yaml)" = c8e8a0c0f52b8e82fcac4e1a1c526885bb8c177e
           run_gate install pnpm install --frozen-lockfile || exit 1
-          run_gate lint pnpm exec biome check --error-on-warnings . || true
-          run_gate build pnpm build || true
-          run_gate typecheck pnpm typecheck || true
+          run_gate lint pnpm exec biome check --error-on-warnings --max-diagnostics=none . || true
+          run_gate build pnpm exec turbo run build --continue=always || true
+          run_gate typecheck pnpm exec turbo run typecheck --continue=always || true
           run_gate root-tests pnpm test --reporter=verbose || true
           run_gate react-tests pnpm --filter @cocpit/react test --reporter=verbose || true
           run_gate sdk-size pnpm --filter @cocpit/sdk size || true
@@ -90,7 +123,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: final-recovery-01-diagnostic
+          name: final-recovery-01-candidate-diagnostic
           path: recovery-evidence/
           if-no-files-found: error
           retention-days: 14

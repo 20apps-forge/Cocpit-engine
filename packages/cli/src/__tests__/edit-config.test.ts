@@ -59,7 +59,8 @@ describe("insertRouteIntoTS", () => {
     const first = insertRouteIntoTS(src, { path: "/a", target: "https://a" });
     const second = insertRouteIntoTS(first.source, { path: "/a", target: "https://a" });
     expect(second.ok).toBe(true);
-    expect(second.source.match(/\/a/g)?.length).toBe(2);
+    expect(second.source.match(/path: "\/a"/g)?.length).toBe(2);
+    expect(second.source.match(/target: "https:\/\/a"/g)?.length).toBe(2);
   });
 
   it("handles multi-line route objects", () => {

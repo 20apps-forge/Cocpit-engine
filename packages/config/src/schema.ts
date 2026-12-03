@@ -7,8 +7,8 @@ import { z } from "zod";
 export const ToolRouteSchema = z.object({
   path: z.string().startsWith("/").describe("Public path on the main domain."),
   target: z.string().url().describe("Absolute origin URL of the tool."),
-  stripPrefix: z.boolean().optional(),
-  rewriteHtml: z.boolean().optional(),
+  stripPrefix: z.boolean().optional().describe("Strip the public route prefix before forwarding. Default: true."),
+  rewriteHtml: z.boolean().optional().describe("Rewrite HTML and asset paths. Default: true."),
   rewriteCsp: z
     .boolean()
     .optional()
@@ -26,7 +26,7 @@ export const ToolRouteSchema = z.object({
     })
     .optional()
     .describe("Cookie domain scoping policy for Set-Cookie headers."),
-  label: z.string().optional(),
+  label: z.string().optional().describe("Human-readable route label."),
 });
 
 /** Zod schema for collector HMAC verification configuration. */
@@ -46,23 +46,24 @@ export const CollectorHmacSchema = z.object({
 
 /** Zod schema for SDK options embedded in the config. */
 export const SdkOptionsSchema = z.object({
-  endpoint: z.string().min(1),
-  sampleRate: z.number().min(0).max(1).optional(),
+  endpoint: z.string().min(1).describe("Same-origin SDK collection endpoint."),
+  sampleRate: z.number().min(0).max(1).optional().describe("Event sampling rate from 0 to 1."),
   autoTrack: z
     .object({
       pageview: z.boolean().optional(),
       click: z.boolean().optional(),
       error: z.boolean().optional(),
     })
-    .optional(),
+    .optional()
+    .describe("Automatic pageview, click, and error capture flags."),
 });
 
 /** Zod schema for the full cocpit.config.ts payload. */
 export const CocpitConfigSchema = z.object({
-  mainDomain: z.string().url(),
-  routes: z.array(ToolRouteSchema).min(1),
+  mainDomain: z.string().url().describe("Absolute URL of the main domain."),
+  routes: z.array(ToolRouteSchema).min(1).describe("Public path to upstream route mappings."),
   sdk: SdkOptionsSchema.optional(),
-  meta: z.record(z.string()).optional(),
+  meta: z.record(z.string()).optional().describe("Optional string metadata passed to tools."),
 });
 
 /** Raw input shape accepted by `defineConfig()` / config files. */

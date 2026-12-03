@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { destroy, init } from "@cocpit/sdk";
 import { cleanup, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";

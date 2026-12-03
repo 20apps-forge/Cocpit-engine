@@ -335,3 +335,48 @@ describe("createEngine security & cookies", () => {
     expect(res.headers.get("content-security-policy")).toBe("script-src 'self' /app.js");
   });
 });
+
+
+describe("existing redirect and collector integration contracts", () => {
+  it.each([
+    ["/login?next=1#form", "https://vib.tools/tools/grouper/login?next=1#form"],
+    ["https://grouper.vib.tools/login", "https://vib.tools/tools/grouper/login"],
+    ["login", "https://vib.tools/tools/grouper/login"],
+    ["https://external.example/login", "https://external.example/login"],
+  ])("maps upstream redirect %s", async (location, expected) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(null, { status: 302, headers: { location } }),
+    );
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const response = await engine.fetch(new Request("https://vib.tools/tools/grouper/"));
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(expected);
+  });
+
+  it("enforces collector origin and authentication before delivering an event", async () => {
+    const onEvents = vi.fn();
+    const engine = createEngine({
+      config: { ...baseConfig, sdk: { endpoint: "/_cocpit/collect" } },
+      onEvents,
+      collector: {
+        originAllowlist: ["https://vib.tools"],
+        auth: (c) => c.req.header("authorization") === "Bearer fixture",
+      },
+    });
+    const request = (origin: string, authorization?: string) =>
+      new Request("https://vib.tools/_cocpit/collect", {
+        method: "POST",
+        headers: {
+          origin,
+          "content-type": "application/json",
+          ...(authorization ? { authorization } : {}),
+        },
+        body: JSON.stringify({ events: [{ id: "fixture", type: "custom", ts: "2026-12-04" }] }),
+      });
+    expect((await engine.fetch(request("https://other.example"))).status).toBe(403);
+    expect((await engine.fetch(request("https://vib.tools"))).status).toBe(401);
+    expect(onEvents).not.toHaveBeenCalled();
+    expect((await engine.fetch(request("https://vib.tools", "Bearer fixture"))).ok).toBe(true);
+    expect(onEvents).toHaveBeenCalledTimes(1);
+  });
+});
