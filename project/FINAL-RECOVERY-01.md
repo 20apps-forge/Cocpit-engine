@@ -12,3 +12,5 @@ Current state: initial scope registered, main unchanged. CI 47178198580 and Rele
 
 ## 2026-12-04 Phase 01 candidate preparation — unqualified
 R01/R02/R03/R07: CSS RewriteOptions compatibility alias; async Worker adapter; owned decompression test bytes; header iteration; partial SDK input flags; await Node and dashboard listen. Partial config regression added. Hosted acceptance required.
+
+Phase 01 candidate preparation continued R05/R11/R12: React generation-based teardown, readiness and stable hook callbacks; native HTML streaming with bounded inline-style accumulation and transparent oversize passthrough; generic collector callback error with regression assertion. Unmount test awaits deferred teardown; original assertion remains. All unqualified.

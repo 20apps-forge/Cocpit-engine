@@ -5,8 +5,8 @@ import { useToolRoute } from "../useToolRoute";
 
 describe("useToolRoute", () => {
   afterEach(() => {
-    window.history.pushState({}, "", "/");
     vi.unstubAllGlobals();
+    window.history.pushState({}, "", "/");
   });
 
   it("returns / and null on root path", () => {

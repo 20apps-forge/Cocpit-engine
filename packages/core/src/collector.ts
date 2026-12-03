@@ -120,9 +120,8 @@ export function createCollector(opts: CollectorOptions): Hono {
           await opts.onEvent(item);
         }
       }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Collector callback failed";
-      return c.json({ error: "INTERNAL", message }, 500);
+    } catch {
+      return c.json({ error: "INTERNAL", message: "Collector callback failed" }, 500);
     }
 
     return c.body(null, 204);

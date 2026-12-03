@@ -8,23 +8,25 @@ import { useCocpitContext } from "./context";
  * @returns `() => void` manual pageview trigger.
  */
 export function usePageview(): () => void {
-  const { client } = useCocpitContext();
+  const { client, ready } = useCocpitContext();
+  const currentClient = useRef(client);
+  useEffect(() => { currentClient.current = client; }, [client]);
   const firedRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
     }
-    if (!firedRef.current) {
+    if (ready && !firedRef.current) {
       firedRef.current = true;
       client.pageview();
     }
-  }, [client]);
+  }, [client, ready]);
 
   return useCallback(() => {
     if (typeof window === "undefined") {
       return;
     }
-    client.pageview();
-  }, [client]);
+    currentClient.current.pageview();
+  }, []);
 }

@@ -1,4 +1,4 @@
-import { rewriteAssetToken, rewriteCssInlineInHtml, rewriteCssString } from "./css";
+import { rewriteAssetToken, rewriteCssString } from "./css";
 
 /**
  * Context passed to {@link rewriteHtml}, {@link rewriteCss}, and {@link rewriteSourcemapComment}.
@@ -27,11 +27,18 @@ interface CfElement {
   onEndTag(handler: (endTag: CfEndTag) => void): void;
 }
 
+interface CfTextChunk {
+  text: string;
+  lastInTextNode: boolean;
+  replace(content: string, options?: { html?: boolean }): void;
+}
+
 interface CfHTMLRewriterInstance {
   on(
     selector: string,
     handlers: {
       element?: (el: CfElement) => void;
+      text?: (chunk: CfTextChunk) => void;
     },
   ): CfHTMLRewriterInstance;
   transform(response: Response): Response;
@@ -126,9 +133,10 @@ async function rewriteWithNative(response: Response, ctx: RewriteContext): Promi
   const globalObj = globalThis as Record<string, unknown>;
   const Rewriter = globalObj.HTMLRewriter as CfHTMLRewriterConstructor;
 
-  // Pre-pass inline <style> blocks on raw HTML string before streaming through HTMLRewriter.
-  const rawHtml = await response.text();
-  const prePassedHtml = rewriteCssInlineInHtml(rawHtml, ctx);
+  // Buffer only one inline style text node, never the whole HTML document.
+  const maxStyleChars = 1024 * 1024;
+  let styleText = "";
+  let styleOverflow = false;
 
   let hasCanonical = false;
   const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(ctx.canonicalUrl)}">`;
@@ -213,9 +221,30 @@ async function rewriteWithNative(response: Response, ctx: RewriteContext): Promi
           // Continue on per-element error
         }
       },
+    })
+    .on("style", {
+      text(chunk) {
+        if (styleOverflow) {
+          if (chunk.lastInTextNode) styleOverflow = false;
+          return;
+        }
+        if (styleText.length + chunk.text.length > maxStyleChars) {
+          chunk.replace(styleText + chunk.text, { html: true });
+          styleText = "";
+          styleOverflow = !chunk.lastInTextNode;
+          return;
+        }
+        styleText += chunk.text;
+        if (chunk.lastInTextNode) {
+          chunk.replace(rewriteCssString(styleText, ctx), { html: true });
+          styleText = "";
+        } else {
+          chunk.replace("", { html: true });
+        }
+      },
     });
 
-  const cleanRes = new Response(prePassedHtml, {
+  const cleanRes = new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers: cleanHeaders(response.headers),

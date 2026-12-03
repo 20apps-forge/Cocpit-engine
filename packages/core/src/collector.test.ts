@@ -107,6 +107,7 @@ describe("createCollector", () => {
     });
 
     expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "INTERNAL", message: "Collector callback failed" });
   });
 
   it("returns 405 for non-POST methods", async () => {

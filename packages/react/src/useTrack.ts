@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useCocpitContext } from "./context";
 
 /**
@@ -9,14 +9,16 @@ import { useCocpitContext } from "./context";
  */
 export function useTrack(): (name: string, props?: Record<string, unknown>) => void {
   const { client } = useCocpitContext();
+  const currentClient = useRef(client);
+  useEffect(() => { currentClient.current = client; }, [client]);
 
   return useCallback(
     (name: string, props?: Record<string, unknown>) => {
       if (typeof window === "undefined") {
         return;
       }
-      client.track(name, props);
+      currentClient.current.track(name, props);
     },
-    [client],
+    [],
   );
 }

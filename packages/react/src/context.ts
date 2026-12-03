@@ -6,6 +6,7 @@ import { createContext, useContext } from "react";
  */
 export interface CocpitContextValue {
   client: CocpitClient;
+  ready: boolean;
 }
 
 /**
