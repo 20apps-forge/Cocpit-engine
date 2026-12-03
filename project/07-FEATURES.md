@@ -62,22 +62,22 @@ Map URL path prefixes to upstream origins.
 
 ### F9. Event tracking
 
-- [ ] `pageview` on load and SPA navigations.
-- [ ] `click` with CSS-selector path + truncated text.
-- [ ] `error` from `window.onerror` + unhandled rejections.
-- [ ] `custom` events via `track(name, payload)` and `identify`.
+- [x] `pageview` on load and manual `pageview()` calls.
+- [x] `click` with CSS-selector path + truncated text (opt-in, skips `data-cocpit-ignore` and password inputs).
+- [x] `error` from `window.onerror` + unhandled rejections (opt-in, stack capped to 2000 chars).
+- [x] `custom` events via `track(name, props)` and in-memory `identify(id, traits)`.
 
 ### F10. Delivery
 
-- [ ] Batched queue with configurable `batchSize`/`flushInterval`.
-- [ ] `sendBeacon` primary, `fetch keepalive` fallback.
-- [ ] Flush on `pagehide`; never throws into host page.
+- [x] Batched queue with configurable `maxBatchSize`/`flushIntervalMs`.
+- [x] `sendBeacon` primary, `fetch keepalive` and `fetch` fallbacks.
+- [x] Flush on `visibilitychange` (hidden) and `pagehide`; never throws into host page.
 
 ### F11. Builds
 
-- [ ] ESM, CJS, and IIFE outputs via tsup.
-- [ ] IIFE bundle **< 15 KB gzipped** (see [14-CONSTRAINTS.md](./14-CONSTRAINTS.md)).
-- [ ] Reads `window.__COCPIT__` for zero-config script-tag usage.
+- [x] ESM, CJS, and IIFE outputs via tsup.
+- [x] IIFE bundle **< 15 KB gzipped** enforced via `size-limit` (see [14-CONSTRAINTS.md](./14-CONSTRAINTS.md)).
+- [x] Reads `window.__COCPIT__` and `data-cocpit-tool` for zero-config script-tag usage.
 
 ## Pillar 5 — CLI (`@cocpit/cli`)
 

@@ -1,5 +1,6 @@
-import type { CocpitConfig } from "@cocpit/types";
+import type { CocpitConfig, CocpitEvent } from "@cocpit/types";
 import { Hono } from "hono";
+import { createCollector } from "./collector";
 import { type Logger, noopLogger } from "./middleware/logger";
 import { proxyRequest } from "./proxy";
 import { rewriteHtml } from "./rewrite/html";
@@ -18,6 +19,8 @@ export interface EngineOptions {
   timeoutMs?: number;
   /** Runtime hint. Auto-detected if omitted. */
   runtime?: "cloudflare-worker" | "node" | "bun" | "deno";
+  /** Optional callback to handle SDK events posted to `config.sdk.endpoint`. */
+  onEvents?: (event: CocpitEvent) => void | Promise<void>;
 }
 
 function detectRuntime(): "cloudflare-worker" | "node" | "bun" | "deno" {
@@ -46,6 +49,7 @@ export function createEngine(opts: EngineOptions): Hono {
   const app = new Hono();
   const logger = opts.logger ?? noopLogger;
   const runtime = opts.runtime ?? detectRuntime();
+  const collector = opts.onEvents ? createCollector({ onEvent: opts.onEvents }) : null;
 
   app.onError((err, c) => {
     logger.error("Engine error", {
@@ -58,6 +62,11 @@ export function createEngine(opts: EngineOptions): Hono {
   app.all("*", async (c) => {
     const config = typeof opts.config === "function" ? await opts.config() : opts.config;
     const url = new URL(c.req.url);
+
+    if (collector && config.sdk?.endpoint && url.pathname === config.sdk.endpoint) {
+      const collectReq = new Request(new URL("/", url.origin), c.req.raw);
+      return collector.fetch(collectReq);
+    }
 
     const resolved = resolveRoute(url.pathname, config.routes);
     if (!resolved) {

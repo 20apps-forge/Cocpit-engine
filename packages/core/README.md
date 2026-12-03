@@ -61,11 +61,31 @@ Bun.serve({
 });
 ```
 
+## Collector
+
+Mount `createCollector()` alongside `createEngine()` to ingest batched `@cocpit/sdk` events on the same origin:
+
+```ts
+import { Hono } from "hono";
+import { createCollector, createEngine } from "@cocpit/core";
+import config from "./cocpit.config";
+
+const app = new Hono();
+app.route(
+  "/api/cocpit/collect",
+  createCollector({
+    onEvent: (e) => console.log(e.type, e.tool),
+  }),
+);
+app.route("/", createEngine({ config }));
+export default app;
+```
+
 ## Exports map
 
 | Subpath | Exports |
 | --- | --- |
-| `@cocpit/core` (`.`) | `createEngine`, `resolveRoute`, `proxyRequest`, `rewriteHtml`, `createConsoleLogger`, `noopLogger`, `joinUrl`, `stripPrefix`, `matchesPath`, error classes, and TypeScript types |
+| `@cocpit/core` (`.`) | `createEngine`, `createCollector`, `resolveRoute`, `proxyRequest`, `rewriteHtml`, `createConsoleLogger`, `noopLogger`, `joinUrl`, `stripPrefix`, `matchesPath`, error classes, and TypeScript types |
 | `@cocpit/core/node` (`./node`) | `serveNode` (dynamically imports `@hono/node-server`) |
 | `@cocpit/core/cloudflare` (`./cloudflare`) | `createWorkerHandler` |
 

@@ -1,80 +1,52 @@
-> Purpose: `@cocpit/sdk` public API reference — init, track, identify, events, builds.
+> Purpose: `@cocpit/sdk` authoritative API reference — init, track, identify, events, builds.
 
 # 11 — SDK Reference
 
-`@cocpit/sdk` is a dependency-free browser tracker. Three builds: ESM, CJS,
-IIFE (auto-init via `window.__COCPIT__`). IIFE must stay **< 15 KB gzipped**.
+`@cocpit/sdk` is a dependency-free browser analytics SDK. Ships ESM, CJS, and auto-initializing IIFE builds (`< 15 KB` gzipped hard budget).
+
+## Installation & modes
+
+1. **npm / ESM:** `pnpm add @cocpit/sdk`
+2. **`<script>` tag with `window.__COCPIT__`:** configure `window.__COCPIT__` before loading `cocpit-sdk.iife.js`.
+3. **`<script data-cocpit-tool="...">`:** attribute fallback for tool identification on `<script>` tags.
 
 ## Public API
 
-### `CocpitTracker`
+| Function | Signature | Purpose |
+| --- | --- | --- |
+| `init` | `(options?: ClientInitOptions) => CocpitClient` | Initialize singleton client (SSR-safe no-op when `window` is undefined) |
+| `track` | `(name: string, props?: Record<string, unknown>) => void` | Record custom event |
+| `identify` | `(id: string, traits?: Record<string, unknown>) => void` | Set in-memory session identity |
+| `pageview` | `() => void` | Capture pageview for current URL |
+| `flush` | `() => Promise<void>` | Force immediate queue flush |
+| `destroy` | `() => void` | Remove listeners and stop timers |
 
-```ts
-import { CocpitTracker } from '@cocpit/sdk';
+Also exports `CocpitClient`, `version`, and event types from `@cocpit/types`.
 
-const tracker = new CocpitTracker({
-  endpoint: '/api/cocpit/collect', // same-origin collect URL
-  siteKey: 'my-site',
-  sampleRate: 1,                   // 0..1
-  batchSize: 20,
-  flushInterval: 5000,
-});
+## Config options (`ResolvedSdkConfig`)
 
-tracker.start();   // attach listeners
-tracker.stop();    // detach + final flush
-tracker.track('custom-name', { any: 'payload' });
-tracker.identify({ userId: 'u_123', plan: 'pro' }); // see OQ-3
-```
-
-### Module functions
-
-| Export | Purpose |
-| --- | --- |
-| `CocpitTracker` | Main class (above) |
-| `EventQueue` | Batching queue (used internally; exported for tests) |
-| `sendEvents` | Transport: `sendBeacon` → `fetch keepalive` fallback |
-| `readConfig` | Reads `window.__COCPIT__` |
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `endpoint` | `string` | required | Same-origin collector URL |
+| `tool` | `string` | `"unknown"` | Tool identifier |
+| `sampleRate` | `number` | `1` | Sampling rate (`0`–`1`) |
+| `autoTrack.pageview` | `boolean` | `true` | Auto-capture initial pageview |
+| `autoTrack.click` | `boolean` | `false` | Delegated click tracking |
+| `autoTrack.error` | `boolean` | `false` | `window` error + `unhandledrejection` tracking |
+| `debug` | `boolean` | `false` | Console debug logging |
 
 ## Events
 
 | Type | Trigger | Payload |
 | --- | --- | --- |
-| `pageview` | load + SPA navigations (`pushState`/`replaceState`/`popstate`) | `{ title, path }` |
-| `click` | delegated click capture | `{ selector, text?, tag? }` |
-| `error` | `window.onerror` + `unhandledrejection` | `{ message, source?, lineno?, colno?, stack? }` |
-| `custom` | `tracker.track(name, payload)` | `{ name, payload? }` |
+| `pageview` | `init()` or `pageview()` | `{ title?, referrer? }` |
+| `click` | Delegated `document` click | `{ selector, text? }` |
+| `error` | `error` / `unhandledrejection` | `{ message, stack?, source? }` |
+| `custom` | `track(name, props)` | `{ name, props? }` |
 
-All events carry: `id` (uuid), `type`, `timestamp`, `url`, `referrer?`,
-`siteKey?`, `data`.
+All events include `id`, `ts`, `tool`, `runtime: "browser"`, `url`, and `sessionId` (stored in `sessionStorage` under `cocpit:sid`, or in-memory fallback).
 
-## IIFE / script-tag usage (PHP, Python, static)
+## Privacy & transport
 
-```html
-<script>
-  window.__COCPIT__ = {
-    endpoint: '/api/cocpit/collect',
-    siteKey: 'my-site',
-  };
-</script>
-<script src="https://cdn.example.com/cocpit-sdk.iife.js" defer></script>
-```
-
-The IIFE auto-starts on load and flushes on `pagehide`.
-
-## `window.__COCPIT__` shape
-
-```ts
-interface CocpitWindowConfig {
-  enabled?: boolean;        // default true
-  endpoint?: string;
-  siteKey?: string;
-  sampleRate?: number;
-  trackOptions?: TrackOptions; // batchSize, flushInterval, endpoint, enabled
-}
-```
-
-## Guarantees
-
-- Never throws into the host page — transport errors are swallowed.
-- No cookies, no PII beyond URL/referrer unless `identify` is called.
-- Same-origin endpoint → zero CORS.
+- Transport order: `navigator.sendBeacon` -> `fetch(..., { keepalive: true })` -> `fetch(...)`.
+- Never throws into host page; no cookies, no `localStorage`, no fingerprinting, no PII capture.
