@@ -1,3 +1,5 @@
+> Local dev harness: [`/apps/playground`](../apps/playground).
+
 > Public docs site: [`/apps/docs`](../apps/docs).
 
 > Implementation phases live in [`/notes`](../notes/00-INDEX.md).

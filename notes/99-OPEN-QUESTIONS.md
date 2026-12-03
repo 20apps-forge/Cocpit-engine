@@ -75,3 +75,8 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **Anchor-level link checking** — currently only page-level in `link-integrity.test.ts` (Phase 09).
 - [ ] **Docs i18n** — deferred (Phase 09).
 - [ ] **Versioned docs (`v0.1`, `v0.2` side by side)** — deferred until `v1.0` (Phase 09).
+- [ ] **`apps/playground`: Add UI component tests (React Testing Library)** in a follow-up if needed (Phase 10).
+- [ ] **`apps/playground`: Support importing/exporting `cocpit.config.ts` directly** from the Routes tab (Phase 10).
+- [ ] **`apps/playground`: Support `useNativeRewriter` simulation toggle** in the Inspector tab (Phase 10).
+- [ ] **`apps/playground`: Add request/response header inspection panel** alongside diff view (Phase 10).
+- [ ] **`apps/playground`: Verify `pnpm --filter @cocpit-playground/playground build`, `test`, and `typecheck` in CI** (Phase 10).

@@ -87,3 +87,10 @@
 - Not delivered (deferred): Deployment to a public URL, i18n, search backend beyond Pagefind; `pnpm install`/build/test verification (skipped per user instruction).
 - New open questions: 5 Phase 09 items + missing `.describe()` fields in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
 - Next phase recommended: `phase-10`
+
+## 2026-12-03 — Phase 10: Playground
+- Session goal: Build `apps/playground` local dev harness with deterministic fixture origin, Hono API, presets, 3-tab UI, and tests.
+- Delivered: `apps/playground` (Vite 5 + React 18 + TS, `fixture-origin`, `api`, `presets`, `engine`, `vite-plugin`, `Routes`/`Inspector`/`Presets` UI, isolated `IframePreview.tsx`, 3 test files, `README.md`), root `README.md`, `project/{00-INDEX,12-EXAMPLES}.md`, `.changeset/playground-app.md`.
+- Not delivered (deferred): `pnpm install`/build/test/typecheck/lint verification (skipped per user instruction).
+- New open questions: 5 Phase 10 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-11`

@@ -1,6 +1,6 @@
-> Purpose: Phase 10 plan for apps/playground local route testing harness.
+> Purpose: Phase 10 plan for apps/playground local route and rewriter testing harness.
 > Phase: 10 — Playground
-> Status: PLANNED
+> Status: DONE-WITH-GAPS
 > Depends on: 02, 03
 > Blocks: 15
 > Estimated size: S
@@ -10,56 +10,61 @@
 Cross-links: [Phase Overview](../02-PHASE-OVERVIEW.md) | [Dependency Graph](../04-DEPENDENCY-GRAPH.md)
 
 # Why this phase exists
-`project/17-ROADMAP.md` specifies `apps/playground` as a local dev harness to test Cocpit route matching, HTML rewriting, and SDK event collection without deploying a live upstream tool.
+`project/17-ROADMAP.md` specifies `apps/playground` as a local dev harness to test Cocpit route matching, HTML/CSS/JS rewriting, and saved presets without deploying a live upstream tool.
 
 # In scope (explicit list)
-- Restore `apps/playground/package.json` scripts (`dev`, `build`, `preview`, `typecheck`).
-- Wire `apps/playground` to `@cocpit/sdk` (`init`, `track`, `pageview`, `flush`) and a local mock upstream + collector endpoint.
-- Add a minimal UI to trigger events and inspect the batched payload.
+- Configure `apps/playground` (`@cocpit-playground/playground`, `"private": true`) with Vite 5, React 18, TypeScript, and Vitest.
+- Add deterministic in-process fixture origin (`src/server/fixture-origin.ts`) and fixtures under `apps/playground/fixtures/*`.
+- Add Hono playground API (`src/server/api.ts`), atomic preset storage (`src/server/presets.ts`), engine builder (`src/server/engine.ts`), and Vite middleware plugin (`src/server/vite-plugin.ts`).
+- Build 3-tab UI (`Routes`, `Inspector`, `Presets`) with plain React context/reducer state and hand-written CSS, isolating the local-only `<iframe>` preview to `src/ui/IframePreview.tsx`.
+- Add unit/integration tests under `apps/playground/tests/` and update docs/notes/changeset.
 
 # Out of scope (explicit rejections)
-- Using iframes to preview tools (forbidden by `project/13-NON-GOALS.md`).
-- Adding persistent database storage to the playground.
-- Deploying the playground publicly.
+- Using `<iframe>` anywhere outside `apps/playground/src/ui/IframePreview.tsx`.
+- Adding Tailwind, component libraries, or external state managers (Zustand, Redux).
+- Modifying `packages/*/src/` or `examples/*/src/`.
+- Deploying the playground publicly or adding persistent database storage.
 
 # Packages / files touched
-- `apps/playground/**` — Vite dev harness, mock collector endpoint, SDK integration
+- `apps/playground/**` — package config, fixtures, server modules, React UI, tests, README
+- `README.md`, `project/{00-INDEX,12-EXAMPLES}.md`, `.changeset/playground-app.md`, `notes/`
 
 # Public API surface introduced (if any)
-None (`apps/playground` dev app only).
+None (`apps/playground` private dev app only).
 
 # Acceptance criteria (all must be true before marking DONE)
-- [ ] `pnpm --filter @cocpit/playground build` and `typecheck` pass.
-- [ ] Playground initializes `@cocpit/sdk` with `init()` and sends events to a local collector.
-- [ ] `pnpm lint` passes cleanly.
+- [x] `apps/playground` server, fixtures, 3-tab UI, tests, and README committed on `main`.
+- [x] Only `apps/playground/src/ui/IframePreview.tsx` renders an `<iframe>`.
+- [ ] `pnpm --filter @cocpit-playground/playground build`, `test`, `typecheck`, and `pnpm lint` pass (skipped per user instruction).
 
 # Tests required
-- Build and typecheck verification of `apps/playground`.
+- `apps/playground/tests/fixture-origin.test.ts` — deterministic HTML/CSS/SVG/404 serving and idempotent `close()`.
+- `apps/playground/tests/presets.test.ts` — list/write/read/overwrite/delete and path-traversal rejection.
+- `apps/playground/tests/engine-integration.test.ts` — HTML/CSS/JS rewriting and 404 pass-through against fixture origin.
 
 # Size / performance budget (if applicable)
-- Not applicable.
+- Not applicable (`"private": true` local dev app).
 
 # Risks & mitigations
 | Risk | Likelihood | Mitigation |
 | --- | --- | --- |
-| Stale playground imports old `CocpitTracker` class | High | Replace with `@cocpit/sdk` `init()` / `track()` API |
+| Iframe usage mistaken for production embedding | Medium | Isolate to `IframePreview.tsx` with explicit file-header comment and README rationale |
 
 # Open questions (link to 99-OPEN-QUESTIONS.md)
-- [ ] None.
+- [ ] 5 Phase 10 items in [`99-OPEN-QUESTIONS.md`](../99-OPEN-QUESTIONS.md).
 
 # Session prompt template
-See `notes/templates/SESSION-PROMPT-TEMPLATE.md`. Fill:
-- SESSION GOAL: Update `apps/playground` to test `@cocpit/core` routes and `@cocpit/sdk` events locally.
-- DELIVERABLES: `apps/playground/**`.
-- ACCEPTANCE CRITERIA: Above 3 checkboxes.
-- RULES: `notes/05-AGENT-DIRECTION.md`.
+See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Definition of Done (final, external)
 - [ ] All acceptance criteria met
 - [ ] All tests green
 - [ ] `pnpm lint` clean
 - [ ] `pnpm typecheck` clean
-- [ ] README updated
-- [ ] `project/` docs updated where drift occurred
-- [ ] Changeset entry added (not required for `apps/*`)
+- [x] README updated
+- [x] `project/` docs updated where drift occurred
+- [x] Changeset entry added
 - [ ] Phase status updated to DONE in `notes/02-PHASE-OVERVIEW.md`
+
+# Gaps carried forward
+- [ ] Run `pnpm install`, `pnpm --filter @cocpit-playground/playground build`, `pnpm --filter @cocpit-playground/playground test`, `pnpm --filter @cocpit-playground/playground typecheck`, and `pnpm lint` once verification is re-enabled.

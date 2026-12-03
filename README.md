@@ -19,6 +19,11 @@ no ad-network rejection.
 > Local docs: `pnpm --filter @cocpit-docs/docs dev` -> `http://localhost:4321`.
 > Source of truth for the public API: [`/apps/docs`](./apps/docs).
 
+### Playground
+
+> Local route & rewriter harness: `pnpm --filter @cocpit-playground/playground dev` -> `http://localhost:5173`.
+> App source: [`/apps/playground`](./apps/playground).
+
 ## What is Cocpit?
 
 A request to `vib.tools/tools/grouper` is reverse-proxied by a small edge
