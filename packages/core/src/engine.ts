@@ -291,7 +291,10 @@ export function createEngine(opts: EngineOptions): Hono {
       }
       if (err instanceof ProxyUpstreamError) {
         return stampResponse(
-          c.json({ error: "PROXY_UPSTREAM_ERROR", message: "Upstream request failed", requestId }, 502),
+          c.json(
+            { error: "PROXY_UPSTREAM_ERROR", message: "Upstream request failed", requestId },
+            502,
+          ),
           requestId,
         );
       }

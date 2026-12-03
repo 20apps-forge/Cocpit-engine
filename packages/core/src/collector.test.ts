@@ -135,7 +135,8 @@ describe("createCollector", () => {
   });
 
   it("returns 403 when HMAC headers are missing or signature invalid or expired", async () => {
-    const app = createCollector({ onEvent: vi.fn(), hmac: hmacConfig });
+    const onEvent = vi.fn();
+    const app = createCollector({ onEvent, hmac: hmacConfig });
     const body = JSON.stringify({ events: [validEvent] });
 
     const missing = await app.request("/", {
@@ -170,6 +171,7 @@ describe("createCollector", () => {
       body,
     });
     expect(expired.status).toBe(403);
+    expect(onEvent).not.toHaveBeenCalled();
   });
 
   it("never ingests tampered, wrong-key, future, or expired signed requests", async () => {

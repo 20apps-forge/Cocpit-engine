@@ -74,3 +74,27 @@ describe.each(manifest.fixtures)("parity: $id", (fx) => {
     }
   });
 });
+
+// Exercise the actual built Worker with chunk-fed input, not a mocked HTMLRewriter.
+it("streams large HTML before source EOF and preserves an oversized inline style", async () => {
+  const largeStyle = `/*${"x".repeat(1024 * 1024 + 8192)}*/.big{background:url(/big.png)}`;
+  const body = `<html><head><style>${largeStyle}</style><style>.small{background:url(/small.png)}</style></head><body><img src="/large.png">${"y".repeat(1024 * 1024)}</body></html>`;
+  const worker = await getMiniflare();
+  const result = await worker.dispatchFetch("http://localhost/", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ kind: "html", body, contentType: "text/html", ctx, streaming: true }),
+  });
+  expect(result.status).toBe(200);
+  const before = Number(result.headers.get("x-source-before-first-output"));
+  const total = Number(result.headers.get("x-source-total-chunks"));
+  const output = await result.text();
+  expect(total).toBe(Math.ceil(body.length / 4096));
+  expect(before).toBeGreaterThan(0);
+  expect(before).toBeLessThan(total);
+  expect(output).toContain(`<style>${largeStyle}</style>`);
+  expect(output).toContain("url(/tools/grouper/small.png)");
+  expect(output).toContain('src="/tools/grouper/large.png"');
+  expect(output).toContain('href="https://vib.tools/tools/grouper"');
+  expect(output).toContain("y".repeat(1024 * 1024));
+}, 20_000);
