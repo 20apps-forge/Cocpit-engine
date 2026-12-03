@@ -17,6 +17,12 @@ importers:
       '@types/node':
         specifier: ^22.7.5
         version: 22.20.7
+      esbuild:
+        specifier: 0.25.12
+        version: 0.25.12
+      miniflare:
+        specifier: 3.20250718.3
+        version: 3.20250718.3
       tsup:
         specifier: ^8.3.0
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(typescript@5.9.3)
@@ -107,6 +113,9 @@ importers:
         specifier: ^2.1.2
         version: 2.1.9(@types/node@22.20.7)(jsdom@25.0.1)
 
+      zod:
+        specifier: ^3.23.8
+        version: 3.25.76
   apps/playground:
     dependencies:
       '@cocpit/config':
@@ -328,6 +337,9 @@ importers:
         specifier: ^1.0.0
         version: 1.2.0
     devDependencies:
+      esbuild:
+        specifier: 0.25.12
+        version: 0.25.12
       miniflare:
         specifier: ^3.20240909.0
         version: 3.20250718.3

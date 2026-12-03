@@ -1,4 +1,4 @@
-import { serveNode } from "../../packages/core/dist/adapters/node.js";
+import { serveNode } from "../../../packages/core/dist/adapters/node.js";
 
 const start = performance.now();
 const handle = await serveNode({
@@ -6,6 +6,7 @@ const handle = await serveNode({
     mainDomain: "https://vib.tools",
     routes: [],
   },
+  logger: { info() {}, warn() {}, error() {}, debug() {} },
   port: 0,
   hostname: "127.0.0.1",
 });

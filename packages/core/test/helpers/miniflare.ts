@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { build } from "esbuild";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Miniflare } from "miniflare";
@@ -24,12 +25,24 @@ export async function getMiniflare(): Promise<Miniflare> {
     throw new Error("Run pnpm --filter @cocpit/core build before parity tests.");
   }
 
-  const script = readFileSync(WORKER_FILE, "utf8");
+  const bundle = await build({
+    entryPoints: [WORKER_FILE],
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "neutral",
+    conditions: ["workerd", "worker", "browser"],
+    mainFields: ["module", "main"],
+    external: ["cheerio", "@hono/node-server"],
+  });
+  const script = bundle.outputFiles[0]?.text;
+  if (!script) throw new Error("Worker bundle was not generated");
   mf = new Miniflare({
     modules: true,
     modulesRoot: CORE_ROOT,
     scriptPath: WORKER_FILE,
     script,
+    modulesRules: [{ type: "ESModule", include: ["**/*.js", "**/*.mjs"] }],
     compatibilityDate: "2024-10-01",
     compatibilityFlags: ["nodejs_compat"],
   });
