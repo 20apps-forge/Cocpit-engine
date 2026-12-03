@@ -1,3 +1,5 @@
+> Dev analytics dashboard: [`/apps/dashboard`](../apps/dashboard).
+
 > Local dev harness: [`/apps/playground`](../apps/playground).
 
 > Public docs site: [`/apps/docs`](../apps/docs).

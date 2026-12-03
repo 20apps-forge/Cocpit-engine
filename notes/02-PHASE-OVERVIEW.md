@@ -21,7 +21,7 @@
 | 10 | Playground | DONE-WITH-GAPS | S | 02, 03 | 15 | [`phase-10-playground.md`](./phases/phase-10-playground.md) |
 | 11 | Production hardening | DONE-WITH-GAPS | M | 02, 03 | 12, 14, 15 | [`phase-11-production-hardening.md`](./phases/phase-11-production-hardening.md) |
 | 12 | Security and auth | DONE-WITH-GAPS | M | 11 | 15 | [`phase-12-security-and-auth.md`](./phases/phase-12-security-and-auth.md) |
-| 13 | SDK analytics dashboard | PLANNED | M | 03, 09 | 15 | [`phase-13-sdk-analytics-dashboard.md`](./phases/phase-13-sdk-analytics-dashboard.md) |
+| 13 | SDK analytics dashboard | DONE-WITH-GAPS | M | 03, 09 | 15 | [`phase-13-sdk-analytics-dashboard.md`](./phases/phase-13-sdk-analytics-dashboard.md) |
 | 14 | Performance benchmarks | PLANNED | S | 03, 06, 07, 11 | 15 | [`phase-14-performance-benchmarks.md`](./phases/phase-14-performance-benchmarks.md) |
 | 15 | v0.1 freeze and audit | PLANNED | S | 00-14 | None | [`phase-15-v01-freeze-and-audit.md`](./phases/phase-15-v01-freeze-and-audit.md) |
 
@@ -53,6 +53,6 @@ Phases that touch disjoint packages/apps and can run concurrently once their pre
 7. **Phase 10 — Playground** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
 8. **Phase 11 — Production hardening** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
 9. **Phase 12 — Security and auth** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
-10. **Phase 13 — SDK analytics dashboard** — Adds read-only event viewer inside `apps/docs` or `apps/dashboard`.
+10. **Phase 13 — SDK analytics dashboard** — Implemented on `main` (`DONE-WITH-GAPS`, verification deferred).
 11. **Phase 14 — Performance benchmarks** — Validates cold-start, proxy latency (< 20 ms p50), and bundle size budgets.
 12. **Phase 15 — v0.1 freeze and audit** — Final scope, test-coverage, doc-completeness, and v0.1 changelog gate.

@@ -17,6 +17,7 @@ repo's workspace). Repo copies live in `examples/` — keep them in sync.
 | Coolify (Traefik) | `examples/coolify` | Implemented in phase-08 |
 | Docs site (Astro Starlight) | `apps/docs` | Implemented in phase-09 |
 | Playground | `apps/playground` | Implemented in phase-10 |
+| Dashboard | `apps/dashboard` | Implemented in phase-13 |
 
 ## 1. Cloudflare Worker (primary)
 

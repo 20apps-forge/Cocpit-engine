@@ -1,6 +1,6 @@
-> Purpose: Phase 13 plan for a minimal read-only SDK analytics dashboard view.
+> Purpose: Phase 13 plan for apps/dashboard local, read-only SDK analytics dashboard.
 > Phase: 13 — SDK analytics dashboard
-> Status: PLANNED
+> Status: DONE-WITH-GAPS
 > Depends on: 03, 09
 > Blocks: 15
 > Estimated size: M
@@ -10,57 +10,59 @@
 Cross-links: [Phase Overview](../02-PHASE-OVERVIEW.md) | [Dependency Graph](../04-DEPENDENCY-GRAPH.md)
 
 # Why this phase exists
-`project/01-MISSION.md` and `project/04-USE-CASES.md` highlight unified cross-tool analytics as a core Cocpit value proposition; a minimal read-only viewer in `apps/docs` (or `apps/dashboard`) lets operators inspect collected `CocpitEvent` streams without adding a database to `@cocpit/core`.
+`project/01-MISSION.md` and `project/04-USE-CASES.md` highlight unified cross-tool analytics as a core Cocpit value proposition; a dev-facing, read-only viewer in `apps/dashboard` lets developers inspect collected `CocpitEvent` streams from a local JSONL file without adding a database to `@cocpit/core`.
 
 # In scope (explicit list)
-- Add a minimal read-only event stream/summary view inside `apps/docs` (under `/dashboard` or `/inspector`) consuming an operator-supplied in-memory/JSON collector feed.
-- Display event counts by `tool` and `type` (`pageview`, `click`, `error`, `custom`) using non-PII fields only.
-- Add component/unit tests for event aggregation helpers.
+- Build `apps/dashboard` (`@cocpit-dashboard/dashboard`, `"private": true`) with Vite 5, React 18, TypeScript, and Vitest.
+- Add append-only JSONL `EventStore` (`src/server/store.ts`), pure aggregators (`src/server/aggregator.ts`), deterministic seeder (`src/server/seeder.ts`), Hono API (`src/server/api.ts`), and Vite plugin (`src/server/vite-plugin.ts`).
+- Build 5-panel UI (`SummaryPanel`, `ByToolPanel`, `TimeSeriesPanel` with hand-rolled SVG, `TopErrorsPanel`, `RecentEventsPanel` + `FilterBar`) and `scripts/seed.ts`.
+- Add unit & integration tests under `apps/dashboard/tests/` and update docs/notes/changeset.
 
 # Out of scope (explicit rejections)
-- Adding any database driver, ORM, or PII storage in `@cocpit/core` (`project/13-NON-GOALS.md`).
-- User profile tracking or cross-tab identity stitching.
-- Embedding external dashboards via iframes.
+- Production database, auth, retention policies, alerting, or public deployment.
+- Chart libraries (`recharts`, `chart.js`, `d3`, `visx`) or `<iframe>` elements.
+- Modifying `packages/*/src/`, `examples/*/src/`, `apps/playground/src/`, or `apps/docs/src/`.
 
 # Packages / files touched
-- `apps/docs/src/app/dashboard/**` — read-only event viewer UI and aggregation helpers
-- `docs/` — document how to connect `createCollector()` to the viewer
+- `apps/dashboard/**` — server, UI, CLI seeder, tests, README
+- `README.md`, `project/{00-INDEX,12-EXAMPLES,07-FEATURES}.md`, `.changeset/analytics-dashboard.md`, `notes/`
 
 # Public API surface introduced (if any)
-None (`apps/docs` UI route only).
+None (`apps/dashboard` private dev app only).
 
 # Acceptance criteria (all must be true before marking DONE)
-- [ ] Read-only dashboard renders aggregated counts by tool and event type from sample/live JSON batches.
-- [ ] Zero PII fields displayed or stored.
-- [ ] `pnpm --filter @cocpit/docs build`, `pnpm test`, `pnpm lint`, and `pnpm typecheck` pass.
+- [x] `apps/dashboard` server, 5-panel UI, CLI seeder, 4 test files, and README committed on `main`.
+- [ ] `pnpm --filter @cocpit-dashboard/dashboard build`, `test`, `typecheck`, `seed`, and `pnpm lint` pass (skipped per user instruction).
 
 # Tests required
-- Aggregation helper unit tests under `apps/docs/src/`.
+- `apps/dashboard/tests/store.test.ts` — JSONL append, `appendMany`, `readAll`, `readTail`, `maxBytes`.
+- `apps/dashboard/tests/aggregator.test.ts` — `summarize`, `groupByTool`, `bucketByHour`, `topErrors`, `filterEvents`, `recentEvents`.
+- `apps/dashboard/tests/seeder.test.ts` — determinism and 60/20/15/5 distribution.
+- `apps/dashboard/tests/api-integration.test.ts` — `/api/collect` -> `/api/dashboard/*` end-to-end.
 
 # Size / performance budget (if applicable)
-- Zero impact on `@cocpit/core` or `@cocpit/sdk` bundle sizes.
+- `apps/dashboard/dist` `< 250 KB`; `pnpm --filter @cocpit-dashboard/dashboard test` `< 15s`.
 
 # Risks & mitigations
 | Risk | Likelihood | Mitigation |
 | --- | --- | --- |
-| Scope creeps into building a full analytics backend | Medium | Keep strictly read-only over in-memory/JSON collector output |
+| Large JSONL file slows tail reads | Low | `readTail` reads backwards in 64 KB chunks; `maxBytes` caps appends at 100 MB |
 
 # Open questions (link to 99-OPEN-QUESTIONS.md)
-- [ ] `OQ-2` Collect endpoint ownership in [`99-OPEN-QUESTIONS.md`](../99-OPEN-QUESTIONS.md).
+- [ ] 5 Phase 13 items in [`99-OPEN-QUESTIONS.md`](../99-OPEN-QUESTIONS.md).
 
 # Session prompt template
-See `notes/templates/SESSION-PROMPT-TEMPLATE.md`. Fill:
-- SESSION GOAL: Build a minimal read-only SDK event viewer in `apps/docs`.
-- DELIVERABLES: `apps/docs/src/app/dashboard/**`, aggregation tests, docs update.
-- ACCEPTANCE CRITERIA: Above 3 checkboxes.
-- RULES: `notes/05-AGENT-DIRECTION.md`.
+See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Definition of Done (final, external)
 - [ ] All acceptance criteria met
 - [ ] All tests green
 - [ ] `pnpm lint` clean
 - [ ] `pnpm typecheck` clean
-- [ ] README updated
-- [ ] `project/` docs updated where drift occurred
-- [ ] Changeset entry added (not required for `apps/*`)
+- [x] README updated
+- [x] `project/` docs updated where drift occurred
+- [x] Changeset entry added
 - [ ] Phase status updated to DONE in `notes/02-PHASE-OVERVIEW.md`
+
+# Gaps carried forward
+- [ ] Run `pnpm install`, `pnpm --filter @cocpit-dashboard/dashboard build`, `pnpm --filter @cocpit-dashboard/dashboard test`, `pnpm --filter @cocpit-dashboard/dashboard seed --count=100`, `pnpm lint`, and `pnpm typecheck` once verification is re-enabled.

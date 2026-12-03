@@ -144,3 +144,10 @@ Implemented in `phase-04`:
 - [x] Collector origin allowlist — `phase-12`
 - [ ] Rate limiting — future
 - [ ] CSP nonce generation — future
+
+## Pillar 12 — Analytics
+
+- [x] Read-only event dashboard — `phase-13`
+- [x] Fixture seeder — `phase-13`
+- [ ] Real backend storage — future
+- [ ] Real-time stream — future

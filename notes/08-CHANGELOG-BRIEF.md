@@ -109,3 +109,10 @@
 - Not delivered (deferred): Rate limiting, CSP nonce generation, server-side event schema; `pnpm install`/build/test/lint/typecheck/size verification (skipped per user instruction).
 - New open questions: 6 Phase 12 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
 - Next phase recommended: `phase-13`
+
+## 2026-12-03 — Phase 13: SDK analytics dashboard
+- Session goal: Build `apps/dashboard` local, dev-facing, read-only analytics dashboard over JSONL event storage.
+- Delivered: `apps/dashboard` with summary, by-tool, time-series (hand-rolled SVG), top-errors, and recent-events panels; append-only JSONL store; deterministic fixture seeder + CLI script; 4 test files; `README.md`; root `README.md` & `project/` updates; `.changeset/analytics-dashboard.md`.
+- Not delivered (deferred): Real backend storage, real-time updates, auth, retention; `pnpm install`/build/test/lint/typecheck verification (skipped per user instruction).
+- New open questions: 5 Phase 13 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-14`

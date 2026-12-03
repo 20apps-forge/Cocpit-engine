@@ -91,3 +91,8 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **Cross-package HMAC duplication between `@cocpit/core` and `@cocpit/sdk` — evaluate extracting `@cocpit/crypto` when third consumer appears** (Phase 12).
 - [ ] **`__Host-` prefix behavior under `scoped-parent` — currently down-scoped to `scoped`; confirm no origin tools break** (Phase 12).
 - [ ] **CSP `report-to` and `report-uri` rewrite when target is on origin — deliberately not rewritten; document any breakage** (Phase 12).
+- [ ] **Dashboard is dev-only; a production version needs a real backend (database + auth + retention)** (Phase 13).
+- [ ] **JSONL append is single-process only; multi-process seeding would need locking** (Phase 13).
+- [ ] **PII policy — recommend an explicit warning in `SECURITY.md` if the dashboard ever ingests real events** (Phase 13).
+- [ ] **Time-series chart is hand-rolled SVG; evaluate if a lightweight chart lib is worth the bundle cost when a third panel type is added** (Phase 13).
+- [ ] **Real-time updates via SSE / WebSocket — deferred** (Phase 13).

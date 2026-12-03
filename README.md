@@ -24,6 +24,16 @@ no ad-network rejection.
 > Local route & rewriter harness: `pnpm --filter @cocpit-playground/playground dev` -> `http://localhost:5173`.
 > App source: [`/apps/playground`](./apps/playground).
 
+### Dashboard
+
+A local, read-only analytics view for Cocpit SDK events.
+
+```bash
+pnpm --filter @cocpit-dashboard/dashboard dev
+```
+
+Opens at `http://localhost:5174`. See [`/apps/dashboard`](./apps/dashboard) for details.
+
 ## What is Cocpit?
 
 A request to `vib.tools/tools/grouper` is reverse-proxied by a small edge
