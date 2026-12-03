@@ -1,5 +1,5 @@
 import { serveNode } from "@cocpit/core/node";
-import config from "../cocpit.config";
+import config from "../cocpit.config.js";
 
 const port = Number(process.env.PORT ?? 3000);
 const hostname = process.env.HOST ?? "0.0.0.0";

@@ -12,7 +12,10 @@ describe("docker-vps structure", () => {
     expect(df).toContain("FROM node:20-alpine");
     expect(df).toContain("corepack enable");
     expect(df).toContain("EXPOSE 3000");
-    expect(df).toContain('CMD ["node", "dist/server.js"]');
+    expect(df).toContain('CMD ["node", "dist/src/server.js"]');
+    expect(df).toContain("pnpm install --frozen-lockfile");
+    expect(df).not.toContain("|| pnpm install");
+    expect(df).toContain("COPY --from=build /app .");
     expect(df.match(/^FROM /gm)?.length).toBeGreaterThanOrEqual(2);
   });
 

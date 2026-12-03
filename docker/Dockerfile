@@ -1,22 +1,17 @@
-# Cocpit engine + node server image
-FROM node:20-slim AS base
+# Cocpit engine + Node server image. Build from the repository root.
+FROM node:20-slim AS build
 RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 WORKDIR /app
-
-FROM base AS deps
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
-COPY packages/types/package.json packages/types/
-COPY packages/config/package.json packages/config/
-COPY packages/core/package.json packages/core/
-RUN pnpm install --frozen-lockfile || pnpm install
-
-FROM deps AS build
 COPY . .
-RUN pnpm --filter @cocpit/types --filter @cocpit/config --filter @cocpit/core build
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @cocpit-examples/docker-vps... build
 
 FROM node:20-slim AS runner
+RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app .
+WORKDIR /app/examples/docker-vps
 EXPOSE 3000
-CMD ["node", "examples/node-express/dist/index.js"]
+# The root compose contract mounts a TypeScript config; tsx loads it at startup.
+CMD ["pnpm", "exec", "tsx", "src/server.ts"]
