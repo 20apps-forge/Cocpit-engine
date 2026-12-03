@@ -121,7 +121,8 @@ See [`PARITY.md`](./PARITY.md) for the current parity summary and known divergen
 - **No JS source-code rewriting:** Dynamic `import()`, `fetch()`, WebSocket URLs, and service worker URLs in JS bundles are not rewritten (only `sourceMappingURL` comments are rewritten).
 - **Streaming oversized encoded bodies:** Responses exceeding `10 MB` or using an encoding unsupported by the runtime `DecompressionStream` (such as `br` if unavailable) pass through untouched without rewriting.
 - **Regex/string scanning:** `rewriteCss` and `rewriteSourcemapComment` use regex/string scanning rather than a full CSS/JS AST parser; CSS comments (`/* ... */`) are preserved untouched, while `sourceMappingURL` patterns inside JS string literals may match.
-- **Cloudflare inline `<style>` pre-pass:** On Cloudflare Workers, inline `<style>` blocks are rewritten via a raw-string pre-pass before streaming attributes through `HTMLRewriter`.
+- **Cloudflare inline `<style>` processing:** Native `HTMLRewriter` streams HTML. Inline style text is accumulated per text node up to 1 MiB characters; oversized styles pass through unchanged. Node's buffered fallback rewrites these styles. The ordinary 13-fixture parity suite does not imply unrestricted oversized-body parity.
+- **SDK integration:** Host code must initialize the SDK explicitly. Generic route auth/CORS, arbitrary HTML injection, and automatic SSRF protection for configured upstream targets are not implemented.
 
 ## Deliberate design & non-goals
 

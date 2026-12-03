@@ -34,6 +34,9 @@ export default defineConfig({
 | `stripPrefix` | `boolean` | no | `true` | Strip `path` prefix before forwarding to `target` |
 | `rewriteHtml` | `boolean` | no | `true` | Rewrite HTML/CSS/JS asset paths in the response |
 | `label` | `string` | no | — | Human-readable label for docs/CLI |
+| `rewriteCsp` | `boolean` | no | `false` | Opt-in CSP path rewriting |
+| `cookies.mode` | `scoped / scoped-parent / passthrough` | no | `scoped` | Cookie domain policy |
+| `cookies.parentDomain` | `string` | no | derived from mainDomain | Parent-domain override |
 
 ## `sdk` (`SdkOptions`)
 
@@ -42,10 +45,10 @@ export default defineConfig({
 | `endpoint` | `string` (min 1) | yes* | — | Same-origin collect path, e.g. `/api/cocpit/collect` |
 | `sampleRate` | `number` 0–1 | no | `1` | Fraction of events sent |
 | `autoTrack.pageview` | `boolean` | no | on | Auto pageview tracking |
-| `autoTrack.click` | `boolean` | no | on | Auto click tracking |
-| `autoTrack.error` | `boolean` | no | on | Auto error tracking |
+| `autoTrack.click` | `boolean` | no | off | Opt-in auto click tracking |
+| `autoTrack.error` | `boolean` | no | off | Opt-in auto error tracking |
 
-*`sdk` itself is optional; if present, `endpoint` is required.
+*`sdk` itself is optional; if present, `endpoint` is required. These are SDK defaults, not automatic script injection. The host initializes the SDK explicitly. The engine mounts its integrated collector only when `onEvents` is supplied and the configured endpoint matches the request path.
 
 ## `meta`
 
