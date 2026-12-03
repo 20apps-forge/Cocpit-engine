@@ -1,0 +1,10 @@
+# MANIFEST — `packages/sdk/`
+
+| Name | Type | Phase | Description |
+| --- | --- | --- | --- |
+| `README.md` | file | active | — |
+| `dist` | folder | active | — |
+| `package.json` | file | active | — |
+| `src` | folder | active | — |
+| `tsconfig.json` | file | active | — |
+| `tsup.config.ts` | file | active | — |

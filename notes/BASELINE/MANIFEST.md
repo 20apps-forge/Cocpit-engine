@@ -1,0 +1,7 @@
+# MANIFEST — notes/BASELINE/
+
+| Name | Type | Phase | Description |
+| --- | --- | --- | --- |
+| `README.md` | file | active | Folder purpose and baseline rules |
+| `MANIFEST.md` | file | active | This file listing |
+| `00_BASELINE_FREEZE.md` | file | frozen | Rules for creating and freezing baselines |

@@ -9,8 +9,8 @@ build/
 .env.*
 !.env.example
 
-# Logs
-logs/
+# Logs (root only — project/logs/ is committed)
+/logs/
 *.log
 npm-debug.log*
 pnpm-debug.log*
