@@ -83,3 +83,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Gaps carried forward
 - [ ] Run `pnpm install`, `pnpm --filter @cocpit/core build`, `pnpm --filter @cocpit/core test`, `pnpm --filter @cocpit/core test -- parity`, `gzip -c packages/core/dist/index.js | wc -c`, `pnpm lint`, and `pnpm typecheck` once verification is re-enabled.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Core retry, cancellation, redirect, streaming, decompression, generic upstream error/privacy regression and gzip tests passed on both runs. No real-world latency or operational SLA claim.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

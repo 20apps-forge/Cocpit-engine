@@ -67,3 +67,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 # Gaps carried forward
 - [ ] Add `parity` job to `.github/workflows/ci.yml` (requires `workflow` token scope).
 - [ ] Run `pnpm install`, `pnpm --filter @cocpit/core build`, and `pnpm --filter @cocpit/core test -- parity` to populate final verified counts in `packages/core/PARITY.md`.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Real native Miniflare Worker vs Node parity and streaming 40/40 in both runs; prior 39 strict fixture assertions unchanged. CI gate is within check job, not a separate named parity job. No external deployed Worker proof.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

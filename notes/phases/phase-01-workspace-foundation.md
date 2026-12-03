@@ -65,3 +65,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md` (completed in commit `7e942fc`)
 - [x] `project/` docs updated where drift occurred
 - [x] Changeset entry added
 - [x] Phase status updated to DONE in `notes/02-PHASE-OVERVIEW.md`
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Historical workspace foundation delivered. Frozen install and public package builds qualified in CI 47222965398; six package manifests now differ from Phase 01 only by version.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

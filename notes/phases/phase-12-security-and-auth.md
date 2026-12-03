@@ -83,3 +83,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Gaps carried forward
 - [ ] Run `pnpm install`, `pnpm --filter @cocpit/core test`, `pnpm --filter @cocpit/sdk test`, `pnpm --filter @cocpit/core test -- parity`, `gzip` size checks, `pnpm lint`, and `pnpm typecheck` once verification is re-enabled.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Core/SDK HMAC, collector denial, cookie/CSP and callback safety regression gates passed. General auth/CORS and target ownership/SSRF product scope decisions remain open; not an external penetration test.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

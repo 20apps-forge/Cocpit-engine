@@ -69,3 +69,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Gaps carried forward
 - [ ] Run `pnpm install`, `pnpm --filter @cocpit/cli build`, `pnpm --filter @cocpit/cli test`, `pnpm lint`, `pnpm typecheck`, and CLI smoke test once verification is re-enabled.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Built CLI init/add-route/prepare four targets/dev loopback proxy and shutdown passed both runs. Prepare is not deployment; Windows native CLI behavior and deferred commands not separately qualified.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

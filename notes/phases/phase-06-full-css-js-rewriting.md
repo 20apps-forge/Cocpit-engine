@@ -71,3 +71,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Gaps carried forward
 - [ ] Run `pnpm install`, `pnpm --filter @cocpit/core build`, `pnpm --filter @cocpit/core test`, `pnpm --filter @cocpit-examples/node-express test`, `pnpm lint`, `pnpm typecheck`, and `gzip -c packages/core/dist/index.js | wc -c` once verification is re-enabled.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Strict HTML/CSS/sourcemap fixture behavior and actual shared-chunk gzip budget passed. Whole JavaScript rewriting is not implemented; bounded Worker inline style passthrough is documented.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.
