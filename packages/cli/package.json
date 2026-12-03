@@ -1,29 +1,41 @@
 {
   "name": "@cocpit/cli",
   "version": "0.0.0",
-  "description": "Cocpit CLI — scaffold config, run locally, deploy",
+  "description": "Zero-external-dependency CLI for scaffolding, running, and preparing Cocpit deployments.",
+  "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "bin": {
     "cocpit": "./dist/index.js"
   },
-  "main": "./dist/index.js",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
-  "scripts": {},
+  "files": ["dist", "templates"],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "@cocpit/config": "workspace:*",
     "@cocpit/core": "workspace:*",
-    "@cocpit/types": "workspace:*",
-    "commander": "^12.1.0"
+    "@cocpit/types": "workspace:*"
   },
   "devDependencies": {
     "tsup": "^8.3.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.2"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
   }
 }

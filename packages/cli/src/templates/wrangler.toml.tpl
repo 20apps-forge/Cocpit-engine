@@ -1,0 +1,4 @@
+name = "cocpit-worker"
+main = "src/worker.ts"
+compatibility_date = "2024-10-01"
+compatibility_flags = ["nodejs_compat"]

@@ -1,0 +1,4 @@
+{
+  "mainDomain": "{{mainDomain}}",
+  "routes": []
+}
