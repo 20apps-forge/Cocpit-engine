@@ -10,6 +10,10 @@ Cocpit is a multi-domain tool orchestration engine: serve tools that live on
 separate domains natively under one main domain — no iframes, no SEO loss,
 no ad-network rejection.
 
+## Implementation plan
+
+> All development phases, scope locks, and agent rules are in [`/notes`](./notes/00-INDEX.md).
+
 ## What is Cocpit?
 
 A request to `vib.tools/tools/grouper` is reverse-proxied by a small edge

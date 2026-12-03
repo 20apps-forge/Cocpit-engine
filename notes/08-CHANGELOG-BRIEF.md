@@ -1,0 +1,46 @@
+> Purpose: Running chronological log of every phase session.
+> Owner: plan (read-only except for the last-updated date)
+> Last updated: 2026-12-03
+
+# Implementation Changelog Brief
+
+## Entry template
+
+```markdown
+## <YYYY-MM-DD> — Phase <NN>: <name>
+- Session goal: <one line>
+- Delivered: <bullets>
+- Not delivered (deferred): <bullets>
+- New open questions: <bullets, links to 99>
+- Next phase recommended: phase-XX
+```
+
+---
+
+## 2026-12-03 — Phase 00: Project brief (BACKFILLED)
+- Session goal: Establish the A-Z single-source-of-truth project brief under `project/`.
+- Delivered: `project/00-INDEX.md` through `project/20-CHANGELOG-BRIEF.md`, root `README.md` update, `project/logs/2026-12-03_project-brief.md`.
+- Not delivered (deferred): Code implementation (deferred to Phases 01-15).
+- New open questions: `OQ-1` through `OQ-10` in `project/19-OPEN-QUESTIONS.md` (aggregated in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md)).
+- Next phase recommended: `phase-01`
+
+## 2026-12-03 — Phase 01: Workspace foundation (BACKFILLED)
+- Session goal: Align root workspace tooling and implement `@cocpit/types` and `@cocpit/config`.
+- Delivered: Root `turbo.json`, `tsconfig.base.json`, `biome.json`, `vitest.config.ts`, `@cocpit/types`, `@cocpit/config` (zod + cosmiconfigSync + env overrides + 12 unit tests).
+- Not delivered (deferred): `.mjs` config support (cosmiconfigSync limitation).
+- New open questions: `OQ-11` in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-02`
+
+## 2026-12-03 — Phase 02: Core engine (BACKFILLED)
+- Session goal: Implement `@cocpit/core` on Hono with CF/Node adapters, HTML rewriter, unit tests, and two runnable examples.
+- Delivered: `packages/core/src/*` (`createEngine`, `resolveRoute`, `proxyRequest`, `rewriteHtml`, `createWorkerHandler`, `serveNode`, `createConsoleLogger`), 21 unit tests, `examples/cloudflare-worker`, `examples/node-express`, `.changeset/core-engine.md` (PR #1 on `feat/core-engine`).
+- Not delivered (deferred): Local/CI `pnpm install` + build/test/lint verification (offline sandbox); CF-native `HTMLRewriter` tests; external CSS/JS rewriting; request timeouts.
+- New open questions: 6 Session 2 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-03`
+
+## 2026-12-03 — Phase 03: Browser SDK (BACKFILLED)
+- Session goal: Implement `@cocpit/sdk`, `createCollector()` in `@cocpit/core`, and `examples/php-site`.
+- Delivered: `packages/sdk/src/*` (`CocpitClient`, singleton API, `auto.ts` IIFE, `Queue`, `sendEvents`, `getSession`, pageview/click/error trackers, 18 unit tests, `size-limit` config), `createCollector()` + `onEvents` hook + 7 collector tests in `@cocpit/core`, `examples/php-site`, `project/11-SDK-REFERENCE.md` (PR #2 on `feat/sdk`).
+- Not delivered (deferred): Local/CI `pnpm install` + build/size-limit/test/lint verification (offline sandbox); retries with backoff; cross-tab session continuity.
+- New open questions: 7 Session 3 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-04`
