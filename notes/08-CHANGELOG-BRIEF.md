@@ -73,3 +73,10 @@
 - Not delivered (deferred): `.github/workflows/ci.yml` `parity` job (MCP token lacks `workflow` scope); `pnpm install`/test/build verification (skipped per user instruction).
 - New open questions: 4 Phase 07 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
 - Next phase recommended: `phase-08`
+
+## 2026-12-03 — Phase 08: Example expansion
+- Session goal: Implement runnable `examples/nextjs-app`, `examples/docker-vps`, and `examples/coolify` with tests and READMEs.
+- Delivered: `examples/nextjs-app/**`, `examples/docker-vps/**`, `examples/coolify/**`, `vitest.config.ts` example test wiring, empty changeset `.changeset/example-expansion.md` (chosen because zero `packages/*` code changed), `project/12-EXAMPLES.md`, `project/07-FEATURES.md`.
+- Not delivered (deferred): Real Coolify deployment verification (documentation only); `pnpm install`/test/build verification (skipped per user instruction).
+- New open questions: 4 Phase 08 items in [`99-OPEN-QUESTIONS.md`](./99-OPEN-QUESTIONS.md).
+- Next phase recommended: `phase-09`

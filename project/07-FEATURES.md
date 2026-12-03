@@ -118,3 +118,9 @@ Implemented in `phase-04`:
 - [ ] Every public API has TSDoc.
 - [ ] Zero Biome lint warnings.
 - [ ] Changeset required for any published-package change.
+
+## Pillar 9 — Examples
+
+- [x] Next.js App Router example (engine + React SDK) — `phase-08`.
+- [x] Docker/VPS example with nginx — `phase-08`.
+- [x] Coolify example with Traefik + Keep-paths-as-is — `phase-08`.

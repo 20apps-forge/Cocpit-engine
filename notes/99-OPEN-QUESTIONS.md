@@ -61,3 +61,7 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] **Parity test coverage for `<video poster>`, `<source srcset>`, `<track src>`, and inline SVG `xlink:href`** — deferred (Phase 07).
 - [ ] **Parity under `br` content-encoding** — deferred to Phase 11 (Phase 07).
 - [ ] **Long-running parity guard** — re-run on CF runtime version bumps via scheduled CI (Phase 07).
+- [ ] **Coolify: "Keep paths as-is" toggle behavior** — needs real-instance verification before Phase 12 (Phase 08).
+- [ ] **`docker-vps`: alternate standalone Dockerfile (non-monorepo)** — not shipped; add if requested (Phase 08).
+- [ ] **`nextjs-app`: evaluate Next.js Edge runtime compatibility** for the engine route (Phase 08).
+- [ ] **Coolify: Traefik-provided TLS renewal** — not covered by example; rely on Coolify defaults (Phase 08).
