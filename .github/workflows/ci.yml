@@ -293,21 +293,40 @@ jobs:
           if mode == "inventory":
               items = get_paths()
               dirs = [""] + [p for p, t in items.items() if t == "tree"]
+              exception = "apps/docs/src/content"
               for d in dirs:
                   prefix = d + "/" if d else ""
+                  actual = sorted(p[len(prefix):] for p in items if p.startswith(prefix) and p != d and "/" not in p[len(prefix):])
+                  if d == exception:
+                      assert prefix + "README.md" not in items and prefix + "MANIFEST.md" not in items
+                      parent = (root / "apps/docs/src/README.md").read_text()
+                      embedded = parent.split("<!-- content-inventory:start -->")[1].split("<!-- content-inventory:end -->")[0]
+                      documented = sorted(re.findall(r"^\| \x60([^\x60]+)\x60 \|", embedded, re.M))
+                      assert actual == documented, (d, actual, documented)
+                      continue
                   for filename in ("README.md", "MANIFEST.md"):
                       assert items.get(prefix + filename) == "blob", prefix + filename
                   manifest = (root / (prefix + "MANIFEST.md")).read_text()
-                  actual = sorted(p[len(prefix):] for p in items if p.startswith(prefix) and p != d and "/" not in p[len(prefix):])
                   documented = sorted(re.findall(r"^\| \x60([^\x60]+)\x60 \|", manifest, re.M))
                   assert actual == documented, (d, actual, documented)
-              for p in items:
-                  if p.startswith("apps/docs/src/content/docs/") and p.endswith(("/README.md", "/MANIFEST.md")):
+              dist = root / "apps/docs/dist"
+              assert (dist / "index.html").is_file(), "docs build output missing"
+              collection = "apps/docs/src/content/docs/"
+              pages = []
+              for p, kind in items.items():
+                  if kind != "blob" or not p.startswith(collection) or not p.endswith((".md",".mdx")):
+                      continue
+                  rel = pathlib.PurePosixPath(p[len(collection):])
+                  if rel.name in ("README.md", "MANIFEST.md"):
                       assert "draft: true" in (root / p).read_text().split("---")[1], p
-              for p in (root / "apps/docs/dist").rglob("index.html"):
-                  assert not re.search(r"/(?:readme|manifest)/index\.html$", str(p), re.I), str(p)
-              print(f"{len(dirs)} exact direct inventories, README coverage and no published internal folder pages PASS")
-          
+                      assert not (dist / rel.with_suffix("") / "index.html").exists(), p
+                  else:
+                      target = dist / rel.parent / "index.html" if rel.stem == "index" else dist / rel.with_suffix("") / "index.html"
+                      assert target.is_file(), str(target)
+                      pages.append(str(rel))
+              assert len(pages) == 30, pages
+              print(f"{len(dirs)-1} exact folder/root README+MANIFEST pairs, one Astro root embedded inventory, {len(pages)} real docs pages and no draft folder pages PASS")
+
           elif mode == "versions":
               pkgs = ["types", "config", "core", "sdk", "react", "cli"]
               archives = sorted((evidence / "packages").glob("*.tgz"))
