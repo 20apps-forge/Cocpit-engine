@@ -11,7 +11,8 @@ COCPIT_ROOT="$PWD"
 DEMO="$(mktemp -d)"
 cd "$DEMO"
 mkdir origin
-printf '<html><head></head><body><img src="/logo.png">Local fixture</body></html>' > origin/index.html
+printf "%s\n" "<html><head></head><body><img src='/logo.svg'>Local fixture</body></html>" > origin/index.html
+printf "%s\n" "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect width='16' height='16' fill='blue'/></svg>" > origin/logo.svg
 python3 -m http.server 8081 --bind 127.0.0.1 --directory origin &
 ORIGIN_PID=$!
 node "$COCPIT_ROOT/packages/cli/dist/index.js" init --json --main-domain http://127.0.0.1:3000
@@ -19,6 +20,6 @@ node "$COCPIT_ROOT/packages/cli/dist/index.js" add-route /tools/fixture http://1
 node "$COCPIT_ROOT/packages/cli/dist/index.js" dev --host 127.0.0.1 --port 3000
 ```
 
-Open `http://127.0.0.1:3000/tools/fixture/`. The local fixture body should contain the rewritten `src="/tools/fixture/logo.png"` and canonical main-domain URL. The image itself is only a path-rewrite fixture; no logo file is supplied. Stop the CLI with Ctrl+C, then stop the fixture server with `kill "$ORIGIN_PID"`. Choose unused ports if either is occupied.
+Open `http://127.0.0.1:3000/tools/fixture/`. The local fixture body should contain the rewritten image path `/tools/fixture/logo.svg` and canonical main-domain URL. The generated SVG is a local path-rewrite fixture. Stop the CLI with Ctrl+C, then stop the fixture server with `kill "$ORIGIN_PID"`. Choose unused ports if either is occupied.
 
 See [CLI Reference](/reference/cli-reference/) and [Config Reference](/reference/config-reference/).
