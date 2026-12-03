@@ -256,6 +256,22 @@ jobs:
             test "$iife" -lt 15360 && test "$esm" -lt 12288 && test "$core" -lt 25600
           }
           run_gate gzip-budget gzip_budget || true
+      - name: Qualify version and final residual gates
+        shell: bash
+        run: |
+          evidence="$PWD/recovery-evidence"
+          test -s "$evidence/status.tsv"
+          run_gate() {
+            local name="$1"
+            shift
+            set +e
+            "$@" > "$evidence/$name.log" 2>&1
+            local rc=$?
+            set -e
+            printf '%s\t%s\n' "$name" "$rc" | tee -a "$evidence/status.tsv"
+            tail -n 80 "$evidence/$name.log"
+            return "$rc"
+          }
           cat > "$RUNNER_TEMP/cocpit-phase02.py" <<'PY'
           import hashlib, html, json, os, pathlib, re, shutil, struct, subprocess, sys, tarfile, tempfile
           from html.parser import HTMLParser
