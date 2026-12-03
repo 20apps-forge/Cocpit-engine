@@ -1,18 +1,28 @@
 {
-  "name": "@cocpit/docs",
+  "name": "@cocpit-docs/docs",
   "version": "0.0.0",
   "private": true,
-  "description": "Cocpit documentation site",
-  "scripts": {},
+  "type": "module",
+  "description": "Cocpit user-facing documentation site built with Astro Starlight.",
+  "scripts": {
+    "generate:reference": "tsx scripts/generate-config-reference.ts",
+    "prebuild": "pnpm generate:reference",
+    "build": "astro build",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
-    "next": "^15.1.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "@astrojs/starlight": "^0.28.0",
+    "@cocpit/config": "workspace:*",
+    "@cocpit/types": "workspace:*",
+    "astro": "^4.16.0"
   },
   "devDependencies": {
-    "typescript": "^5.6.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "@types/node": "^22.10.0"
+    "@types/node": "^22.7.5",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.2"
   }
 }

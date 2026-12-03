@@ -1,11 +1,4 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "jsx": "preserve",
-    "plugins": [{ "name": "next" }],
-    "module": "ESNext",
-    "moduleResolution": "Bundler"
-  },
-  "include": ["next-env.d.ts", "src", ".next/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "extends": "astro/tsconfigs/strict",
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "astro.config.mjs"]
 }
