@@ -35,3 +35,4 @@
 | `features/` | folder | active | Per-feature/module detailed docs |
 | `logs/` | folder | active | Chronological update/fix phase logs |
 | `planning/` | folder | active | Plans, decisions, and roadmaps |
+| `FINAL-RECOVERY-01.md` | file | active | Permanent consolidated recovery record |

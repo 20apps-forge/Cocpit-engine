@@ -32,3 +32,7 @@ Cross-links: [Phase Overview](../02-PHASE-OVERVIEW.md) | [Dependency Graph](../0
 
 # Gaps carried forward
 - [ ] Execute `notes/audit/final-green-run.md` + `pnpm changeset version` + local `git tag -a v0.1.0 -m "v0.1.0 freeze"`.
+
+## Approved consolidated recovery amendment (2026-12-04)
+
+See [FINAL-RECOVERY-01](../FINAL-RECOVERY-01.md). User approved a single cross-package recovery scope for existing v0.1 defects and acceptance gaps. All existing acceptance gates remain open until evidence passes; publication and live deployment forbidden.
