@@ -111,3 +111,6 @@ Exact tested 6171049bad8055f07d50795dd3ce6bce857223d1/tree 11126ed70d08df8d67b1f
 
 ### Corrected Astro/Changesets residuals
 Removed only the two invalid newly introduced direct root Markdown files; retained 114 complete pairs and full embedded exception inventory in parent README. Explicit strict inventory gate verifies all 30 real generated docs pages, so absence of dist cannot pass. Changesets ignore now uses eight exact private package names; no changes to version, dependency lock, public registry, tests or app logic. Await exact hosted qualification.
+
+### Phase 02 public documentation reconciliation
+Updated stale version references and registry-install examples in public guides to unpublished 0.1.0 and local built workspace usage. Corrected root documentation API and linked actual existing references/examples; no implied SEO, ad-network or deployment guarantees. No behavior changes.

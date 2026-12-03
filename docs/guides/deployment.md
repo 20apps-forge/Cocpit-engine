@@ -1,6 +1,9 @@
 # Deployment
 
-- `cloudflare.md` — Cloudflare Workers (coming soon)
-- `docker.md` — Self-hosted Docker (coming soon)
-- `vps.md` — VPS + Nginx (see `infrastructure/nginx/cocpit.conf`)
-- `coolify.md` — Coolify (see `infrastructure/coolify/deployment.md`)
+The candidate is qualified locally on hosted CI only. Live deployment requires separate approval. See the actual example instructions:
+
+- [Cloudflare Worker](../../examples/cloudflare-worker/README.md)
+- [Docker / VPS](../../examples/docker-vps/README.md)
+- [Coolify](../../examples/coolify/README.md)
+
+CLI `prepare` generates configuration; it does not deploy.

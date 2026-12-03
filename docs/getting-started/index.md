@@ -1,32 +1,10 @@
 # Getting Started
 
-## Installation
+Version 0.1.0 is an unpublished candidate. From the repository root, use the pinned pnpm version and run:
 
 ```bash
-pnpm add @cocpit/core @cocpit/config
+pnpm install --frozen-lockfile
+pnpm build
 ```
 
-## Minimal setup
-
-1. Create `cocpit.config.ts`:
-
-```ts
-import { defineConfig } from '@cocpit/config';
-
-export default defineConfig({
-  routes: [
-    { path: '/tools/seo', target: 'https://seo.example.com' },
-  ],
-});
-```
-
-2. Create the engine:
-
-```ts
-import { createEngine } from '@cocpit/core';
-import config from './cocpit.config';
-
-const engine = createEngine(config);
-```
-
-3. Deploy to your target — see `docs/deployment/`.
+Use the local workspace examples and built packages. See [installation](../../apps/docs/src/content/docs/getting-started/installation.md), [first route](../../apps/docs/src/content/docs/getting-started/first-route.md) and [configuration](../../apps/docs/src/content/docs/reference/config-reference.md) for exact usage. The engine factory accepts an options object: `createEngine({ config })`. No registry installation or live deployment is implied.
