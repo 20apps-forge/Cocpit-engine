@@ -230,3 +230,108 @@ describe("createEngine hardening", () => {
     expect(res.headers.get("x-request-id")).toBeTruthy();
   });
 });
+
+describe("createEngine security & cookies", () => {
+  it("strips Domain from Set-Cookie in default scoped mode", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response("ok", {
+        status: 200,
+        headers: {
+          "content-type": "text/plain",
+          "set-cookie": "session=abc; Domain=grouper.vib.tools; Path=/",
+        },
+      }),
+    );
+
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.headers.get("set-cookie")).toBe("session=abc; Path=/");
+  });
+
+  it("rewrites Set-Cookie Domain to .vib.tools in scoped-parent mode", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response("ok", {
+        status: 200,
+        headers: {
+          "content-type": "text/plain",
+          "set-cookie": "session=abc; Domain=grouper.vib.tools; Path=/",
+        },
+      }),
+    );
+
+    const engine = createEngine({
+      config: {
+        mainDomain: "https://vib.tools",
+        routes: [
+          {
+            path: "/tools/grouper",
+            target: "https://grouper.vib.tools",
+            cookies: { mode: "scoped-parent" },
+          },
+        ],
+      },
+      runtime: "node",
+    });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.headers.get("set-cookie")).toBe("session=abc; Domain=.vib.tools; Path=/");
+  });
+
+  it("preserves X-Frame-Options: DENY from origin", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response("ok", {
+        status: 200,
+        headers: { "content-type": "text/plain", "x-frame-options": "DENY" },
+      }),
+    );
+
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
+  });
+
+  it("rewrites CSP script-src when route.rewriteCsp is true", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response("ok", {
+        status: 200,
+        headers: {
+          "content-type": "text/plain",
+          "content-security-policy": "script-src 'self' /app.js",
+        },
+      }),
+    );
+
+    const engine = createEngine({
+      config: {
+        mainDomain: "https://vib.tools",
+        routes: [
+          {
+            path: "/tools/grouper",
+            target: "https://grouper.vib.tools",
+            rewriteCsp: true,
+          },
+        ],
+      },
+      runtime: "node",
+    });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.headers.get("content-security-policy")).toBe(
+      "script-src 'self' /tools/grouper/app.js",
+    );
+  });
+
+  it("leaves CSP untouched when route.rewriteCsp is omitted", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response("ok", {
+        status: 200,
+        headers: {
+          "content-type": "text/plain",
+          "content-security-policy": "script-src 'self' /app.js",
+        },
+      }),
+    );
+
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
+    expect(res.headers.get("content-security-policy")).toBe("script-src 'self' /app.js");
+  });
+});

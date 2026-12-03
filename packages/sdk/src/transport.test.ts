@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { signHmac } from "../../core/src/collector/hmac";
 import { sendEvents } from "./transport";
 
 describe("sendEvents", () => {
@@ -79,5 +80,35 @@ describe("sendEvents", () => {
     });
 
     expect(ok).toBe(false);
+  });
+
+  it("signs with HMAC headers and skips sendBeacon when hmac is configured", async () => {
+    const sendBeaconImpl = vi.fn().mockReturnValue(true);
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    const hmac = { keyId: "k1", secret: "super-secret-key-at-least-16-bytes" };
+
+    const ok = await sendEvents([{ id: "1" }], {
+      endpoint: "/api/collect",
+      sendBeaconImpl,
+      fetchImpl,
+      hmac,
+    });
+
+    expect(ok).toBe(true);
+    expect(sendBeaconImpl).not.toHaveBeenCalled();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+    const init = fetchImpl.mock.calls[0]?.[1] as RequestInit;
+    const headers = init.headers as Record<string, string>;
+    expect(headers["x-cocpit-key-id"]).toBe("k1");
+    expect(headers["x-cocpit-timestamp"]).toMatch(/^\d+$/);
+    expect(headers["x-cocpit-signature"]).toMatch(/^[0-9a-f]{64}$/);
+
+    const coreSig = await signHmac({
+      config: hmac,
+      body: String(init.body),
+      timestamp: Number(headers["x-cocpit-timestamp"]),
+    });
+    expect(headers["x-cocpit-signature"]).toBe(coreSig.signature);
   });
 });
