@@ -1,4 +1,7 @@
 > Purpose: Aggregated open questions from project/19-OPEN-QUESTIONS.md organized by urgency.
+
+> **Current status (S06 owner-authorized integration, 2026-12-04):** Phase 01/02 technical acceptance closed at CI 47232024221. PR #5 merged into main at 926f664c1127e9c69421abc77ab4074ce5011efd. D01–D08 explicitly deferred; independent review requirement replaced by owner authorization. Automatic main CI 47235682442 in progress at freeze observation; external live acceptance pending; production NO-GO. Earlier OPEN/BLOCKED and pre-merge statements below are historical. See [integrated main freeze](BASELINE/2026-12-04_S06_MAIN_INTEGRATION_FREEZE.md). Actual accepted archive status.tsv has 36 successful unique rows (historical summary: 35/35).
+
 > Owner: plan (read-only except for the last-updated date)
 > Last updated: 2026-12-03
 
@@ -110,3 +113,8 @@ Aggregated from `project/19-OPEN-QUESTIONS.md` without resolving or closing item
 - [ ] Baseline drift: re-run `pnpm bench:update-baseline` on a clean CI runner before v0.2 planning.
 - [ ] Documentation drift: `apps/docs` must be re-built and re-tested before v0.2 planning.
 - [ ] Deferred features list — re-prioritize for v0.2 with explicit scope locks per phase.
+
+
+## Owner disposition — S06 (2026-12-04)
+D01 automatic SDK injection (explicit host integration remains); D02 arbitrary custom HTML injection; D03 generic authentication/CORS middleware; D04 CLI live deploy (prepare-only retained); D05 automatic SSRF protection beyond existing operator-owned upstream policy; D06 full JavaScript rewriting (limited current support); D07 general-purpose caching; D08 production analytics backend (local/dev dashboard retained). Deferred, not implemented or accepted as production features. No source changes authorized.
+Historical questions remain for future product scope, not blockers to the owner-authorized current integration. Live verification remains an outstanding production gate. See the integrated main freeze linked above.

@@ -1,5 +1,8 @@
 # FINAL-RECOVERY-01 — permanent technical record
 
+> **Current status (S06 owner-authorized integration, 2026-12-04):** Phase 01/02 technical acceptance closed at CI 47232024221. PR #5 merged into main at 926f664c1127e9c69421abc77ab4074ce5011efd. D01–D08 explicitly deferred; independent review requirement replaced by owner authorization. Automatic main CI 47235682442 in progress at freeze observation; external live acceptance pending; production NO-GO. Earlier OPEN/BLOCKED and pre-merge statements below are historical. See [integrated main freeze](../notes/BASELINE/2026-12-04_S06_MAIN_INTEGRATION_FREEZE.md). Actual accepted archive status.tsv has 36 successful unique rows (historical summary: 35/35).
+
+
 Approved 2026-12-04. Existing Phase 15 consolidated recovery; no new phase. Source 529d3c6e15d2e089429655be146a248603b7990a, tree 552e95237c45dbb9b511c8ce1852176de7797cc6; branch final-recovery-01. See [scope register](../notes/FINAL-RECOVERY-01.md) for F01–F18, evidence and exact path-level gates.
 
 Current state: initial scope registered, main unchanged. CI 47178198580 and Release 47178198559 failed frozen install. Importer comparison found 13/15 manifest discrepancies (including missing dashboard and coolify importers); complete workspace regeneration is required. No application implementation change or runtime qualification yet. Preserve all APIs and tests. No publishing, deployment, paid resources or force push. Update this record with actual changes and evidence in each application change commit. Final acceptance is OPEN.
@@ -225,3 +228,26 @@ Scope vs Phase02 entry: 278 changed paths, zero outside 289-path allowlist; 43 o
 
 ### Resume
 Continue existing S06 only from latest documentation-only descendant of 6fdfdf73..., on final-recovery-01. Read this checkpoint before earlier historical OPEN/BLOCKED statements; do not reopen R15/R18. Review PR, obtain product decisions and separate live-test authorization, fulfill applicable checks, then guarded merge and final main freeze. No source, test, lock, workflow or immutable baseline changes in S06 reconciliation. No publish/release/tag/deploy/paid resource/force push. No claim that production or main integration is complete.
+
+
+## S06 owner-authorized main integration — verified 2026-12-04 (Asia/Dhaka)
+
+**Main integration COMPLETE; frozen integrated technical source; main CI terminal acceptance pending; production NO-GO.** The owner explicitly accepted implemented v0.1.0, deferred D01–D08, replaced the independent-review gate with owner-authorized technical integration, and moved external live acceptance after integration. This supersedes previous review/sequencing requirements only. Zero independent approvals; no human review claimed. PR #5 [merged](https://github.com/20apps-forge/Cocpit-engine/pull/5) using merge commit (history preserved); exact expected base and head confirmed and prospective merge tree verified before merge. No self-approval, force push, publish, tag, release or deployment.
+
+| Identity | Exact value |
+| --- | --- |
+| Old main | 529d3c6e15d2e089429655be146a248603b7990a |
+| Integrated PR head | a0f03f41a9b3e128f63c502a056fd63fcb618f3b |
+| Integrated main commit | 926f664c1127e9c69421abc77ab4074ce5011efd |
+| Integrated tree | b587dc61762bffb3bc79ffe0c55999b2a886ab85 |
+| Exact CI-tested source | 6988a9eb8a49572e7aca0764bf62e4f68797b2f4 |
+| CI-tested tree | 70930707a7e06527c72dffe40bfea86e5a3a040a |
+| Scope-lock documentation child | f348fcfedfd19614bc72ff1146f873accec27331 |
+
+Post-merge verification: PR closed and merged; main at exact merge commit before documentation freeze; actual tree equals review tree. Merge parents old main and exact PR head. Complete non-truncated inventory: 645 blobs, 114 directories, 759 entries. Compared with accepted tested tree, 14 changed paths, all Markdown; no executable/source, tests, dependencies or workflow drift. Prior technical CI 47232024221 SUCCESS, 279/279 tests, 40/40 native parity, 13/13 builds, 18/18 typecheck, 3/3 Docker; 36 unique successful archive status rows (earlier summary 35/35). Original CI artifacts remain independently verified as previously recorded. No tag/release existed after merge. Main protection detail endpoint 403; rulesets list empty and PR clean/mergeable, no required check reported as blocking; no bypass was performed.
+
+### Explicit deferred contracts (owner decision)
+D01 automatic SDK injection (explicit host integration remains); D02 arbitrary custom HTML injection; D03 generic authentication/CORS middleware; D04 CLI live deploy (prepare-only retained); D05 automatic SSRF protection beyond existing operator-owned upstream policy; D06 full JavaScript rewriting (limited current support); D07 general-purpose caching; D08 production analytics backend (local/dev dashboard retained). Deferred, not implemented or accepted as production features. No source changes authorized.
+
+### Main CI and continuation
+Automatic main-push [CI 47235682442](https://github.com/20apps-forge/Cocpit-engine/actions/runs/47235682442), attempt 1, exact merge SHA 926f664c1127e9c69421abc77ab4074ce5011efd; observed in_progress (check 144714037783, docker-smoke 144714038155, matched-performance 144714038292, all in_progress at observation). This is not a PASS claim. No manually triggered rerun. The dated immutable snapshot freezes the integrated source, with CI status as observed; append terminal evidence to ordinary resume records/new dated snapshot after actual completion, never rewrite this freeze. Subsequent documentation-only freeze commit uses [skip ci], not a waiver of main CI. Future session: start from latest main documentation descendant of 926f664c1127e9c69421abc77ab4074ce5011efd, verify diff against integrated source and current run status, preserve accepted CI artifacts; if main CI fails, audit exact failure first without automatic source edits or blind reruns. External live qualification separately authorized, production remains NO-GO until satisfied. No new implementation phase. See notes/BASELINE/2026-12-04_S06_MAIN_INTEGRATION_FREEZE.md for immutable source identity and complete Git inventory.
