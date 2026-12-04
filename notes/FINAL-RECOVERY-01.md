@@ -278,3 +278,39 @@ D01 automatic SDK injection (explicit host integration remains); D02 arbitrary c
 
 ### Main CI and continuation
 Automatic main-push [CI 47235682442](https://github.com/20apps-forge/Cocpit-engine/actions/runs/47235682442), attempt 1, exact merge SHA 926f664c1127e9c69421abc77ab4074ce5011efd; observed in_progress (check 144714037783, docker-smoke 144714038155, matched-performance 144714038292, all in_progress at observation). This is not a PASS claim. No manually triggered rerun. The dated immutable snapshot freezes the integrated source, with CI status as observed; append terminal evidence to ordinary resume records/new dated snapshot after actual completion, never rewrite this freeze. Subsequent documentation-only freeze commit uses [skip ci], not a waiver of main CI. Future session: start from latest main documentation descendant of 926f664c1127e9c69421abc77ab4074ce5011efd, verify diff against integrated source and current run status, preserve accepted CI artifacts; if main CI fails, audit exact failure first without automatic source edits or blind reruns. External live qualification separately authorized, production remains NO-GO until satisfied. No new implementation phase. See notes/BASELINE/2026-12-04_S06_MAIN_INTEGRATION_FREEZE.md for immutable source identity and complete Git inventory.
+
+
+## S06 consolidated final performance and production qualification — owner-approved scope lock
+2026-12-04: exact base a8ed123e778605ed8d29b44b38d2ca582ec824d3, tree 6968b20ccaf9ef2978a76b87de124db080cb76d3, 646 blobs / 760 recursive entries verified. Main CI 47235682442 failed bench only (35/36); accepted 47232024221 preserved. F01 environment-sensitive strict timing; F02 sample completeness; F03 stale B reference; F04 gate inventory; F05 semantic package comparison; F06–F08 live acceptance; F09 evidence closeout. One consolidated patch and necessary automatic qualification, no new phase/branch/PR. No relaxation, baseline reset, sample reduction, ignored mandatory gate or app changes. Only separate shared timing from required absolute gate if suitable controlled infrastructure verified; otherwise retain strict gate, report blocker. Existing frozen thresholds, measurement fixtures, packages, apps, examples, Docker, lockfile, tests, release/deploy workflows and prior immutable records read-only. D01–D08 deferred. Temporary isolated owner-controlled free-tier staging only, no production cutover/publication/tag/paid resources, no personal PC runner or untrusted PR on self-hosted. No final freeze until actual acceptance. Exact maximum 29 paths (not mandatory to change all):
+
+- `.github/workflows/ci.yml`
+- `scripts/bench/run-all.ts`
+- `scripts/bench/report.ts`
+- `scripts/bench/qualification.mjs`
+- `scripts/bench/qualification.test.mjs`
+- `scripts/bench/matched-qualification.py`
+- `scripts/bench/matched-qualification.test.py`
+- `scripts/s06-live-acceptance.mjs`
+- `scripts/s06-live-acceptance.test.mjs`
+- `notes/FINAL-RECOVERY-01.md`
+- `notes/001_PRODUCTION_FORENSIC_AUDIT.md`
+- `notes/002_PRODUCTION_UPDATE_ROADMAP.md`
+- `notes/003_PHASE_PROGRESS_LOG.md`
+- `notes/004_ERROR_HANDLING_AUDIT.md`
+- `notes/005_ACTUAL_IMPLEMENTATION_LEDGER.md`
+- `notes/006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md`
+- `notes/007_FINAL_ACCEPTANCE_AND_RESUME.md`
+- `notes/01-CURRENT-STATE.md`
+- `notes/99-OPEN-QUESTIONS.md`
+- `notes/audit/known-issues.md`
+- `notes/BASELINE/MANIFEST.md`
+- `project/FINAL-RECOVERY-01.md`
+- `project/19-OPEN-QUESTIONS.md`
+- `scripts/MANIFEST.md`
+- `scripts/bench/MANIFEST.md`
+- `scripts/bench/README.md`
+- `.github/workflows/README.md`
+- `docs/BENCHMARKS.md`
+- `notes/BASELINE/2026-12-04_S06_FINAL_ACCEPTANCE_FREEZE.md`
+
+Implementation order: preserve CI evidence; sample/percentile validation, exact current SHA/tree ABBA, explicit inventory and artifact validation, focused tests, bounded execution, actual live matrix only on verified infrastructure, reconcile records and report truthful GO/NO-GO. No new source paths without scope amendment. Historical accepted/failing archives retained; no repeat of old CI. 
