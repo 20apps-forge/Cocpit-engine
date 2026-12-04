@@ -1,5 +1,8 @@
 # 003 — Phase progress and implementation log
 
+> **Current status (S06, 2026-12-04):** Phase 01/02 technical acceptance closed at CI 47232024221. Historical OPEN/BLOCKED statements below describe earlier checkpoints, not current status. Main integration, independent review, applicable external verification and product decisions remain open. See [latest S06 acceptance/resume record](007_FINAL_ACCEPTANCE_AND_RESUME.md) and the immutable Phase 02 freeze. Actual archived status.tsv contains 36 unique successful rows (historical summary: 35/35).
+
+
 Baseline 48dc857595be7088296cc21c23449f78463fd256/fc32de6b75a7d45afef1b94e22f62e5318b5acb5. Historical original phases 00–01 DONE, 02–15 DONE-WITH-GAPS. S01 initial scope/S02 diagnostic complete for previous candidate; S03 partial repair; S04–S06 open. Existing prior fixes are not completion of the two planned patches.
 
 | Planned work | Status | Completed | Next |

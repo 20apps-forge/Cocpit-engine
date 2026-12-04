@@ -1,5 +1,8 @@
 # 002 — A–Z production update roadmap
 
+> **Current status (S06, 2026-12-04):** Phase 01/02 technical acceptance closed at CI 47232024221. Historical OPEN/BLOCKED statements below describe earlier checkpoints, not current status. Main integration, independent review, applicable external verification and product decisions remain open. See [latest S06 acceptance/resume record](007_FINAL_ACCEPTANCE_AND_RESUME.md) and the immutable Phase 02 freeze. Actual archived status.tsv contains 36 unique successful rows (historical summary: 35/35).
+
+
 Existing FINAL-RECOVERY-01, Phase 15 amendment. Phase 01/02 here are user-requested names for PATCH-01/PATCH-02, not new feature phases. Two planned patches, no guarantee that no residual bug remains. No repeated approvals for already approved in-scope fixes.
 
 ## Phase 01 / PATCH-01 — all known defects and gaps

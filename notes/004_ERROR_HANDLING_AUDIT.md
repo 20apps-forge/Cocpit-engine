@@ -1,5 +1,8 @@
 # 004 — Error handling inventory
 
+> **Current status (S06, 2026-12-04):** Phase 01/02 technical acceptance closed at CI 47232024221. Historical OPEN/BLOCKED statements below describe earlier checkpoints, not current status. Main integration, independent review, applicable external verification and product decisions remain open. See [latest S06 acceptance/resume record](007_FINAL_ACCEPTANCE_AND_RESUME.md) and the immutable Phase 02 freeze. Actual archived status.tsv contains 36 unique successful rows (historical summary: 35/35).
+
+
 Source 48dc857595be7088296cc21c23449f78463fd256. Implementation is not blanket acceptance.
 
 | Exact source path | Existing behavior | Evidence / remaining |

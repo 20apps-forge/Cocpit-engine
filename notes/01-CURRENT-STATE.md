@@ -1,4 +1,7 @@
 > Purpose: Factual snapshot of the repository's current packages, examples, apps, tooling, deferrals, and command verification status.
+
+> **Current status (S06, 2026-12-04):** Phase 01/02 technical acceptance closed at CI 47232024221. Historical OPEN/BLOCKED statements below describe earlier checkpoints, not current status. Main integration, independent review, applicable external verification and product decisions remain open. See [latest S06 acceptance/resume record](007_FINAL_ACCEPTANCE_AND_RESUME.md) and the immutable Phase 02 freeze. Actual archived status.tsv contains 36 unique successful rows (historical summary: 35/35).
+
 > Owner: plan (read-only except for the last-updated date)
 > Last updated: 2026-12-03
 

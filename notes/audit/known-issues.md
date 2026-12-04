@@ -1,5 +1,8 @@
 # Known Issues & Deferred Verification
 
+> **Current status (S06, 2026-12-04):** Phase 01/02 technical acceptance closed at CI 47232024221. Historical OPEN/BLOCKED statements below describe earlier checkpoints, not current status. Main integration, independent review, applicable external verification and product decisions remain open. See [latest S06 acceptance/resume record](../007_FINAL_ACCEPTANCE_AND_RESUME.md) and the immutable Phase 02 freeze. Actual archived status.tsv contains 36 unique successful rows (historical summary: 35/35).
+
+
 ## Verification deferred per GitHub-only implementation pass
 
 - **Workspace build, tests, lint, typecheck, size-limit, and benchmarks:** Deferred until run in an online environment with npm registry access or updated `.github/workflows/{ci,bench}.yml`.
