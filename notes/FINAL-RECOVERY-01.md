@@ -385,3 +385,25 @@ Initial external gzip/deflate client reads failed TypeError: terminated; br HTTP
 
 ### Proposed minimum exact scope amendment — NOT YET APPROVED
 Technical write candidates only: packages/core/src/proxy.ts; packages/core/src/engine.ts; packages/core/src/proxy.test.ts; packages/core/src/engine.test.ts; examples/node-express/__tests__/integration.test.ts; scripts/bench/matched-qualification.py; scripts/bench/matched-qualification.test.py. Last two necessary only to reconcile the existing A/B generated-output identity contract (currently permits SDK dist differences only) with an explicitly authorized core fix; inventory exact generated core artifact names/hashes, allow only measured and explained core outputs, keep all immutable benchmark sources, fixtures, lockfile, sizes, absolute limits, ABBA sequence, 37 mandatory gates and raw validation unchanged. No general allowlist weakening. Reproduce with native HTTP loopback and real adapter under pinned Node20; normalize stale wire encoding and length only at verified native-decoding boundary, before response stamping, preserve raw Worker and custom/mocked response decompression semantics, unknown/mixed encodings, HEAD/bodyless status, binary streaming, headers/security, errors/cancellation. Do not blindly strip headers or merely force Accept-Encoding identity; test gzip/deflate/br, supported stacked encoding contract if applicable, unknown/unsupported raw encoding, identity, non-GET, redirect and no-body behavior. Existing tests preserved; add focused true HTTP regression. One fresh strict 37-gate qualification is necessary after any approved executable change, not a timing-only retry; rerun exact impacted live acceptance on free staging and retain both prior failed and accepted evidence. No new phase, branch, PR, dependency, feature, release or tag. Current approved documentation scope only updated; source amendment requires owner approval per prior S06 instructions. Final accepted freeze forbidden until defect closed, required gates accepted and owner cleanup verified. Production NO-GO. User to delete both temporary Render services manually via dashboard; currently still LIVE, not claimed cleaned. Evidence bundle Cocpit-S06-render-live-evidence.zip SHA256 bf54925e0302a09370454323dd81dc384faad11705cf410d0ffd4c6cbefd2cec (prior evidence archive plus sanitized provider/client result transcription and SHA256SUMS, ZIP integrity verified). No new GitHub CI triggered in this test wave.
+
+
+## S06-F12 owner-approved exact scope lock — 2026-12-04
+Base 7508586661166807157baf7603fd2d49b802e561, tree baa0436e66fb14c55f1adae2ab3976172d68f059, 652 files/114 directories/766 entries. Historical accepted CI 47250595855, technical cbd92b04c5a19bf3ccef6c3016f18897c32a10c0. Owner approves consolidated F12 only: verified native Node transport metadata correction before stamping; retain raw Worker/custom semantics, all original APIs and HTTP contracts; actual native HTTP regression under Node20.20.2; strict generated artifact mapping, no blanket core allowance, preserve ABBA/37 gates/all limits/workload/lock. One necessary fresh CI; no timing-only retry. Existing AC-02 free staging may be safely reused with exact provenance; otherwise replacement after manual cleanup. Cloudflare Free owner-confirmed; clean task resources. Final freeze conditional on all CI/live and Render manual cleanup verification. No new phase, branch, PR, workflow, dependencies, public API, production deploy, publication, tag or version. D01-D08 remain deferred. Exact 17 paths (the final freeze conditional):
+- packages/core/src/proxy.ts
+- packages/core/src/engine.ts
+- packages/core/src/proxy.test.ts
+- packages/core/src/engine.test.ts
+- examples/node-express/__tests__/integration.test.ts
+- scripts/bench/matched-qualification.py
+- scripts/bench/matched-qualification.test.py
+- notes/FINAL-RECOVERY-01.md
+- notes/003_PHASE_PROGRESS_LOG.md
+- notes/005_ACTUAL_IMPLEMENTATION_LEDGER.md
+- notes/006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md
+- notes/007_FINAL_ACCEPTANCE_AND_RESUME.md
+- notes/01-CURRENT-STATE.md
+- project/FINAL-RECOVERY-01.md
+- scripts/bench/README.md
+- notes/BASELINE/MANIFEST.md
+- notes/BASELINE/2026-12-04_S06_FINAL_ACCEPTANCE_FREEZE.md
+The rendered approval's examples/node-express/**tests**/integration.test.ts denotes the existing __tests__ path from the preceding exact plan; no wildcard scope. All other paths read-only. No executable edits before this lock. Production NO-GO.
