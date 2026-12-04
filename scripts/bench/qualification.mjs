@@ -178,6 +178,174 @@ export function validateEvidence(directory, sha, tree) {
   );
 }
 
+export const PERFORMANCE_GATES = ["bench", "benchmark-report"];
+export const FUNCTIONAL_GATES = REQUIRED_GATES.filter((name) => !PERFORMANCE_GATES.includes(name));
+const A_SHA = "f64e49a871e7771f22e065a386567b0ad0eccc01";
+const A_TREE = "5da983be149b37311d91c4ef0942474a7af3ffba";
+
+function digest(raw) {
+  return createHash("sha256").update(raw).digest("hex");
+}
+
+function readJson(directory, name) {
+  return JSON.parse(readFileSync(resolve(directory, name), "utf8"));
+}
+
+function verifyProvenance(directory, identity) {
+  const lines = readFileSync(resolve(directory, "provenance.txt"), "utf8").split("\n");
+  assert.deepEqual(lines.slice(0, 4), [
+    `commit=${identity.sha}`,
+    `tree=${identity.tree}`,
+    `run=${identity.run}`,
+    `attempt=${identity.attempt}`,
+  ]);
+}
+
+function verifyGates(directory, expected) {
+  const rows = validateGateInventory(
+    readFileSync(resolve(directory, "status.tsv"), "utf8"),
+    expected,
+  );
+  for (const [name, code] of rows) {
+    assert.ok(statSync(resolve(directory, `${name}.log`)).isFile());
+    assert.equal(code, 0, `Mandatory gate failed: ${name}`);
+  }
+  return rows;
+}
+
+export function validateJobResults(jobs) {
+  assert.deepEqual(Object.keys(jobs).sort(), ["check", "docker-smoke", "matched-performance"]);
+  for (const job of Object.values(jobs)) {
+    assert.equal(job.result, "success");
+  }
+}
+
+export function validateMatchedEvidence(directory, identity, baseline, config) {
+  verifyProvenance(directory, identity);
+  const runner = readJson(directory, "runner.json");
+  assert.equal(runner.workflow, identity.sha);
+  assert.equal(runner.workflow_tree, identity.tree);
+  assert.equal(runner.node, "v20.20.2");
+  assert.equal(runner.pnpm, "9.15.0");
+  const comparison = readJson(directory, "comparison.json");
+  assert.equal(comparison.sequence, "ABBA");
+  assert.equal(comparison.complete, true);
+  assert.equal(comparison.environment_pass, true);
+  assert.equal(comparison.candidate_pass, true);
+  const base = baseline.baselines;
+  const tol = baseline.tolerance;
+  const limits = {
+    "cold.p50": base.coldStartNode.p50Ms * tol.coldStartP50Multiplier,
+    "node.p50": base.latencyNode.p50Ms * tol.latencyNodeP50Multiplier,
+    "node.p95": base.latencyNode.p95Ms * tol.latencyNodeP95Multiplier,
+    "cf.p50": base.latencyCf.p50Ms * tol.latencyCfP50Multiplier,
+    "cf.p95": base.latencyCf.p95Ms * tol.latencyCfP95Multiplier,
+  };
+  assert.deepEqual(comparison.limits, limits);
+  assert.deepEqual(readJson(directory, "frozen-thresholds.json"), baseline);
+  assert.deepEqual(
+    comparison.samples.map((row) => row.label),
+    ["1-A", "2-B", "3-B", "4-A"],
+  );
+  const hashes = new Set();
+  for (const row of comparison.samples) {
+    const arm = row.label.at(-1);
+    const source = arm === "A" ? A_SHA : identity.sha;
+    const tree = arm === "A" ? A_TREE : identity.tree;
+    assert.equal(row.arm, arm);
+    assert.equal(row.source, source);
+    assert.equal(row.tree, tree);
+    assert.equal(row.exit, 0);
+    const raw = readFileSync(resolve(directory, `${row.label}-raw.json`));
+    assert.equal(digest(raw), row.raw_sha256);
+    assert.ok(!hashes.has(row.raw_sha256), "Duplicate raw measurement");
+    hashes.add(row.raw_sha256);
+    const run = JSON.parse(raw);
+    assert.match(run.commit, /^[0-9a-f]{7,40}$/);
+    assert.ok(source.startsWith(run.commit));
+    assert.equal(run.node, "v20.20.2");
+    assert.equal(run.platform, "linux-x64");
+    assert.ok(["ok", "warning"].includes(run.status));
+    assert.equal(
+      validateAbsolute(run, baseline, config),
+      false,
+      `Absolute qualification failed: ${row.label}`,
+    );
+    assert.deepEqual(row.absolute_failures, []);
+    assert.deepEqual(row.size_failures, []);
+    assert.deepEqual(row.metrics, {
+      "cold.p50": run.coldStartNode.p50Ms,
+      "node.p50": run.latencyNode.p50Ms,
+      "node.p95": run.latencyNode.p95Ms,
+      "cf.p50": run.latencyCf.p50Ms,
+      "cf.p95": run.latencyCf.p95Ms,
+    });
+    assert.ok(statSync(resolve(directory, `${row.label}.log`)).size > 0);
+  }
+  return verifyGates(directory, PERFORMANCE_GATES);
+}
+
+export function validateFunctionalEvidence(directory, identity) {
+  verifyProvenance(directory, identity);
+  for (const name of [
+    "BENCHMARKS.md",
+    "packed-versions.json",
+    "changeset-plan.json",
+    "test-inventory.txt",
+  ]) {
+    assert.ok(statSync(resolve(directory, name)).size > 0);
+  }
+  return verifyGates(directory, FUNCTIONAL_GATES);
+}
+
+export function validateDockerEvidence(directory, identity) {
+  verifyProvenance(directory, identity);
+  for (const name of ["docker", "examples-docker-vps", "examples-coolify"]) {
+    const state = readJson(directory, `${name}-state.json`);
+    assert.equal(state.Running, true);
+    assert.equal(state.OOMKilled, false);
+    const body = readFileSync(resolve(directory, `${name}-body.html`), "utf8");
+    assert.ok(body.includes("/tools/grouper/logo.png"));
+    for (const suffix of ["build.log", "runtime.log", "probe.log"]) {
+      assert.ok(statSync(resolve(directory, `${name}-${suffix}`)).isFile());
+    }
+  }
+}
+
+export function validateCombinedEvidence(directory, identity, jobs) {
+  validateJobResults(jobs);
+  const functional = resolve(directory, "functional");
+  const performance = resolve(directory, "performance");
+  const docker = resolve(directory, "docker");
+  const baselineRaw = readFileSync(new URL("./baselines.json", import.meta.url));
+  const configRaw = readFileSync(new URL("./size-limit.config.json", import.meta.url));
+  assert.deepEqual(readFileSync(resolve(performance, "frozen-baselines.raw.json")), baselineRaw);
+  assert.deepEqual(readFileSync(resolve(performance, "frozen-size-config.raw.json")), configRaw);
+  const rows = [
+    ...validateFunctionalEvidence(functional, identity),
+    ...validateMatchedEvidence(
+      performance,
+      identity,
+      JSON.parse(baselineRaw),
+      JSON.parse(configRaw),
+    ),
+  ];
+  validateDockerEvidence(docker, identity);
+  assert.ok(statSync(resolve(performance, "BENCHMARKS.md")).size > 0);
+  const gates = validateGateInventory(rows.map(([name, code]) => `${name}\t${code}`).join("\n"));
+  assert.equal(gates.size, REQUIRED_GATES.length);
+  return gates;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  validateEvidence(process.argv[2], process.argv[3], process.argv[4]);
+  const [mode, directory, sha, tree, run, attempt] = process.argv.slice(2);
+  const identity = { sha, tree, run, attempt };
+  if (mode === "--functional") {
+    validateFunctionalEvidence(directory, identity);
+  } else if (mode === "--aggregate") {
+    const gates = validateCombinedEvidence(directory, identity, JSON.parse(process.env.NEEDS_JSON));
+    process.stdout.write(`${gates.size}/${REQUIRED_GATES.length} mandatory logical gates PASS\n`);
+  } else {
+    validateEvidence(process.argv[2], process.argv[3], process.argv[4]);
+  }
 }

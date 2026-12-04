@@ -27,12 +27,27 @@ def snapshot():
     return result
 
 
+def strict_blocks(results):
+    assert [row["label"] for row in results] == ["1-A", "2-B", "3-B", "4-A"], "Incomplete ABBA"
+    for row in results:
+        assert row["arm"] == row["label"][-1]
+        assert type(row["exit"]) is int and row["exit"] in (0, 1)
+    return tuple(all(row["exit"] == 0 and not row["absolute_failures"] and not row["size_failures"]
+                     for row in results if row["arm"] == arm) for arm in ("A", "B"))
+
+
 def main():
     tmp = pathlib.Path(os.environ["RUNNER_TEMP"])
     ev.mkdir(exist_ok=True)
     save("runner.json", {"node":cmd(["node","--version"]),"pnpm":cmd(["pnpm","--version"]),"kernel":platform.release(),"image":os.environ.get("ImageVersion"),"cpu_models":sorted(set(l.split(":",1)[1].strip() for l in pathlib.Path("/proc/cpuinfo").read_text().splitlines() if l.startswith("model name"))),"initial":snapshot(),"workflow":cmd(["git","rev-parse","HEAD"]),"workflow_tree":cmd(["git","rev-parse","HEAD^{tree}"])})
     assert cmd(["git","rev-parse","HEAD"]) == os.environ["GITHUB_SHA"]
     refs = resolve_refs(cmd(["git","rev-parse","HEAD"]), cmd(["git","rev-parse","HEAD^{tree}"]), os.environ["GITHUB_SHA"])
+    (ev / "provenance.txt").write_text(
+        f"commit={refs['B'][0]}\ntree={refs['B'][1]}\n"
+        f"run={os.environ['GITHUB_RUN_ID']}\nattempt={os.environ['GITHUB_RUN_ATTEMPT']}\n")
+    assert os.environ["GITHUB_RUN_ATTEMPT"] == "1", "No favorable timing retries"
+    assert cmd(["node", "--version"]) == "v20.20.2"
+    assert cmd(["pnpm", "--version"]) == "9.15.0"
     paths = {k: tmp / ("cocpit-perf-" + k) for k in refs}
     for arm,(ref,tree) in refs.items():
         p=paths[arm]
@@ -63,6 +78,11 @@ def main():
     frozen=json.loads((paths["B"]/"scripts/bench/baselines.json").read_text())
     original = subprocess.check_output(["git", "show", "dde44e7b71c86a0051200ceeb9f2d3aea915caf5:scripts/bench/baselines.json"], cwd=root)
     assert (paths["B"] / "scripts/bench/baselines.json").read_bytes() == original
+    (ev / "frozen-baselines.raw.json").write_bytes(original)
+    config_raw = subprocess.check_output(["git", "show", "f64e49a871e7771f22e065a386567b0ad0eccc01:scripts/bench/size-limit.config.json"], cwd=root)
+    assert all((paths[k] / "scripts/bench/size-limit.config.json").read_bytes() == config_raw for k in refs)
+    (ev / "frozen-size-config.raw.json").write_bytes(config_raw)
+    targets = json.loads(config_raw)["targets"]
     save("frozen-thresholds.json",frozen)
     limits={"cold.p50":frozen["baselines"]["coldStartNode"]["p50Ms"]*frozen["tolerance"]["coldStartP50Multiplier"],"node.p50":frozen["baselines"]["latencyNode"]["p50Ms"]*frozen["tolerance"]["latencyNodeP50Multiplier"],"node.p95":frozen["baselines"]["latencyNode"]["p95Ms"]*frozen["tolerance"]["latencyNodeP95Multiplier"],"cf.p50":frozen["baselines"]["latencyCf"]["p50Ms"]*frozen["tolerance"]["latencyCfP50Multiplier"],"cf.p95":frozen["baselines"]["latencyCf"]["p95Ms"]*frozen["tolerance"]["latencyCfP95Multiplier"]}
     def check_sample(sample, count, key):
@@ -88,14 +108,24 @@ def main():
         raw=f.read_bytes()
         (ev/(label+"-raw.json")).write_bytes(raw)
         j=json.loads(raw)
-        assert refs[arm][0].startswith(j["commit"])
+        assert len(j["commit"]) >= 7 and refs[arm][0].startswith(j["commit"])
+        assert j["node"] == "v20.20.2" and j["platform"] == "linux-x64"
         check_sample(j["coldStartNode"],10,"runsMs")
         check_sample(j["latencyNode"],1000,"samplesMs")
         check_sample(j["latencyCf"],1000,"samplesMs")
         assert len(j["bundleSizes"])==9
         values={"cold.p50":j["coldStartNode"]["p50Ms"],"node.p50":j["latencyNode"]["p50Ms"],"node.p95":j["latencyNode"]["p95Ms"],"cf.p50":j["latencyCf"]["p50Ms"],"cf.p95":j["latencyCf"]["p95Ms"]}
         failures=[k for k,v in values.items() if v>limits[k]]
-        size_fail=[x["target"]["entry"] for x in j["bundleSizes"] if x["status"]=="fail" or x["actualGzip"]>x["limitGzip"]]
+        size_fail=[]
+        for target in targets:
+            matches=[x for x in j["bundleSizes"] if x["target"] == target]
+            assert len(matches)==1, target
+            x=matches[0]
+            assert x["limitGzip"]==target["limitGzip"]
+            assert math.isfinite(x["actualGzip"]) and x["actualGzip"]>=0
+            assert x["status"] in ("ok","warning","fail")
+            if x["status"]=="fail" or x["actualGzip"]>x["limitGzip"] or x["actualGzip"]==0:
+                size_fail.append(target["package"]+":"+target["entry"])
         if arm=="B":
             assert (rc==0)==(not failures and not size_fail)
         assert rc in (0,1)
@@ -103,7 +133,19 @@ def main():
         results.append(row)
         save("comparison.json",{"sequence":"ABBA","limits":limits,"samples":results,"complete":len(results)==4})
         print(label,values,"failures",failures,"exit",rc,flush=True)
-    print("All four predeclared blocks recorded; original full CI absolute acceptance is separate.")
+    environment, candidate = strict_blocks(results)
+    passed = environment and candidate
+    save("comparison.json", {"sequence":"ABBA","limits":limits,"samples":results,"complete":True,
+                            "environment_pass":environment,"candidate_pass":candidate})
+    (ev / "bench.log").write_text(
+        "\n".join(f"{r['label']} exit={r['exit']} failures={r['absolute_failures']} sizes={r['size_failures']}" for r in results)+"\n")
+    report_rc = run(["pnpm","bench:report"],paths["B"],"benchmark-report.log")
+    if report_rc==0:
+        (ev/"BENCHMARKS.md").write_bytes((paths["B"]/"docs/BENCHMARKS.md").read_bytes())
+    (ev/"status.tsv").write_text(f"bench\t{0 if passed else 1}\nbenchmark-report\t{report_rc}\n")
+    print(f"Environment qualification: {'PASS' if environment else 'BLOCKED'}; candidate: {'PASS' if candidate else 'FAIL'}")
+    if not passed or report_rc != 0:
+        raise SystemExit(1)
 
 if __name__ == "__main__":
     main()

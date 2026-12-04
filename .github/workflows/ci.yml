@@ -32,6 +32,7 @@ jobs:
           evidence="$PWD/recovery-evidence"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           printf 'commit=%s\ntree=%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" > "$evidence/provenance.txt"
+          printf 'run=%s\nattempt=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$evidence/provenance.txt"
           node --version >> "$evidence/provenance.txt"
           pnpm --version >> "$evidence/provenance.txt"
           sha256sum pnpm-lock.yaml >> "$evidence/provenance.txt"
@@ -265,20 +266,6 @@ jobs:
             pnpm bench:report && git diff --exit-code -- docs/BENCHMARKS.md
           }
           run_gate baseline-report baseline_report || true
-          { date -u; nproc; cat /proc/loadavg; ps -eo comm,pcpu --sort=-pcpu | sed -n '1,30p'; } > "$evidence/bench-context-before.txt"
-          run_gate bench pnpm bench || true
-          python3 - <<'PY'
-          import json, pathlib, subprocess
-          sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-          matches = [p for p in pathlib.Path("notes/benchmarks").glob("*.json")
-                     if sha.startswith(p.stem.rsplit("-", 1)[-1])]
-          assert len(matches) == 1, matches
-          raw = matches[0].read_bytes()
-          assert sha.startswith(json.loads(raw)["commit"])
-          pathlib.Path("recovery-evidence/benchmark-current.json").write_bytes(raw)
-          PY
-          { date -u; nproc; cat /proc/loadavg; ps -eo comm,pcpu --sort=-pcpu | sed -n '1,30p'; } > "$evidence/bench-context-after.txt"
-          run_gate benchmark-report pnpm bench:report || true
       - name: Qualify version and final residual gates
         shell: bash
         run: |
@@ -488,7 +475,7 @@ jobs:
           test "$(wc -l < "$evidence/test-inventory.txt")" -ge 43
           git diff --name-only > "$evidence/generated-paths.txt"
           cat "$evidence/status.tsv"
-          node scripts/bench/qualification.mjs "$evidence" "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})"
+          node scripts/bench/qualification.mjs --functional "$evidence" "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
       - name: Generate review-only lint correction evidence
         if: always()
         shell: bash
@@ -507,7 +494,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: final-recovery-01-phase02-check
+          name: final-recovery-01-phase02-check-${{ github.run_attempt }}
           path: recovery-evidence/
           if-no-files-found: error
           retention-days: 14
@@ -524,6 +511,8 @@ jobs:
         run: |
           mkdir -p docker-evidence
           printf 'commit=%s\ntree=%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" > docker-evidence/provenance.txt
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf 'run=%s\nattempt=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> docker-evidence/provenance.txt
           docker network create cocpit-ci
           trap 'docker rm -f cocpit-ci-app cocpit-ci-origin >/dev/null 2>&1 || true; docker network rm cocpit-ci >/dev/null 2>&1 || true' EXIT
           docker run -d --name cocpit-ci-origin --network cocpit-ci node:20-alpine node -e 'require("http").createServer((q,s)=>{s.setHeader("content-type","text/html");s.end("<html><head></head><body><img src=\"/logo.png\">CI fixture</body></html>")}).listen(8081,"0.0.0.0")'
@@ -556,7 +545,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-recovery-01-phase02-docker
+          name: final-recovery-01-phase02-docker-${{ github.run_attempt }}
           path: docker-evidence/
           if-no-files-found: error
           retention-days: 14
@@ -575,14 +564,58 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20.20.2
-      - name: Compare immutable Phase 01 and versioned candidate on one runner
+      - name: Mandatory absolute ABBA qualification on one isolated hosted job
         shell: bash
         run: |
           python3 scripts/bench/matched-qualification.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-recovery-01-matched-performance
+          name: final-recovery-01-matched-performance-${{ github.run_attempt }}
           path: matched-perf-evidence/
           if-no-files-found: error
+          retention-days: 14
+
+  final-acceptance:
+    if: always()
+    needs: [check, docker-smoke, matched-performance]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.20.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: final-recovery-01-phase02-check-${{ github.run_attempt }}
+          path: final-evidence/functional
+      - uses: actions/download-artifact@v4
+        with:
+          name: final-recovery-01-matched-performance-${{ github.run_attempt }}
+          path: final-evidence/performance
+      - uses: actions/download-artifact@v4
+        with:
+          name: final-recovery-01-phase02-docker-${{ github.run_attempt }}
+          path: final-evidence/docker
+      - name: Enforce exact cross-job acceptance
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p final-evidence
+          set +e
+          node scripts/bench/qualification.mjs --aggregate final-evidence "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > final-evidence/acceptance.log 2>&1
+          rc=$?
+          cat final-evidence/acceptance.log
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-recovery-01-aggregate-${{ github.run_attempt }}
+          path: final-evidence/acceptance.log
+          if-no-files-found: warn
           retention-days: 14
