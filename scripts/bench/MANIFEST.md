@@ -15,3 +15,7 @@ Direct tracked entries; generated node_modules, build output and untracked runti
 | `report.ts` | file | tracked | Implementation or script: report |
 | `run-all.ts` | file | tracked | Implementation or script: run all |
 | `size-limit.config.json` | file | tracked | Configuration or data: size-limit.config.json |
+| `qualification.mjs` | file | S06 | Qualification validation or focused test |
+| `qualification.test.mjs` | file | S06 | Qualification validation or focused test |
+| `matched-qualification.py` | file | S06 | Qualification validation or focused test |
+| `matched-qualification.test.py` | file | S06 | Qualification validation or focused test |

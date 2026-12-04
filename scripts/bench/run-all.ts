@@ -6,6 +6,7 @@ import { type BundleSizeResult, measureBundleSizes } from "./bundle-size";
 import { type ColdStartResult, measureColdStart } from "./cold-start.node";
 import { type CfLatencyResult, measureCfLatency } from "./latency.cf";
 import { type LatencyResult, measureNodeLatency } from "./latency.node";
+import { validateSamples } from "./qualification.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../..");
@@ -127,6 +128,14 @@ async function main(): Promise<void> {
     status,
   };
 
+  // Persist invalid raw samples too; never update a baseline from incomplete measurements.
+  try {
+    validateSamples(run);
+  } catch {
+    run.status = "fail";
+    status = "fail";
+  }
+
   mkdirSync(ARCHIVE_DIR, { recursive: true });
   const safeTs = timestamp.replace(/[:.]/g, "-");
   writeFileSync(
@@ -134,7 +143,7 @@ async function main(): Promise<void> {
     `${JSON.stringify(run, null, 2)}\n`,
   );
 
-  if (updateBaseline) {
+  if (updateBaseline && status !== "fail") {
     const nextBaselines: BaselinesFile = {
       ...baselines,
       capturedAt: timestamp,

@@ -1,6 +1,6 @@
 # 002 — A–Z production update roadmap
 
-> **Current status (S06 owner-authorized integration, 2026-12-04):** Phase 01/02 technical acceptance closed at CI 47232024221. PR #5 merged into main at 926f664c1127e9c69421abc77ab4074ce5011efd. D01–D08 explicitly deferred; independent review requirement replaced by owner authorization. Automatic main CI 47235682442 in progress at freeze observation; external live acceptance pending; production NO-GO. Earlier OPEN/BLOCKED and pre-merge statements below are historical. See [integrated main freeze](BASELINE/2026-12-04_S06_MAIN_INTEGRATION_FREEZE.md). Actual accepted archive status.tsv has 36 successful unique rows (historical summary: 35/35).
+> **Current status (S06 consolidated qualification, 2026-12-04):** main integration completed; CI 47235682442 failed the strict benchmark (35/36 gates); existing 279 tests, 40 parity and Docker passed. Approved qualification integrity patch pending fresh CI. No controlled runner or complete live qualification established. D01–D08 remain deferred; production NO-GO. See FINAL-RECOVERY-01 and notes/007 for resume. Prior freeze records remain immutable.
 
 
 Existing FINAL-RECOVERY-01, Phase 15 amendment. Phase 01/02 here are user-requested names for PATCH-01/PATCH-02, not new feature phases. Two planned patches, no guarantee that no residual bug remains. No repeated approvals for already approved in-scope fixes.
