@@ -332,3 +332,26 @@ Scope registered at abdda4e0db986f6247ff410d370d7723bee472a6. Applied exact Biom
 
 ### S06 terminal CI evidence and scope lock — 2026-12-04
 Run 47242196893 attempt 1, source a5b04dc11f161320ebc8c997c4368598d6d0770b, tree af20d5250913009852cb4b0bfc580e77c16a4290, terminal FAILURE, 2/3 jobs successful; exact 36/37 mandatory gates pass. Prior lint and historical baseline report defects verified CLOSED (236 files checked, report regenerated); 8 Node + 3 Python focused tests pass; 279 regression and 40 Worker parity pass; Docker and matched diagnostic success. Only bench exit 1; final validator correctly rejects mandatory failure. Cold p50 42.835 ms vs 41.0904 ms, p95 46.153, ten raw samples min 41.802 max 46.153. Node p50/p95 1.578/2.607 and Worker p50/p95 1.369/1.783 all pass; 1000 measured +100 warmup each; 9 size targets pass. Raw benchmark SHA256 05b276ac584812a679d48a6cd3e1017cda97f7b90249e07a79b3abc2f2803436. All three artifacts verified ZIP CRC and GitHub SHA256: check 15791931442 5ea5a92aa3b351f4b1fbf417d6447bcc688194e3e70a6b29ce8c6a67f5e6d70a; matched 15792120847 4d42cb80736d3e23828a5db3ee7c4c57a1f9c2ff1c2c674b447a435bf7bbfdb7; Docker 15792241082 3970733e00099e7eb0dd6b3ff419f64e7346785db53007760c6ed80daeb4b73c. Matched exact A=f64e49a871e7771f22e065a386567b0ad0eccc01; B=a5b04dc11f161320ebc8c997c4368598d6d0770b; four raw hashes independently verified; ABBA cold 35.799/35.707/35.368/35.624, all five frozen metrics and nine size budgets pass in all four blocks. Candidate mean cold -0.49%, Node p50 -0.15%, Node p95 +2.94%, CF p50 +3.17%, CF p95 -2.49%; small experiment does not establish statistical equivalence. Same image 20261129.29.1, check Azure region westus2; matched Intel Xeon 6975P-C kernel 7.0.0-1018-aws. No new application/source or validator defect demonstrated. Hosted-runner reproducibility remains the unresolved R15 acceptance blocker; precise hardware/scheduler cause not proven. Existing controlled runner not verified; prior runner inventory 403. Strict gate cannot be bypassed or replaced by selected successful shared-runner samples. No fresh timing-only rerun, no threshold/workload modification. Scope lock for this evidence-only reconciliation: notes/FINAL-RECOVERY-01.md, notes/007_FINAL_ACCEPTANCE_AND_RESUME.md, project/FINAL-RECOVERY-01.md only, no executable files. Conditional future technical remediation within approved S06: .github/workflows/ci.yml and scripts/bench/matched-qualification.py plus existing qualification helpers only where required after verified controlled infrastructure; no change authorized by this record to the frozen measurement algorithms, package code, policy or thresholds. Production NO-GO; external live qualification and R18 closeout remain open. Do not reopen verified lint/report corrections. No final accepted freeze.
+
+
+## S06 permanent qualification — owner-approved execution-policy amendment and scope lock
+2026-12-04. Exact base 426e10777c19069d2b746e4d6206df3c1f3f601c, tree 558098652dfe0da024058a2b7cfceaa72679202b, 652 blobs / 114 trees / 766 entries. CI 47242196893 remains terminal 36/37, prior lint/report closed. Owner authorizes isolated GitHub hosted ABBA job if no verified existing controlled runner (previous runner inventory 403). Replace independent functional-job timing with mandatory ABBA; retain 37 logical gates, all five limits and nine size budgets per block, exact counts, no selected favorable results. A failure blocks environment, B failure blocks candidate, any invalid/missing evidence fails. All jobs same SHA/tree/run; aggregate fail closed for missing/cancelled/skipped jobs. Shared hosted runner not controlled hardware. No timing-only rerun. No production release/deploy, paid resources, personal PC runner, application/lock/fixture/algorithm changes. Existing 279 regression and 11 qualification tests preserved; add focused negatives. Actual live matrix only against verified isolated staging with entitlement, account and cleanup; no invented acceptance. Exact maximum 18 paths (freeze conditional on all acceptance):
+- `.github/workflows/ci.yml`
+- `scripts/bench/matched-qualification.py`
+- `scripts/bench/matched-qualification.test.py`
+- `scripts/bench/qualification.mjs`
+- `scripts/bench/qualification.test.mjs`
+- `scripts/s06-live-acceptance.mjs`
+- `scripts/s06-live-acceptance.test.mjs`
+- `notes/FINAL-RECOVERY-01.md`
+- `notes/003_PHASE_PROGRESS_LOG.md`
+- `notes/005_ACTUAL_IMPLEMENTATION_LEDGER.md`
+- `notes/006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md`
+- `notes/007_FINAL_ACCEPTANCE_AND_RESUME.md`
+- `notes/01-CURRENT-STATE.md`
+- `project/FINAL-RECOVERY-01.md`
+- `.github/workflows/README.md`
+- `scripts/bench/README.md`
+- `notes/BASELINE/MANIFEST.md`
+- `notes/BASELINE/2026-12-04_S06_FINAL_ACCEPTANCE_FREEZE.md`
+No new phase/branch/PR. Preserve D01–D08 and prior immutable evidence. Scope lock before implementation; one consolidated push. Final production NO-GO until genuine technical and applicable live acceptance.
