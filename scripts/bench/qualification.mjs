@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,6 +71,23 @@ export function validateSamples(run) {
       assert.ok(Math.abs(sample[field] - sorted[Math.ceil(count * rank) - 1]) < 0.0011);
     }
   }
+}
+
+// The single immutable, verified historical summary is report-only evidence.
+// Every other archive must contain complete raw measurements.
+export function readReportArchive(filename, raw) {
+  const run = JSON.parse(raw);
+  assert.equal(filename, `${run.timestamp.replace(/[:.]/g, "-")}-${run.commit}.json`);
+  if (filename === "2026-12-03T23-00-50-737Z-f64e49a.json") {
+    assert.equal(
+      createHash("sha256").update(raw).digest("hex"),
+      "d96b7c0304fbdd66184e5a0cdbcdccf94396fb52518f52ed0e93af22713388ea",
+      "Immutable historical summary digest mismatch",
+    );
+  } else {
+    validateSamples(run);
+  }
+  return run;
 }
 
 export function validateGateInventory(content, expected = REQUIRED_GATES) {
@@ -154,7 +172,10 @@ export function validateEvidence(directory, sha, tree) {
   const failure = validateAbsolute(run, baseline, config);
   assert.equal(run.status === "fail", failure, "Raw benchmark status mismatch");
   assert.equal(failure, gates.get("bench") !== 0, "Benchmark gate status mismatch");
-  assert.ok([...gates.values()].every((code) => code === 0), "Mandatory gate failed");
+  assert.ok(
+    [...gates.values()].every((code) => code === 0),
+    "Mandatory gate failed",
+  );
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

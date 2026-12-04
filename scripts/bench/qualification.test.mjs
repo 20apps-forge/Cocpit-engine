@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   REQUIRED_GATES,
+  readReportArchive,
   validateAbsolute,
   validateGateInventory,
   validateSamples,
@@ -101,4 +102,23 @@ test("absolute thresholds and exact size-target inventory stay mandatory", () =>
   assert.equal(validateAbsolute(run, baseline, config), true);
   run.bundleSizes.pop();
   assert.throws(() => validateAbsolute(run, baseline, config));
+});
+
+test("exact historical summary is report-only; altered summaries are rejected", () => {
+  const name = "2026-12-03T23-00-50-737Z-f64e49a.json";
+  const path = new URL(`../../notes/benchmarks/${name}`, import.meta.url);
+  const raw = readFileSync(path, "utf8");
+  const historical = readReportArchive(name, raw);
+  assert.equal(historical.commit, "f64e49a");
+  assert.throws(() => validateSamples(historical));
+  assert.throws(() => readReportArchive(name, `${raw}\n`));
+  assert.throws(() => readReportArchive("wrong.json", raw));
+});
+
+test("fresh report archives still require complete raw samples", () => {
+  const run = { ...complete(), timestamp: "2026-12-04T00:00:00.000Z", commit: "abcdef0" };
+  const filename = "2026-12-04T00-00-00-000Z-abcdef0.json";
+  assert.deepEqual(readReportArchive(filename, JSON.stringify(run)), run);
+  run.coldStartNode.runsMs.pop();
+  assert.throws(() => readReportArchive(filename, JSON.stringify(run)));
 });

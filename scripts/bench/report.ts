@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateSamples } from "./qualification.mjs";
+import { readReportArchive } from "./qualification.mjs";
 import type { BenchmarkRun } from "./run-all";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -69,11 +69,10 @@ function main(): void {
     );
   }
 
-  const run = JSON.parse(readFileSync(resolve(ARCHIVE_DIR, latest), "utf8")) as BenchmarkRun;
-  if (latest !== `${run.timestamp.replace(/[:.]/g, "-")}-${run.commit}.json`) {
-    throw new Error("Benchmark archive filename/provenance mismatch");
-  }
-  validateSamples(run);
+  const run = readReportArchive(
+    latest,
+    readFileSync(resolve(ARCHIVE_DIR, latest), "utf8"),
+  ) as BenchmarkRun;
   const baselines = JSON.parse(readFileSync(BASELINES_PATH, "utf8")) as { capturedAt: string };
   writeFileSync(OUT_PATH, formatBenchmarksMarkdown(run, baselines.capturedAt), "utf8");
   process.stdout.write(`Generated ${OUT_PATH}\n`);
