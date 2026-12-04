@@ -1,3 +1,6 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { constants, brotliCompressSync, createGzip, deflateSync, gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProxyTimeoutError } from "./errors";
 import { proxyRequest } from "./proxy";
@@ -169,5 +172,190 @@ describe("proxyRequest", () => {
   it("ProxyTimeoutError has expected code", () => {
     const err = new ProxyTimeoutError("https://example.com", "req-1");
     expect(err.code).toBe("PROXY_TIMEOUT");
+  });
+});
+
+describe("native Node HTTP transport representation integrity", () => {
+  const plain = Buffer.from("S06-F12 actual HTTP body");
+  const variants = [
+    { coding: "gzip", bytes: gzipSync(plain), decoded: true },
+    { coding: "GZIP", bytes: gzipSync(plain), decoded: true },
+    { coding: "x-gzip", bytes: gzipSync(plain), decoded: true },
+    { coding: "deflate", bytes: deflateSync(plain), decoded: true },
+    { coding: "br", bytes: brotliCompressSync(plain), decoded: true },
+    { coding: "gzip, br", bytes: brotliCompressSync(gzipSync(plain)), decoded: true },
+    { coding: "x-deflate", bytes: deflateSync(plain), decoded: false },
+    { coding: "gzip, unknown", bytes: gzipSync(plain), decoded: false },
+    { coding: "identity, gzip", bytes: gzipSync(plain), decoded: false },
+    { coding: "gzip,", bytes: gzipSync(plain), decoded: false },
+    { coding: "identity", bytes: plain, decoded: false },
+  ];
+
+  it.each(variants)(
+    "preserves body/header agreement for $coding",
+    async ({ coding, bytes, decoded }) => {
+      const server = createServer((_req, res) => {
+        res.writeHead(200, {
+          "content-type": "application/octet-stream",
+          "content-encoding": coding,
+          "content-length": bytes.length,
+          etag: '"encoded-version"',
+          "content-digest": "sha-256=:fixture:",
+          "cache-control": "no-store",
+        });
+        res.end(bytes);
+      });
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      try {
+        const response = await proxyRequest({
+          request: new Request("https://vib.tools/tools/grouper", {
+            headers: { "accept-encoding": "identity" },
+          }),
+          targetUrl: new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`),
+        });
+        expect(response.headers.get("content-encoding")).toBe(decoded ? null : coding);
+        expect(response.headers.get("content-length")).toBe(decoded ? null : String(bytes.length));
+        expect(response.headers.get("etag")).toBe(decoded ? null : '"encoded-version"');
+        expect(response.headers.get("content-digest")).toBe(decoded ? null : "sha-256=:fixture:");
+        expect(response.headers.get("cache-control")).toBe("no-store");
+        expect(Buffer.from(await response.arrayBuffer())).toEqual(decoded ? plain : bytes);
+      } finally {
+        server.closeAllConnections();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    },
+  );
+
+  it("preserves HEAD metadata and identity ranges, rejects decoded encoded ranges", async () => {
+    const encoded = gzipSync(plain);
+    const server = createServer((req, res) => {
+      if (req.method === "HEAD") {
+        res.writeHead(200, { "content-encoding": "gzip", "content-length": encoded.length });
+        res.end();
+      } else if (req.url === "/encoded") {
+        res.writeHead(206, {
+          "content-encoding": "gzip",
+          "content-length": encoded.length,
+          "content-range": `bytes 0-${encoded.length - 1}/${encoded.length}`,
+        });
+        res.end(encoded);
+      } else {
+        res.writeHead(206, { "content-length": 3, "content-range": "bytes 0-2/5" });
+        res.end("abc");
+      }
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const head = await proxyRequest({
+        request: new Request("https://vib.tools/tools/grouper", { method: "HEAD" }),
+        targetUrl: new URL(origin),
+      });
+      expect(head.body).toBeNull();
+      expect(head.headers.get("content-encoding")).toBe("gzip");
+      expect(head.headers.get("content-length")).toBe(String(encoded.length));
+      const range = await proxyRequest({
+        request: new Request("https://vib.tools/tools/grouper", {
+          headers: { range: "bytes=0-2" },
+        }),
+        targetUrl: new URL(origin),
+      });
+      expect(range.status).toBe(206);
+      expect(range.headers.get("content-range")).toBe("bytes 0-2/5");
+      expect(await range.text()).toBe("abc");
+      await expect(
+        proxyRequest({
+          request: new Request("https://vib.tools/tools/grouper", {
+            headers: { range: "bytes=0-" },
+          }),
+          targetUrl: new URL(`${origin}/encoded`),
+        }),
+      ).rejects.toMatchObject({ code: "PROXY_UPSTREAM_ERROR" });
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("leaves a replacement transport's raw compressed bytes untouched", async () => {
+    const bytes = gzipSync(plain);
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(new Uint8Array(bytes), {
+        headers: { "content-encoding": "gzip", "content-length": String(bytes.length) },
+      }),
+    );
+    const response = await proxyRequest({
+      request: new Request("https://vib.tools/tools/grouper"),
+      targetUrl: new URL("https://grouper.vib.tools"),
+    });
+    expect(response.headers.get("content-encoding")).toBe("gzip");
+    expect(response.headers.get("content-length")).toBe(String(bytes.length));
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(bytes);
+  });
+});
+
+describe("native HTTP stream and bodyless edge cases", () => {
+  it("forwards decoded binary chunks before the upstream finishes", async () => {
+    const first = Buffer.from([0, 255, 127, 42, 1]);
+    const second = Buffer.from([11, 9, 13, 0, 254]);
+    let finish = () => {};
+    const server = createServer((_req, res) => {
+      res.writeHead(200, {
+        "content-type": "application/octet-stream",
+        "content-encoding": "gzip",
+      });
+      const gzip = createGzip();
+      gzip.pipe(res);
+      gzip.write(first);
+      gzip.flush(constants.Z_SYNC_FLUSH);
+      finish = () => gzip.end(second);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const response = await proxyRequest({
+        request: new Request("https://vib.tools/tools/grouper"),
+        targetUrl: new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`),
+      });
+      expect(response.headers.get("content-encoding")).toBeNull();
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("Missing streamed body");
+      // Completion requires releasing the second chunk; eager buffering cannot pass.
+      const chunk = await reader.read();
+      expect(chunk.done).toBe(false);
+      expect(Buffer.from(chunk.value ?? [])).toEqual(first);
+      finish();
+      const parts = [Buffer.from(chunk.value ?? [])];
+      while (true) {
+        const next = await reader.read();
+        if (next.done) break;
+        parts.push(Buffer.from(next.value));
+      }
+      expect(Buffer.concat(parts)).toEqual(Buffer.concat([first, second]));
+    } finally {
+      finish();
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it.each([204, 304])("preserves bodyless HTTP %s representation metadata", async (status) => {
+    const server = createServer((_req, res) => {
+      res.writeHead(status, { "content-encoding": "gzip", etag: '"fixture"' });
+      res.end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const response = await proxyRequest({
+        request: new Request("https://vib.tools/tools/grouper"),
+        targetUrl: new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`),
+      });
+      expect(response.status).toBe(status);
+      expect(response.body).toBeNull();
+      expect(response.headers.get("content-encoding")).toBe("gzip");
+      expect(response.headers.get("etag")).toBe('"fixture"');
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

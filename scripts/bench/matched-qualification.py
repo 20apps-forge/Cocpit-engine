@@ -27,6 +27,104 @@ def snapshot():
     return result
 
 
+
+CORE_PREFIX = "packages/core/dist/"
+SDK_PREFIX = "packages/sdk/dist/"
+# Frozen observed SDK changes from accepted CI 47250595855.
+SDK_HASH_PAIRS = {
+    "cocpit-sdk.auto.js": ("24fe414749c658ccfd4b65c80cabb31597e99fa202f6eb6fa0c3b13c8d21c685", "9b928328d1373e97e4a5de343310f672b74eca35ddf9de5d534c2b37a939d3a1"),
+    "cocpit-sdk.auto.js.map": ("30ab6e1baecccc47de7c7548e40dc51b8758abd23ee08ec7a6ab7ea69a1eee80", "f843a03de7e24695caff1cc9c0e845a5c22205a2ab40b1582fa825d5a90ff802"),
+    "cocpit-sdk.cjs": ("779e030f6d75b2435cdc2eeb58629b973444f60f5f9d655189ce6c5ec53a7955", "d8282efa284251bf5f0c9a11cb4ba9569d4e2ccf18bb8de52145e4e7a7757ff6"),
+    "cocpit-sdk.cjs.map": ("f8b52ce7ea142df2f746090260346e5b239264dadad21fba21581c433ba623ed", "ee90e5a75dcfea80cd0c70b709478f9864731c2c2030e53660e6a502e6871ebe"),
+    "cocpit-sdk.iife.js": ("4b3a968d9afaaf54b4973ee9acc090bb85f6cdd5ba46bb7b1e022671d26fd90c", "393ec928e1e9e4684184de0d1881e804e9780dd7dc519978733a72c060771471"),
+    "cocpit-sdk.iife.js.map": ("13ab5e8f10d31ee7532e9d5b21596c846ba405e09d973f67067055c73b364095", "281c38c475d6bfa236e9500d6c54f01a2f9f88c6f46c7365c1a6cdad9b848eda"),
+    "cocpit-sdk.js": ("f21a3d428830b363f4a7772fed8f7ac9b44372754ea5520cb2f9843685ef9af8", "8b4ec378d86f62b5f4dd1999dd602722439cc559f86ff017ef8c28883fffaeef"),
+    "cocpit-sdk.js.map": ("90e4330d30abe1235682b404bea106778a71c60d34f498710916b8d905c37834", "043a0094d1421fbdc3b2f9481086a07e707ddd1b2b699ea9080331d0b3187986"),
+    "index.d.cts": ("9c8c5966eb608dbfb8bd4becdf95f2df125c5a4c38e5cd1e82994be4d99a8e53", "a580b1dd5c207254c33f604694a253e0fe2dd84f4247cf9010c1a709310494ef"),
+    "index.d.ts": ("9c8c5966eb608dbfb8bd4becdf95f2df125c5a4c38e5cd1e82994be4d99a8e53", "a580b1dd5c207254c33f604694a253e0fe2dd84f4247cf9010c1a709310494ef"),
+}
+CORE_RUNTIME = {stem + suffix for stem in ("index", "adapters/node", "adapters/cloudflare")
+                for suffix in (".js", ".js.map", ".cjs", ".cjs.map")}
+CORE_RUNTIME |= {"index.worker.js", "adapters/cloudflare.worker.js"}
+CORE_DECLARATIONS = {stem + suffix for stem in ("index", "adapters/node", "adapters/cloudflare", "engine-DJcqkr8A")
+                     for suffix in (".d.ts", ".d.cts")}
+F12_SOURCE = {"packages/core/src/proxy.ts", "packages/core/src/engine.ts"}
+F12_SCOPE = F12_SOURCE | {
+    "packages/core/src/proxy.test.ts", "packages/core/src/engine.test.ts",
+    "examples/node-express/__tests__/integration.test.ts",
+    "scripts/bench/matched-qualification.py", "scripts/bench/matched-qualification.test.py",
+    "notes/FINAL-RECOVERY-01.md", "notes/003_PHASE_PROGRESS_LOG.md",
+    "notes/005_ACTUAL_IMPLEMENTATION_LEDGER.md", "notes/006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md",
+    "notes/007_FINAL_ACCEPTANCE_AND_RESUME.md", "notes/01-CURRENT-STATE.md",
+    "project/FINAL-RECOVERY-01.md", "scripts/bench/README.md",
+    "notes/BASELINE/MANIFEST.md", "notes/BASELINE/2026-12-04_S06_FINAL_ACCEPTANCE_FREEZE.md",
+}
+
+
+def core_inventory(hashes):
+    names = {p[len(CORE_PREFIX):] for p in hashes if p.startswith(CORE_PREFIX)}
+    chunks = {p for p in names if re.fullmatch(r"chunk-[A-Z0-9]{8}\.js", p)}
+    assert len(chunks) == 1, names
+    chunk = next(iter(chunks))
+    assert names == CORE_RUNTIME | CORE_DECLARATIONS | {chunk, chunk + ".map"}, names
+    return chunk
+
+
+def validate_generated_diffs(a, b):
+    old_chunk, new_chunk = core_inventory(a), core_inventory(b)
+    assert old_chunk == "chunk-3H5VUK2A.js"
+    assert old_chunk != new_chunk, "Expected corrected core runtime output"
+    mapping = {CORE_PREFIX + p: CORE_PREFIX + p for p in CORE_RUNTIME | CORE_DECLARATIONS}
+    mapping[CORE_PREFIX + old_chunk] = CORE_PREFIX + new_chunk
+    mapping[CORE_PREFIX + old_chunk + ".map"] = CORE_PREFIX + new_chunk + ".map"
+    for p in CORE_DECLARATIONS:
+        assert a[CORE_PREFIX + p] == b[CORE_PREFIX + p], ("Public declaration drift", p)
+    for p, pair in SDK_HASH_PAIRS.items():
+        assert (a.get(SDK_PREFIX + p), b.get(SDK_PREFIX + p)) == pair, ("SDK drift", p)
+    excluded_a = set(mapping) | {SDK_PREFIX + p for p in SDK_HASH_PAIRS}
+    excluded_b = set(mapping.values()) | {SDK_PREFIX + p for p in SDK_HASH_PAIRS}
+    assert {p: h for p, h in a.items() if p not in excluded_a} == {
+        p: h for p, h in b.items() if p not in excluded_b
+    }, "Unrelated package or benchmark input drift"
+    return mapping
+
+
+def verify_core_maps(paths, a, b, mapping):
+    records = []
+    old_chunk = core_inventory(a)
+    new_chunk = core_inventory(b)
+    for old, new in sorted(mapping.items()):
+        records.append({"old": old, "new": new, "sha256_before": a[old], "sha256_after": b[new]})
+        if not old.endswith(".map"):
+            continue
+        maps = []
+        for arm, name in (("A", old), ("B", new)):
+            path = paths[arm] / name
+            data = json.loads(path.read_text())
+            assert data["file"] == path.name[:-4]
+            source_content = data.get("sourcesContent", [])
+            assert len(data["sources"]) == len(source_content)
+            sources = {}
+            for source, content in zip(data["sources"], source_content):
+                src = (path.parent / source).resolve()
+                relative = src.relative_to(paths[arm].resolve()).as_posix()
+                assert relative.startswith("packages/core/src/") and relative not in sources
+                assert content == src.read_text(encoding="utf-8"), ("Source map provenance", relative)
+                sources[relative] = content
+            maps.append(sources)
+        assert set(maps[0]) == set(maps[1]), ("Source map inventory drift", old)
+        assert all(maps[0][p] == maps[1][p] for p in maps[0] if p not in F12_SOURCE)
+    for arm, chunk in (("A", old_chunk), ("B", new_chunk)):
+        for entry in ("index.js", "adapters/node.js", "adapters/cloudflare.js"):
+            text = (paths[arm] / CORE_PREFIX / entry).read_text()
+            assert set(re.findall(r"chunk-[A-Z0-9]{8}\.js", text)) == {chunk}, ("Chunk reference", entry)
+        for entry in ("index.d.ts", "index.d.cts", "adapters/node.d.ts", "adapters/node.d.cts",
+                      "adapters/cloudflare.d.ts", "adapters/cloudflare.d.cts"):
+            text = (paths[arm] / CORE_PREFIX / entry).read_text()
+            assert set(re.findall(r"engine-[A-Za-z0-9]{8}", text)) == {"engine-DJcqkr8A"}
+    return records
+
+
 def strict_blocks(results):
     assert [row["label"] for row in results] == ["1-A", "2-B", "3-B", "4-A"], "Incomplete ABBA"
     for row in results:
@@ -74,7 +172,11 @@ def main():
     a,b=(hashes(paths[k]) for k in ("A","B"))
     diff=[p for p in sorted(set(a)|set(b)) if a.get(p)!=b.get(p)]
     save("input-hashes.json",{"A":a,"B":b,"different":diff,"qualification_wrapper_changes":["run-all.ts","report.ts","qualification.mjs","qualification.test.mjs"]})
-    assert not [p for p in diff if not p.startswith("packages/sdk/dist/")], diff
+    source_diff = set(cmd(["git", "diff", "--name-only",
+                           "7508586661166807157baf7603fd2d49b802e561", refs["B"][0]]).splitlines())
+    assert F12_SOURCE.intersection(source_diff) and source_diff <= F12_SCOPE, source_diff
+    mapping = validate_generated_diffs(a, b)
+    save("f12-generated-output-mapping.json", verify_core_maps(paths, a, b, mapping))
     frozen=json.loads((paths["B"]/"scripts/bench/baselines.json").read_text())
     original = subprocess.check_output(["git", "show", "dde44e7b71c86a0051200ceeb9f2d3aea915caf5:scripts/bench/baselines.json"], cwd=root)
     assert (paths["B"] / "scripts/bench/baselines.json").read_bytes() == original

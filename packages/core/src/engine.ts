@@ -314,6 +314,12 @@ export function createEngine(opts: EngineOptions): Hono {
       logger,
     );
 
+    // A partial or bodyless response is not a complete rewrite/decode input.
+    // Preserve its representation metadata and byte offsets.
+    if (secured.body === null || secured.status === 206 || secured.headers.has("content-range")) {
+      return stampResponse(secured, requestId);
+    }
+
     const { response: maybeDecoded } = await decompressResponse(secured, {
       maxBytes: 10 * 1024 * 1024,
     });

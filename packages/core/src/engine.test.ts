@@ -406,3 +406,40 @@ describe("existing redirect and collector integration contracts", () => {
     expect(onEvents).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("partial and bodyless response integrity", () => {
+  it("does not rewrite partial HTML byte ranges", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response('<img src="/logo.png">', {
+        status: 206,
+        headers: {
+          "content-type": "text/html",
+          "content-range": "bytes 0-20/100",
+          "content-length": "21",
+        },
+      }),
+    );
+    const res = await createEngine({ config: baseConfig }).fetch(
+      new Request("https://vib.tools/tools/grouper", { headers: { range: "bytes=0-20" } }),
+    );
+    expect(res.status).toBe(206);
+    expect(res.headers.get("content-range")).toBe("bytes 0-20/100");
+    expect(res.headers.get("content-length")).toBe("21");
+    expect(await res.text()).toBe('<img src="/logo.png">');
+  });
+
+  it("does not synthesize a body for 304 with compressed representation metadata", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(null, {
+        status: 304,
+        headers: { "content-type": "text/html", "content-encoding": "gzip", etag: '"fixture"' },
+      }),
+    );
+    const res = await createEngine({ config: baseConfig }).fetch(
+      new Request("https://vib.tools/tools/grouper"),
+    );
+    expect(res.status).toBe(304);
+    expect(res.body).toBeNull();
+    expect(res.headers.get("etag")).toBe('"fixture"');
+  });
+});
