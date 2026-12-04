@@ -10,7 +10,8 @@ describe("insertRouteIntoTS", () => {
   });
 
   it("inserts into multi-line empty routes array", () => {
-    const src = 'export default defineConfig({\n  mainDomain: "https://vib.tools",\n  routes: [\n  ],\n});\n';
+    const src =
+      'export default defineConfig({\n  mainDomain: "https://vib.tools",\n  routes: [\n  ],\n});\n';
     const res = insertRouteIntoTS(src, { path: "/tools/a", target: "https://a.vib.tools" });
     expect(res.ok).toBe(true);
     expect(res.source).toContain('    { path: "/tools/a", target: "https://a.vib.tools" },\n  ]');
@@ -59,7 +60,8 @@ describe("insertRouteIntoTS", () => {
     const first = insertRouteIntoTS(src, { path: "/a", target: "https://a" });
     const second = insertRouteIntoTS(first.source, { path: "/a", target: "https://a" });
     expect(second.ok).toBe(true);
-    expect(second.source.match(/\/a/g)?.length).toBe(2);
+    expect(second.source.match(/path: "\/a"/g)?.length).toBe(2);
+    expect(second.source.match(/target: "https:\/\/a"/g)?.length).toBe(2);
   });
 
   it("handles multi-line route objects", () => {

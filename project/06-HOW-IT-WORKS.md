@@ -6,8 +6,7 @@
 
 1. **Request arrives** at the main domain, e.g.
    `GET https://vib.tools/tools/grouper/assets/app.js`.
-2. **Engine (Hono app)** receives the request. Middleware runs in order:
-   CORS preflight → auth → logger.
+2. **Engine (Hono app)** receives the request and resolves a request ID. The optional collector has its own origin/auth/HMAC policies; a general request middleware chain is not implemented.
 3. **Router** matches the path prefix (`/tools/grouper`) to a configured
    route and resolves the upstream target (`https://grouper.vib.tools`).
 4. **Proxy** forwards the request upstream (method, headers minus
@@ -15,14 +14,11 @@
    can be rewritten to the main domain.
 5. **Rewriter** inspects `Content-Type`:
    - `text/html` → HTML rewrite (asset URLs → main-domain paths,
-     canonical link injection, SDK snippet injection, optional
-     `stripSelectors`).
+     canonical link injection). The host loads the SDK explicitly; automatic SDK injection and arbitrary selector stripping are not implemented.
    - `text/css` → `url()` rewriting.
-   - `application/javascript` → best-effort asset path fixing.
+   - `application/javascript` → sourcemap comment rewriting only.
 6. **Response** returns to the browser as if it came from `vib.tools`.
-7. **SDK** (injected or included by the tool) batches events and POSTs them
-   to the same-origin endpoint (e.g. `/api/cocpit/collect`), which the
-   engine accepts and forwards/stores — zero CORS.
+7. **SDK** (explicitly included by the tool) batches events and POSTs them to the configured collector, preferably same-origin. `onEvents` or a mounted collector callback receives events; core does not persist them.
 
 ## Sequence diagram
 
@@ -38,18 +34,18 @@ Browser                vib.tools (Engine)              grouper.vib.tools
    │                          │   HTML/CSS/JS response          │
    │                          │<───────────────────────────────│
    │                          │ rewriter (HTMLRewriter/cheerio)│
-   │                          │ inject canonical + SDK snippet │
+   │                          │ rewrite URLs + canonical link │
    │<─────────────────────────│                                │
    │   native page on vib.tools                               │
    │                          │                                │
    │ SDK events (batched)     │                                │
    │ POST /api/cocpit/collect │                                │
-   │─────────────────────────>│ engine collects/stores         │
+   │─────────────────────────>│ collector calls onEvents         │
 ```
 
 ## Key invariants
 
-- The browser **never** sees the upstream origin in asset URLs.
-- `<link rel="canonical">` always points at the main-domain URL.
-- SDK traffic is always same-origin → no CORS preflights.
-- Upstream tools remain fully functional on their own domains.
+- Root-relative recognized asset URLs are prefixed; absolute URLs remain unchanged.
+- Supported rewritable HTML receives a canonical main-domain URL.
+- Same-origin SDK configuration is recommended; cross-origin fetch omits credentials.
+- Configured upstream tools retain their independent deployment. Compatibility is not guaranteed for every arbitrary upstream.

@@ -2,15 +2,22 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, final-recovery-01]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.0
@@ -18,8 +25,646 @@ jobs:
         with:
           node-version: 20
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - name: Qualify exact candidate
+        shell: bash
+        run: |
+          mkdir -p recovery-evidence
+          evidence="$PWD/recovery-evidence"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf 'commit=%s\ntree=%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" > "$evidence/provenance.txt"
+          node --version >> "$evidence/provenance.txt"
+          pnpm --version >> "$evidence/provenance.txt"
+          sha256sum pnpm-lock.yaml >> "$evidence/provenance.txt"
+          run_gate() {
+            local name="$1"
+            shift
+            set +e
+            "$@" > "$evidence/$name.log" 2>&1
+            local rc=$?
+            set -e
+            printf '%s\t%s\n' "$name" "$rc" | tee -a "$evidence/status.tsv"
+            tail -n 80 "$evidence/$name.log"
+            return "$rc"
+          }
+          run_gate install pnpm install --frozen-lockfile || exit 1
+          run_gate lint pnpm exec biome check --error-on-warnings --max-diagnostics=none . || true
+          run_gate build pnpm exec turbo run build --continue=always || true
+          pnpm --filter @cocpit-docs/docs run typecheck --listFilesOnly > "$evidence/docs-typecheck-files.log" 2>&1 || true
+          run_gate typecheck pnpm exec turbo run typecheck --continue=always || true
+          run_gate root-tests pnpm test --reporter=verbose || true
+          run_gate core-tests pnpm --filter @cocpit/core test || true
+          run_gate core-parity pnpm --filter @cocpit/core test -- parity || true
+          run_gate react-tests pnpm --filter @cocpit/react test || true
+          run_gate sdk-tests pnpm --filter @cocpit/sdk test || true
+          run_gate sdk-size pnpm --filter @cocpit/sdk size || true
+          run_gate cli-tests pnpm --filter @cocpit/cli test || true
+          run_gate config-tests pnpm --filter @cocpit/config test || true
+          run_gate docs-tests pnpm --filter @cocpit-docs/docs test || true
+          run_gate playground-tests pnpm --filter @cocpit-playground/playground test || true
+          run_gate dashboard-tests pnpm --filter @cocpit-dashboard/dashboard test || true
+          run_gate node-example pnpm --filter @cocpit-examples/node-express test || true
+          run_gate next-example pnpm --filter @cocpit-examples/nextjs-app test || true
+          run_gate docker-example pnpm --filter @cocpit-examples/docker-vps test || true
+          run_gate coolify-example pnpm --filter @cocpit-examples/coolify test || true
+          run_gate compose-root docker compose -f docker/docker-compose.yml config || true
+          run_gate compose-example docker compose -f examples/docker-vps/docker-compose.yml config || true
+          run_gate compose-coolify docker compose -f examples/coolify/docker-compose.yml config || true
+          package_smoke() {
+            mkdir -p "$evidence/packages"
+            local failed=0
+            for pkg in types config core sdk react cli; do
+              (cd "packages/$pkg" && pnpm pack --pack-destination "$evidence/packages") || failed=1
+              (cd "packages/$pkg" && node --input-type=module -e 'const p=JSON.parse(await (await import("node:fs/promises")).readFile("package.json","utf8")); await import(p.name)') || failed=1
+              (cd "packages/$pkg" && node -e 'const p=require("./package.json"); if(p.exports?.["."]?.require) require(p.name)') || failed=1
+            done
+            return "$failed"
+          }
+          run_gate package-smoke package_smoke || true
+          cat > "$RUNNER_TEMP/cocpit-acceptance.py" <<'PY'
+          import contextlib, functools, http.server, json, os, pathlib, shutil, signal, socket, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+          root = pathlib.Path.cwd()
+          evidence = root / "recovery-evidence"
+          mode = sys.argv[1]
+          chrome = shutil.which("google-chrome") or shutil.which("chromium")
+          def port():
+              with socket.socket() as s:
+                  s.bind(("127.0.0.1", 0))
+                  return s.getsockname()[1]
+          def request(url, data=None):
+              req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+              try:
+                  with urllib.request.urlopen(req, timeout=3) as res:
+                      return res.status, res.read().decode()
+              except urllib.error.HTTPError as err:
+                  return err.code, err.read().decode()
+          def ready(url, proc):
+              for _ in range(80):
+                  if proc.poll() is not None:
+                      raise RuntimeError(f"Process exited early: {proc.returncode}")
+                  try:
+                      status, body = request(url)
+                      if status == 200:
+                          return body
+                  except (OSError, urllib.error.URLError):
+                      pass
+                  time.sleep(.25)
+              raise RuntimeError(f"Readiness failed: {url}")
+          @contextlib.contextmanager
+          def process(cmd, cwd, name):
+              with (evidence / f"{name}-process.log").open("w") as log:
+                  proc = subprocess.Popen(cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                  try:
+                      yield proc
+                  finally:
+                      if proc.poll() is None:
+                          os.killpg(proc.pid, signal.SIGTERM)
+                          try:
+                              proc.wait(timeout=10)
+                          except subprocess.TimeoutExpired:
+                              os.killpg(proc.pid, signal.SIGKILL)
+                              proc.wait(timeout=5)
+          def browser(url, name, tmp):
+              assert chrome, "GitHub hosted Chrome/Chromium missing"
+              result = subprocess.run([chrome, "--headless", "--no-sandbox", "--disable-dev-shm-usage", "--disable-background-networking", "--disable-gpu", "--no-first-run", "--user-data-dir=" + str(tmp / ("chrome-" + name)), "--virtual-time-budget=10000", "--dump-dom", url], capture_output=True, text=True, timeout=45)
+              (evidence / f"{name}-dom.html").write_text(result.stdout)
+              (evidence / f"{name}-browser.log").write_text(result.stderr)
+              assert result.returncode == 0, f"{name}: Chrome exit {result.returncode}"
+              return result.stdout
+          with tempfile.TemporaryDirectory(prefix="cocpit-qualification-") as d:
+              tmp = pathlib.Path(d)
+              if mode == "sdk":
+                  events = []
+                  class Handler(http.server.SimpleHTTPRequestHandler):
+                      def do_POST(self):
+                          assert self.path == "/collect"
+                          body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                          events.extend(body["events"])
+                          self.send_response(204)
+                          self.end_headers()
+                  server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=d))
+                  thread = threading.Thread(target=server.serve_forever, daemon=True)
+                  thread.start()
+                  try:
+                      print(subprocess.check_output([chrome, "--version"], text=True))
+                      for file in (root / "packages/sdk/dist").glob("*.js"):
+                          shutil.copy2(file, tmp / file.name)
+                      subprocess.run(["pnpm", "exec", "esbuild", str(root / "packages/sdk/dist/cocpit-sdk.cjs"), "--bundle", "--platform=browser", "--format=iife", "--global-name=SdkCjs", "--outfile=" + str(tmp / "cjs-browser.js")], check=True, timeout=45)
+                      options = '{endpoint:"/collect",tool:MODE,autoTrack:{pageview:true,click:true,error:false},sendBeaconImpl:()=>false}'
+                      for name, script in [
+                          ("esm", '<script type="module">import * as sdk from "/cocpit-sdk.js"; run(sdk,true)</script>'),
+                          ("iife", '<script>window.__COCPIT__=opts</script><script src="/cocpit-sdk.iife.js" defer></script><script>window.addEventListener("load",()=>run(window.Cocpit,false))</script>'),
+                          ("cjs", '<script src="/cjs-browser.js"></script><script>run(SdkCjs,true)</script>')
+                      ]:
+                          events.clear()
+                          page = '<!doctype html><html><body><button id="normal">normal</button><button id="ignored" data-cocpit-ignore>ignored</button><input id="password" type="password" value="private-marker"><script>const MODE='+json.dumps(name)+';const opts='+options+';async function run(sdk,start){try{if(sdk.version!=="0.1.0")throw Error("unexpected SDK version");if(start)sdk.init(opts);document.querySelector("#normal").click();document.querySelector("#ignored").click();document.querySelector("#password").click();sdk.track("ci-"+MODE);await sdk.flush();document.body.dataset.status="pass";sdk.destroy()}catch(e){document.body.dataset.status="fail";document.body.dataset.error=String(e)}}</script>'+script+'</body></html>'
+                          (tmp / f"{name}.html").write_text(page)
+                          dom = browser(f"http://127.0.0.1:{server.server_port}/{name}.html", name, tmp)
+                          assert '<body data-status="pass"' in dom, f"{name}: browser script did not complete"
+                          assert any(e.get("type") == "pageview" for e in events), f"{name}: missing pageview"
+                          assert any(e.get("name") == "ci-"+name for e in events), f"{name}: missing custom event"
+                          clicks = [e for e in events if e.get("type") == "click"]
+                          assert len(clicks) == 1, f"{name}: expected one allowed click: {clicks}"
+                          assert "private-marker" not in json.dumps(events) and "#ignored" not in json.dumps(clicks) and "#password" not in json.dumps(clicks)
+                          assert all(e.get("tool") == name for e in events)
+                          print(f"{name}: {len(events)} local browser events; ignored/password input not captured")
+                          (evidence / f"{name}-events.json").write_text(json.dumps(events, indent=2))
+                  finally:
+                      server.shutdown()
+                      server.server_close()
+              elif mode == "php":
+                  for filename in ("index.php", "collect.php"):
+                      shutil.copy2(root / "examples/php-site" / filename, tmp / filename)
+                  shutil.copy2(root / "packages/sdk/dist/cocpit-sdk.iife.js", tmp / "cocpit-sdk.iife.js")
+                  page = (tmp / "index.php").read_text().replace("https://cdn.vib.tools/cocpit-sdk.iife.js", "/cocpit-sdk.iife.js")
+                  page = page.replace("</body>", '<script>window.addEventListener("load",async()=>{try{document.querySelector("button").click();await window.Cocpit.flush();document.body.dataset.status="pass"}catch(e){document.body.dataset.status="fail"}})</script></body>')
+                  (tmp / "index.php").write_text(page)
+                  for filename in ("index.php", "collect.php"):
+                      subprocess.run(["php", "-l", str(tmp / filename)], check=True)
+                  p = port()
+                  url = f"http://127.0.0.1:{p}"
+                  with process(["php", "-S", f"127.0.0.1:{p}", "-t", d], tmp, "php") as proc:
+                      ready(url + "/", proc)
+                      assert request(url + "/collect.php")[0] == 405
+                      assert request(url + "/collect.php", b"{invalid")[0] == 400
+                      assert not (tmp / "events.log").exists()
+                      dom = browser(url + "/", "php", tmp)
+                      assert '<body data-status="pass"' in dom
+                      for _ in range(40):
+                          if (tmp / "events.log").exists() and "php_demo_click" in (tmp / "events.log").read_text():
+                              break
+                          time.sleep(.25)
+                      events = [json.loads(s) for s in (tmp / "events.log").read_text().splitlines()]
+                      assert any(e.get("name") == "php_demo_click" for e in events)
+                      assert any(e.get("type") == "pageview" for e in events)
+                      (evidence / "php-events.json").write_text(json.dumps(events, indent=2))
+                      print("PHP real local collector: 405/400 negatives and browser event delivery PASS")
+              elif mode == "cli":
+                  (tmp / "index.html").write_text('<html><head></head><body><img src="/logo.png">CLI fixture</body></html>')
+                  origin = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=d))
+                  threading.Thread(target=origin.serve_forever, daemon=True).start()
+                  try:
+                      cli = ["node", str(root / "packages/cli/dist/index.js")]
+                      p = port()
+                      url = f"http://127.0.0.1:{p}"
+                      subprocess.run(cli + ["init", "--json", "--main-domain", url], cwd=tmp, check=True, timeout=30)
+                      subprocess.run(cli + ["add-route", "/tools/fixture", f"http://127.0.0.1:{origin.server_port}"], cwd=tmp, check=True, timeout=30)
+                      for platform in ("cf", "node", "docker", "nginx"):
+                          subprocess.run(cli + ["prepare", "--platform="+platform, "--force"], cwd=tmp, check=True, timeout=30)
+                      for file in ("wrangler.toml", "src/worker.ts", "Dockerfile", "docker-compose.yml", "nginx/cocpit.conf"):
+                          assert (tmp / file).is_file(), file
+                      with process(cli + ["dev", "--port", str(p), "--host", "127.0.0.1"], tmp, "cli") as proc:
+                          body = ready(url + "/tools/fixture/", proc)
+                          assert "CLI fixture" in body and 'src="/tools/fixture/logo.png"' in body
+                          (evidence / "cli-proxy.html").write_text(body)
+                          proc.send_signal(signal.SIGTERM)
+                          assert proc.wait(timeout=10) == 0
+                      print("Built CLI init/add-route/prepare four platforms/dev proxy and shutdown PASS")
+                  finally:
+                      origin.shutdown()
+                      origin.server_close()
+              elif mode == "apps":
+                  for app, package, heading in [("dashboard","@cocpit-dashboard/dashboard","Cocpit Analytics Dashboard"),("playground","@cocpit-playground/playground","Cocpit Playground"),("docs","@cocpit-docs/docs",None)]:
+                      p=port()
+                      url=f"http://127.0.0.1:{p}"
+                      command = ["pnpm","--filter",package,"exec","vite","--host","127.0.0.1","--port",str(p),"--strictPort"] if app != "docs" else ["pnpm","--filter",package,"exec","astro","preview","--host","127.0.0.1","--port",str(p)]
+                      with process(command,root,app) as proc:
+                          ready(url+"/",proc)
+                          dom=browser(url+"/",app,tmp)
+                          if heading:
+                              assert '<h1 class="app-title">'+heading+"</h1>" in dom
+                          else:
+                              assert "Cocpit" in dom and "<main" in dom
+                          print(f"{app}: actual browser page rendered")
+              else:
+                  raise ValueError(mode)
+          PY
+          run_gate sdk-browser python3 "$RUNNER_TEMP/cocpit-acceptance.py" sdk || true
+          run_gate php-browser python3 "$RUNNER_TEMP/cocpit-acceptance.py" php || true
+          run_gate cli-runtime python3 "$RUNNER_TEMP/cocpit-acceptance.py" cli || true
+          run_gate app-browser python3 "$RUNNER_TEMP/cocpit-acceptance.py" apps || true
+          gzip_budget() {
+            local iife esm core chunk
+            iife="$(gzip -n -c packages/sdk/dist/cocpit-sdk.iife.js | wc -c)" || return 1
+            esm="$(gzip -n -c packages/sdk/dist/cocpit-sdk.js | wc -c)" || return 1
+            core="$(gzip -n -c packages/core/dist/index.js | wc -c)" || return 1
+            for chunk in packages/core/dist/chunk-*.js; do
+              if [ -f "$chunk" ]; then
+                core=$((core + $(gzip -n -c "$chunk" | wc -c)))
+              fi
+            done
+            printf 'SDK IIFE gzip=%s bytes (limit <15360)\nSDK ESM gzip=%s bytes (limit <12288)\nCore ESM + shared chunks gzip=%s bytes (limit <25600)\n' "$iife" "$esm" "$core"
+            test "$iife" -lt 15360 && test "$esm" -lt 12288 && test "$core" -lt 25600
+          }
+          run_gate gzip-budget gzip_budget || true
+          baseline_report() {
+            pnpm bench:report && git diff --exit-code -- docs/BENCHMARKS.md
+          }
+          run_gate baseline-report baseline_report || true
+          { date -u; nproc; cat /proc/loadavg; ps -eo comm,pcpu --sort=-pcpu | sed -n '1,30p'; } > "$evidence/bench-context-before.txt"
+          run_gate bench pnpm bench || true
+          { date -u; nproc; cat /proc/loadavg; ps -eo comm,pcpu --sort=-pcpu | sed -n '1,30p'; } > "$evidence/bench-context-after.txt"
+          run_gate benchmark-report pnpm bench:report || true
+      - name: Qualify version and final residual gates
+        shell: bash
+        run: |
+          evidence="$PWD/recovery-evidence"
+          test -s "$evidence/status.tsv"
+          run_gate() {
+            local name="$1"
+            shift
+            set +e
+            "$@" > "$evidence/$name.log" 2>&1
+            local rc=$?
+            set -e
+            printf '%s\t%s\n' "$name" "$rc" | tee -a "$evidence/status.tsv"
+            tail -n 80 "$evidence/$name.log"
+            return "$rc"
+          }
+          cat > "$RUNNER_TEMP/cocpit-phase02.py" <<'PY'
+          import hashlib, html, json, os, pathlib, re, shutil, struct, subprocess, sys, tarfile, tempfile
+          from html.parser import HTMLParser
+          
+          root = pathlib.Path.cwd()
+          evidence = root / "recovery-evidence"
+          mode = sys.argv[1]
+          def call(args, **kw):
+              return subprocess.check_output(args, cwd=root, **kw)
+          def get_paths():
+              out = call(["git", "ls-tree", "-r", "-t", "-z", "HEAD"])
+              items = {}
+              for row in out.split(b"\0"):
+                  if row:
+                      meta, name = row.decode().split("\t", 1)
+                      items[name] = meta.split()[1]
+              return items
+          
+          if mode == "inventory":
+              items = get_paths()
+              dirs = [""] + [p for p, t in items.items() if t == "tree"]
+              exception = "apps/docs/src/content"
+              for d in dirs:
+                  prefix = d + "/" if d else ""
+                  actual = sorted(p[len(prefix):] for p in items if p.startswith(prefix) and p != d and "/" not in p[len(prefix):])
+                  if d == exception:
+                      assert prefix + "README.md" not in items and prefix + "MANIFEST.md" not in items
+                      parent = (root / "apps/docs/src/README.md").read_text()
+                      embedded = parent.split("<!-- content-inventory:start -->")[1].split("<!-- content-inventory:end -->")[0]
+                      documented = sorted(re.findall(r"^\| \x60([^\x60]+)\x60 \|", embedded, re.M))
+                      assert actual == documented, (d, actual, documented)
+                      continue
+                  for filename in ("README.md", "MANIFEST.md"):
+                      assert items.get(prefix + filename) == "blob", prefix + filename
+                  manifest = (root / (prefix + "MANIFEST.md")).read_text()
+                  documented = sorted(re.findall(r"^\| \x60([^\x60]+)\x60 \|", manifest, re.M))
+                  assert actual == documented, (d, actual, documented)
+              dist = root / "apps/docs/dist"
+              assert (dist / "index.html").is_file(), "docs build output missing"
+              collection = "apps/docs/src/content/docs/"
+              pages = []
+              for p, kind in items.items():
+                  if kind != "blob" or not p.startswith(collection) or not p.endswith((".md",".mdx")):
+                      continue
+                  rel = pathlib.PurePosixPath(p[len(collection):])
+                  if rel.name in ("README.md", "MANIFEST.md"):
+                      assert "draft: true" in (root / p).read_text().split("---")[1], p
+                      assert not (dist / rel.with_suffix("") / "index.html").exists(), p
+                  else:
+                      target = dist / rel.parent / "index.html" if rel.stem == "index" else dist / rel.with_suffix("") / "index.html"
+                      assert target.is_file(), str(target)
+                      pages.append(str(rel))
+              assert len(pages) == 30, pages
+              print(f"{len(dirs)-1} exact folder/root README+MANIFEST pairs, one Astro root embedded inventory, {len(pages)} real docs pages and no draft folder pages PASS")
+
+          elif mode == "versions":
+              pkgs = ["types", "config", "core", "sdk", "react", "cli"]
+              archives = sorted((evidence / "packages").glob("*.tgz"))
+              assert len(archives) == len(pkgs)
+              def paths(v):
+                  if isinstance(v, str):
+                      yield v
+                  elif isinstance(v, dict):
+                      for x in v.values():
+                          yield from paths(x)
+                  elif isinstance(v, list):
+                      for x in v:
+                          yield from paths(x)
+              report = []
+              for pkg in pkgs:
+                  src = json.loads((root / f"packages/{pkg}/package.json").read_text())
+                  assert src["version"] == "0.1.0"
+                  f = evidence / "packages" / f"cocpit-{pkg}-0.1.0.tgz"
+                  with tarfile.open(f, "r:gz") as tar:
+                      names = set(tar.getnames())
+                      packed = json.load(tar.extractfile("package/package.json"))
+                      assert packed["name"] == "@cocpit/" + pkg and packed["version"] == "0.1.0"
+                      for section in ["dependencies", "optionalDependencies", "peerDependencies"]:
+                          for name, spec in src.get(section, {}).items():
+                              actual = packed[section][name]
+                              assert actual == ("0.1.0" if spec == "workspace:*" else spec), (pkg, name, spec, actual)
+                      for key in ["main", "module", "types", "exports", "bin", "unpkg", "jsdelivr"]:
+                          for path in paths(packed.get(key)):
+                              assert "package/" + path.removeprefix("./") in names, (pkg, key, path)
+                      report.append({"package":packed["name"],"version":packed["version"],"sha256":hashlib.sha256(f.read_bytes()).hexdigest(),"files":len(names)})
+              assert call(["node","--input-type=module","-e",'import {version} from "./packages/sdk/dist/cocpit-sdk.js"; console.log(version)'], text=True).strip() == "0.1.0"
+              assert call(["node","-e",'console.log(require("./packages/sdk/dist/cocpit-sdk.cjs").version)'], text=True).strip() == "0.1.0"
+              (evidence / "packed-versions.json").write_text(json.dumps(report, indent=2))
+              print("Six packed 0.1.0 manifests, actual export targets, packed workspace dependencies, SDK ESM/CJS version PASS")
+          
+          elif mode == "visual":
+              chrome = shutil.which("google-chrome") or shutil.which("chromium")
+              assert chrome
+              base = "48dc857595be7088296cc21c23449f78463fd256"
+              class Body(HTMLParser):
+                  def __init__(self):
+                      super().__init__()
+                      self.metrics = None
+                  def handle_starttag(self, tag, attrs):
+                      if tag == "body":
+                          data = dict(attrs)
+                          if "data-metrics" in data:
+                              self.metrics = json.loads(data["data-metrics"])
+              with tempfile.TemporaryDirectory(prefix="cocpit-visual-") as d:
+                  tmp = pathlib.Path(d)
+                  for app in ("dashboard", "playground"):
+                      folder = root / "apps" / app / "src" / "ui"
+                      component = folder / ".phase02-toast-component.tsx"
+                      entry = folder / ".phase02-toast-render.tsx"
+                      stub = folder / ".phase02-toast-state.ts"
+                      assert not any(p.exists() for p in (component, entry, stub))
+                      css_path = f"apps/{app}/src/styles.css"
+                      comp_path = f"apps/{app}/src/ui/Toast.tsx"
+                      original = call(["git","show",base+":"+comp_path], text=True)
+                      current = (root / comp_path).read_text()
+                      css = (root / css_path).read_text()
+                      old_css = call(["git","show",base+":"+css_path], text=True)
+                      toasts = '[{id:1,tone:"info",text:"Information"},{id:2,tone:"success",text:"Saved route"},{id:3,tone:"error",text:"Example error"}]'
+                      try:
+                          markup = {}
+                          for name, source, stylesheet in [("before",original,old_css),("after",current,css)]:
+                              if app == "playground":
+                                  assert "../state/routes-store" in source
+                                  source = source.replace("../state/routes-store","./.phase02-toast-state")
+                                  stub.write_text("export function useRoutesStore(){return {state:{toasts:"+toasts+"},dismissToast:()=>{}}}\n")
+                                  render = 'import {ToastStack} from "./.phase02-toast-component"; console.log(renderToStaticMarkup(<ToastStack/>));'
+                              else:
+                                  render = 'import {Toast} from "./.phase02-toast-component"; console.log(renderToStaticMarkup(<Toast toasts={'+toasts+'} onDismiss={()=>{}}/>));'
+                              component.write_text(source)
+                              entry.write_text('import {renderToStaticMarkup} from "react-dom/server";\n'+render)
+                              out = tmp / "render.cjs"
+                              subprocess.run(["pnpm","exec","esbuild",str(entry),"--bundle","--platform=node","--format=cjs","--jsx=automatic","--outfile="+str(out)],cwd=root,check=True)
+                              markup[name] = call(["node",str(out)],text=True).strip()
+                              assert markup[name].count('class="toast toast-') == 3
+                              assert markup[name].count('aria-label="Dismiss notification"') == 3
+                              script = """<script>document.body.dataset.metrics=JSON.stringify({dark:matchMedia('(prefers-color-scheme: dark)').matches,width:innerWidth,height:innerHeight,items:[...document.querySelectorAll('.toast-stack,.toast,.toast-close')].map(e=>{let r=e.getBoundingClientRect(),s=getComputedStyle(e);return [r.x,r.y,r.width,r.height,s.display,s.color,s.backgroundColor,s.borderColor,s.fontSize,s.padding,s.gap]})})</script>"""
+                              (tmp / f"{app}-{name}.html").write_text('<!doctype html><html><head><meta charset="utf-8"><style>'+stylesheet+'</style></head><body>'+markup[name]+script+'</body></html>')
+                          assert '<div class="toast-stack" role="status"' in markup["before"]
+                          assert '<output class="toast-stack" aria-live="polite"' in markup["after"]
+                          results = []
+                          for width,height in [(1280,800),(640,720)]:
+                              for theme in ("light","dark"):
+                                  values = {}
+                                  for name in ("before","after"):
+                                      label = f"{app}-{width}-{theme}-{name}"
+                                      common = [chrome,"--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--no-first-run","--disable-background-networking","--hide-scrollbars",f"--window-size={width},{height}","--user-data-dir="+str(tmp/label)]
+                                      if theme == "dark": common.append("--force-dark-mode")
+                                      url = (tmp / f"{app}-{name}.html").as_uri()
+                                      dom = subprocess.run(common+["--dump-dom",url],capture_output=True,text=True,timeout=40,check=True)
+                                      parser = Body()
+                                      parser.feed(dom.stdout)
+                                      assert parser.metrics and len(parser.metrics["items"]) == 7, label
+                                      assert parser.metrics["dark"] == (theme == "dark"), label
+                                      shot = evidence / (label+".png")
+                                      subprocess.run(common+["--screenshot="+str(shot),url],capture_output=True,timeout=40,check=True)
+                                      data = shot.read_bytes()
+                                      assert data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",data[16:24]) == (width,height), label
+                                      values[name] = {"metrics":parser.metrics,"sha256":hashlib.sha256(data).hexdigest()}
+                                  assert values["before"] == values["after"], (app,width,theme,values)
+                                  results.append({"width":width,"height":height,"theme":theme,**values})
+                          (evidence / (app+"-toast-visual.json")).write_text(json.dumps(results,indent=2))
+                          print(app, "4 before/after Chromium raster and computed geometry comparisons PASS")
+                      finally:
+                          for p in (component,entry,stub): p.unlink(missing_ok=True)
+          
+          elif mode == "seed":
+              with tempfile.TemporaryDirectory(prefix="cocpit-seed-") as d:
+                  f = pathlib.Path(d) / "events.jsonl"
+                  subprocess.run(["pnpm","--filter","@cocpit-dashboard/dashboard","seed","--count=100"],env={**os.environ,"DASHBOARD_FILE":str(f)},check=True,cwd=root)
+                  events = [json.loads(line) for line in f.read_text().splitlines()]
+                  assert len(events) == 100
+                  assert all(e.get("type") in ("pageview","click","error","custom") for e in events)
+                  print("Dashboard seeder produced 100 local JSONL events in isolated directory")
+          
+          else:
+              raise ValueError(mode)
+          PY
+          run_gate folder-inventory python3 "$RUNNER_TEMP/cocpit-phase02.py" inventory || true
+          run_gate packed-version python3 "$RUNNER_TEMP/cocpit-phase02.py" versions || true
+          run_gate toast-visual python3 "$RUNNER_TEMP/cocpit-phase02.py" visual || true
+          run_gate dashboard-seed python3 "$RUNNER_TEMP/cocpit-phase02.py" seed || true
+          changeset_plan() {
+            if ! git show-ref --verify --quiet refs/heads/main; then git branch main origin/main || return 1; fi
+            pnpm exec changeset status --output="$evidence/changeset-plan.json" || return 1
+            node -e 'const p=require(process.argv[1]); if(p.releases.length!==0) process.exit(1)' "$evidence/changeset-plan.json"
+          }
+          run_gate changeset-plan changeset_plan || true
+          cp docs/BENCHMARKS.md "$evidence/BENCHMARKS.md"
+          find notes/benchmarks -name '*.json' -exec cp {} "$evidence/" \;
+          git ls-files '*test.ts' '*test.tsx' > "$evidence/test-inventory.txt"
+          test "$(wc -l < "$evidence/test-inventory.txt")" -ge 43
+          git diff --name-only > "$evidence/generated-paths.txt"
+          cat "$evidence/status.tsv"
+          awk -F '\t' '$2 != 0 {failed=1} END {exit failed}' "$evidence/status.tsv"
+      - name: Generate review-only lint correction evidence
+        if: always()
+        shell: bash
+        run: |
+          test -d node_modules || exit 0
+          mkdir -p recovery-evidence
+          git restore --worktree -- .
+          mapfile -t paths < <(awk '/^### Phase 02 effective exact allowlist/{s=1;next} s==1&&/^```text/{s=2;next} s==2&&/^```/{exit} s==2{print}' notes/006_EXACT_SCOPE_AND_CODE_PATCH_REFERENCE.md | grep -E '^[a-zA-Z.][^ ]*\.(ts|tsx|mjs|json|css)$' | while IFS= read -r p; do test ! -f "$p" || printf '%s\n' "$p"; done)
+          pnpm exec biome check --write --max-diagnostics=none "${paths[@]}" > recovery-evidence/lint-proposal.log 2>&1 || true
+          git diff --binary > recovery-evidence/lint-proposal.patch
+          while IFS= read -r path; do
+            printf 'FORMAT_PROPOSAL %s %s\n' "$path" "$(base64 -w0 "$path")"
+          done < <(git diff --name-only)
+          git restore --worktree -- .
+      - name: Upload exact candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-recovery-01-phase02-check
+          path: recovery-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run all existing container targets
+        shell: bash
+        run: |
+          mkdir -p docker-evidence
+          printf 'commit=%s\ntree=%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" > docker-evidence/provenance.txt
+          docker network create cocpit-ci
+          trap 'docker rm -f cocpit-ci-app cocpit-ci-origin >/dev/null 2>&1 || true; docker network rm cocpit-ci >/dev/null 2>&1 || true' EXIT
+          docker run -d --name cocpit-ci-origin --network cocpit-ci node:20-alpine node -e 'require("http").createServer((q,s)=>{s.setHeader("content-type","text/html");s.end("<html><head></head><body><img src=\"/logo.png\">CI fixture</body></html>")}).listen(8081,"0.0.0.0")'
+          failed=0
+          for target in docker/Dockerfile examples/docker-vps/Dockerfile examples/coolify/Dockerfile; do
+            name="$(dirname "$target" | tr / -)"
+            if ! docker build -f "$target" -t "cocpit-ci:$name" . > "docker-evidence/$name-build.log" 2>&1; then
+              tail -n 60 "docker-evidence/$name-build.log"; failed=1; continue
+            fi
+            docker rm -f cocpit-ci-app >/dev/null 2>&1 || true
+            if ! docker run -d --name cocpit-ci-app --network cocpit-ci -p 127.0.0.1::3000 -e GROUPER_ORIGIN=http://cocpit-ci-origin:8081 -e MAIN_DOMAIN=http://localhost "cocpit-ci:$name"; then
+              failed=1; continue
+            fi
+            port="$(docker port cocpit-ci-app 3000/tcp | sed 's/.*://')"
+            ready=0
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent --show-error --max-time 5 "http://127.0.0.1:$port/tools/grouper" -o "docker-evidence/$name-body.html" 2>>"docker-evidence/$name-probe.log" &&
+                 grep -q '/tools/grouper/logo.png' "docker-evidence/$name-body.html"; then
+                ready=1; break
+              fi
+              if [ "$(docker inspect -f '{{.State.Running}}' cocpit-ci-app)" != true ]; then break; fi
+              sleep 1
+            done
+            if [ "$ready" -ne 1 ]; then failed=1; fi
+            docker inspect -f '{{json .State}}' cocpit-ci-app > "docker-evidence/$name-state.json"
+            docker logs cocpit-ci-app > "docker-evidence/$name-runtime.log" 2>&1
+            docker rm -f cocpit-ci-app
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-recovery-01-phase02-docker
+          path: docker-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  matched-performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Compare immutable Phase 01 and versioned candidate on one runner
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/matched-perf.py" <<'PY'
+          import hashlib, json, os, pathlib, subprocess, time, math, platform
+          from collections import defaultdict
+          
+          root = pathlib.Path.cwd()
+          ev = root / "matched-perf-evidence"
+          ev.mkdir(exist_ok=True)
+          tmp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          refs = {"A": ("f64e49a871e7771f22e065a386567b0ad0eccc01", "5da983be149b37311d91c4ef0942474a7af3ffba"), "B": ("dde44e7b71c86a0051200ceeb9f2d3aea915caf5", "668052bc4356947c441393adaab0ecc1deba48f1")}
+          paths = {k: tmp / ("cocpit-perf-" + k) for k in refs}
+          def cmd(args, cwd=root):
+              return subprocess.check_output(args, cwd=cwd, text=True).strip()
+          def run(args, cwd, log):
+              with (ev / log).open("w") as f:
+                  return subprocess.run(args, cwd=cwd, stdout=f, stderr=subprocess.STDOUT).returncode
+          def sha(p):
+              return hashlib.sha256(p.read_bytes()).hexdigest()
+          def save(name, data):
+              (ev / name).write_text(json.dumps(data, indent=2) + "\n")
+          def snapshot():
+              result = {"monotonic":time.monotonic(),"load":os.getloadavg(),"cpu_count":os.cpu_count(),"affinity":sorted(os.sched_getaffinity(0))}
+              for name in ("/proc/stat","/proc/pressure/cpu","/proc/pressure/memory","/sys/fs/cgroup/cpu.stat","/sys/fs/cgroup/cpu.max","/sys/fs/cgroup/memory.events"):
+                  p = pathlib.Path(name)
+                  if p.is_file():
+                      result[name] = p.read_text()
+              return result
+          
+          save("runner.json", {"node":cmd(["node","--version"]),"pnpm":cmd(["pnpm","--version"]),"kernel":platform.release(),"image":os.environ.get("ImageVersion"),"cpu_models":sorted(set(l.split(":",1)[1].strip() for l in pathlib.Path("/proc/cpuinfo").read_text().splitlines() if l.startswith("model name"))),"initial":snapshot(),"workflow":cmd(["git","rev-parse","HEAD"]),"workflow_tree":cmd(["git","rev-parse","HEAD^{tree}"])})
+          assert cmd(["git","rev-parse","HEAD"]) == os.environ["GITHUB_SHA"]
+          for arm,(ref,tree) in refs.items():
+              p=paths[arm]
+              assert not p.exists()
+              subprocess.run(["git","worktree","add","--detach",str(p),ref],check=True)
+              assert cmd(["git","rev-parse","HEAD"],p)==ref
+              assert cmd(["git","rev-parse","HEAD^{tree}"],p)==tree
+              assert run(["pnpm","install","--frozen-lockfile"],p,arm+"-install.log")==0
+              assert run(["pnpm","exec","turbo","run","build","--filter=@cocpit/*","--force"],p,arm+"-build.log")==0
+              assert cmd(["git","diff","--name-only"],p)==""
+          def hashes(p):
+              result={}
+              for pkg in ("core","config","types","sdk","react","cli"):
+                  folder=p/"packages"/pkg/"dist"
+                  assert folder.is_dir(), str(folder)
+                  for f in sorted(folder.rglob("*")):
+                      if f.is_file():
+                          result[str(f.relative_to(p))]=sha(f)
+              for f in sorted((p/"scripts"/"bench").rglob("*")):
+                  if f.is_file() and f.suffix in (".ts",".mjs",".js",".json") and f.name!="baselines.json":
+                      result[str(f.relative_to(p))]=sha(f)
+              result["pnpm-lock.yaml"]=sha(p/"pnpm-lock.yaml")
+              return result
+          a,b=(hashes(paths[k]) for k in ("A","B"))
+          diff=[p for p in sorted(set(a)|set(b)) if a.get(p)!=b.get(p)]
+          save("input-hashes.json",{"A":a,"B":b,"different":diff})
+          assert not [p for p in diff if not p.startswith("packages/sdk/dist/")], diff
+          frozen=json.loads((paths["B"]/"scripts/bench/baselines.json").read_text())
+          save("frozen-thresholds.json",frozen)
+          limits={"cold.p50":frozen["baselines"]["coldStartNode"]["p50Ms"]*frozen["tolerance"]["coldStartP50Multiplier"],"node.p50":frozen["baselines"]["latencyNode"]["p50Ms"]*frozen["tolerance"]["latencyNodeP50Multiplier"],"node.p95":frozen["baselines"]["latencyNode"]["p95Ms"]*frozen["tolerance"]["latencyNodeP95Multiplier"],"cf.p50":frozen["baselines"]["latencyCf"]["p50Ms"]*frozen["tolerance"]["latencyCfP50Multiplier"],"cf.p95":frozen["baselines"]["latencyCf"]["p95Ms"]*frozen["tolerance"]["latencyCfP95Multiplier"]}
+          def check_sample(sample, count, key):
+              values=sample[key]
+              assert sample["runs"]==len(values)==count and all(math.isfinite(x) and x>0 for x in values)
+              if count==1000:
+                  assert sample["warmupRuns"]==100
+              for field,pct in (("p50Ms",.5),("p95Ms",.95),("p99Ms",.99)):
+                  assert abs(sample[field]-sorted(values)[math.ceil(count*pct)-1])<0.0011,(field,sample[field])
+          results=[]
+          for i,arm in enumerate(("A","B","B","A"),1):
+              p=paths[arm]
+              label=f"{i}-{arm}"
+              archive=p/"notes"/"benchmarks"
+              existing=set(archive.glob("*.json"))
+              before=snapshot()
+              rc=run(["pnpm","bench"],p,label+".log")
+              after=snapshot()
+              files=set(archive.glob("*.json"))-existing
+              assert len(files)==1,(label,rc,files)
+              f=files.pop()
+              raw=f.read_bytes()
+              (ev/(label+"-raw.json")).write_bytes(raw)
+              j=json.loads(raw)
+              assert refs[arm][0].startswith(j["commit"])
+              check_sample(j["coldStartNode"],10,"runsMs")
+              check_sample(j["latencyNode"],1000,"samplesMs")
+              check_sample(j["latencyCf"],1000,"samplesMs")
+              assert len(j["bundleSizes"])==9
+              values={"cold.p50":j["coldStartNode"]["p50Ms"],"node.p50":j["latencyNode"]["p50Ms"],"node.p95":j["latencyNode"]["p95Ms"],"cf.p50":j["latencyCf"]["p50Ms"],"cf.p95":j["latencyCf"]["p95Ms"]}
+              failures=[k for k,v in values.items() if v>limits[k]]
+              size_fail=[x["target"]["entry"] for x in j["bundleSizes"] if x["status"]=="fail" or x["actualGzip"]>x["limitGzip"]]
+              if arm=="B":
+                  assert (rc==0)==(not failures and not size_fail)
+              assert rc in (0,1)
+              row={"label":label,"arm":arm,"source":refs[arm][0],"tree":refs[arm][1],"raw_sha256":hashlib.sha256(raw).hexdigest(),"exit":rc,"metrics":values,"absolute_failures":failures,"size_failures":size_fail,"before":before,"after":after}
+              results.append(row)
+              save("comparison.json",{"sequence":"ABBA","limits":limits,"samples":results,"complete":len(results)==4})
+              print(label,values,"failures",failures,"exit",rc,flush=True)
+          print("All four predeclared blocks recorded; original full CI absolute acceptance is separate.")
+          PY
+          python3 "$RUNNER_TEMP/matched-perf.py"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-recovery-01-matched-performance
+          path: matched-perf-evidence/
+          if-no-files-found: error
+          retention-days: 14

@@ -14,6 +14,21 @@ export interface CocpitProviderProps {
   children: ReactNode;
 }
 
+function sameOptions(a: ClientInitOptions, b: ClientInitOptions): boolean {
+  return (
+    a.endpoint === b.endpoint &&
+    a.sampleRate === b.sampleRate &&
+    a.debug === b.debug &&
+    a.tool === b.tool &&
+    a.autoTrack?.pageview === b.autoTrack?.pageview &&
+    a.autoTrack?.click === b.autoTrack?.click &&
+    a.autoTrack?.error === b.autoTrack?.error &&
+    a.fetchImpl === b.fetchImpl &&
+    a.sendBeaconImpl === b.sendBeaconImpl &&
+    a.hmac === b.hmac
+  );
+}
+
 /**
  * Configure the Cocpit SDK once at the app root.
  * Idempotent under React StrictMode double-render and SSR-safe.
@@ -23,30 +38,33 @@ export interface CocpitProviderProps {
  * @returns Context provider wrapping `children`.
  */
 export function CocpitProvider({ config, fetchImpl, children }: CocpitProviderProps): JSX.Element {
-  const initializedRef = useRef(false);
+  const active = useRef<{ options: ClientInitOptions; client: CocpitClient } | null>(null);
+  const generation = useRef(0);
   const [client, setClient] = useState<CocpitClient | null>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    if (!initializedRef.current) {
-      initializedRef.current = true;
-      const opts: ClientInitOptions = {
-        ...config,
-        ...(fetchImpl !== undefined ? { fetchImpl } : {}),
-      };
+    if (typeof window === "undefined") return;
+    const current = ++generation.current;
+    const opts: ClientInitOptions = {
+      ...config,
+      ...(fetchImpl !== undefined ? { fetchImpl } : {}),
+    };
+    const previous = active.current;
+    if (!previous || !sameOptions(previous.options, opts)) {
       const instance = init(opts);
+      active.current = { options: opts, client: instance };
       setClient(instance);
     }
 
     return () => {
-      if (initializedRef.current) {
-        initializedRef.current = false;
-        destroy();
-        setClient(null);
-      }
+      // StrictMode immediately replays effects; defer teardown until the replay
+      // has had a chance to invalidate this generation.
+      queueMicrotask(() => {
+        if (generation.current === current && active.current) {
+          active.current = null;
+          destroy();
+        }
+      });
     };
   }, [config, fetchImpl]);
 
@@ -68,7 +86,10 @@ export function CocpitProvider({ config, fetchImpl, children }: CocpitProviderPr
     [],
   );
 
-  const value = useMemo(() => ({ client: client ?? ssrStub }), [client, ssrStub]);
+  const value = useMemo(
+    () => ({ client: client ?? ssrStub, ready: client !== null }),
+    [client, ssrStub],
+  );
 
   return <CocpitContext.Provider value={value}>{children}</CocpitContext.Provider>;
 }

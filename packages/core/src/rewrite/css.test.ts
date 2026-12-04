@@ -53,10 +53,7 @@ describe("rewriteCss", () => {
   });
 
   it("rewrites multiple url() references in one declaration", async () => {
-    const res = await rewriteCss(
-      cssResponse("a{background:url(/a.png), url(/b.png);}"),
-      ctx,
-    );
+    const res = await rewriteCss(cssResponse("a{background:url(/a.png), url(/b.png);}"), ctx);
     expect(await res.text()).toBe(
       "a{background:url(/tools/grouper/a.png), url(/tools/grouper/b.png);}",
     );

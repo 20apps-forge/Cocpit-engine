@@ -3,7 +3,7 @@ title: "@cocpit/config"
 description: Zod-validated configuration schema, cosmiconfig loader, and COCPIT_* env overrides.
 ---
 
-`@cocpit/config` (`0.0.0`) provides `defineConfig()` for typed authoring, `cosmiconfigSync` discovery across `.ts`/`.js`/`.cjs`/`.json`/`.yaml` files, and `COCPIT_*` environment overrides.
+`@cocpit/config` (`0.1.0`, unpublished candidate) provides `defineConfig()` for typed authoring, `cosmiconfigSync` discovery across `.ts`/`.js`/`.cjs`/`.json`/`.yaml` files, and `COCPIT_*` environment overrides.
 
 ## Usage
 

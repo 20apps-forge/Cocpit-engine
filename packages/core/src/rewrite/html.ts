@@ -1,4 +1,7 @@
-import { rewriteAssetToken, rewriteCssInlineInHtml, rewriteCssString } from "./css";
+import { rewriteAssetToken, rewriteCssString } from "./css";
+
+// Defined only by the dedicated Worker build; generic Node output retains Cheerio.
+declare const __COCPIT_WORKER_ONLY__: boolean;
 
 /**
  * Context passed to {@link rewriteHtml}, {@link rewriteCss}, and {@link rewriteSourcemapComment}.
@@ -27,11 +30,18 @@ interface CfElement {
   onEndTag(handler: (endTag: CfEndTag) => void): void;
 }
 
+interface CfTextChunk {
+  text: string;
+  lastInTextNode: boolean;
+  replace(content: string, options?: { html?: boolean }): void;
+}
+
 interface CfHTMLRewriterInstance {
   on(
     selector: string,
     handlers: {
       element?: (el: CfElement) => void;
+      text?: (chunk: CfTextChunk) => void;
     },
   ): CfHTMLRewriterInstance;
   transform(response: Response): Response;
@@ -66,7 +76,8 @@ export function rewriteSrcsetValue(value: string, publicPrefix: string): string 
       continue;
     }
 
-    if (current.trim().startsWith("data:") && !/\s/.test(ch)) {
+    const token = current.trimStart();
+    if (token.startsWith("data:") && !/\s/.test(token) && !/\s/.test(ch)) {
       inDataUrl = true;
     } else if (/\s/.test(ch)) {
       inDataUrl = false;
@@ -125,9 +136,10 @@ async function rewriteWithNative(response: Response, ctx: RewriteContext): Promi
   const globalObj = globalThis as Record<string, unknown>;
   const Rewriter = globalObj.HTMLRewriter as CfHTMLRewriterConstructor;
 
-  // Pre-pass inline <style> blocks on raw HTML string before streaming through HTMLRewriter.
-  const rawHtml = await response.text();
-  const prePassedHtml = rewriteCssInlineInHtml(rawHtml, ctx);
+  // Buffer only one inline style text node, never the whole HTML document.
+  const maxStyleChars = 1024 * 1024;
+  let styleText = "";
+  let styleOverflow = false;
 
   let hasCanonical = false;
   const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(ctx.canonicalUrl)}">`;
@@ -212,9 +224,30 @@ async function rewriteWithNative(response: Response, ctx: RewriteContext): Promi
           // Continue on per-element error
         }
       },
+    })
+    .on("style", {
+      text(chunk) {
+        if (styleOverflow) {
+          if (chunk.lastInTextNode) styleOverflow = false;
+          return;
+        }
+        if (styleText.length + chunk.text.length > maxStyleChars) {
+          chunk.replace(styleText + chunk.text, { html: true });
+          styleText = "";
+          styleOverflow = !chunk.lastInTextNode;
+          return;
+        }
+        styleText += chunk.text;
+        if (chunk.lastInTextNode) {
+          chunk.replace(rewriteCssString(styleText, ctx), { html: true });
+          styleText = "";
+        } else {
+          chunk.replace("", { html: true });
+        }
+      },
     });
 
-  const cleanRes = new Response(prePassedHtml, {
+  const cleanRes = new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers: cleanHeaders(response.headers),
@@ -226,7 +259,10 @@ async function rewriteWithNative(response: Response, ctx: RewriteContext): Promi
 async function rewriteWithCheerio(response: Response, ctx: RewriteContext): Promise<Response> {
   const cheerio = await import("cheerio");
   const html = await response.text();
-  const $ = cheerio.load(html);
+  // Parse5 moves whitespace after an explicit document end tag into <body>.
+  // Preserve the original outside-document suffix, as the native Worker rewriter does.
+  const suffix = html.match(/<\/html\s*>([\t\n\f\r ]+)$/i)?.[1] ?? "";
+  const $ = cheerio.load(suffix ? html.slice(0, -suffix.length) : html);
 
   const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(ctx.canonicalUrl)}">`;
   const existingCanonical = $('link[rel="canonical"]');
@@ -315,7 +351,7 @@ async function rewriteWithCheerio(response: Response, ctx: RewriteContext): Prom
     }
   });
 
-  return new Response($.html(), {
+  return new Response($.html() + suffix, {
     status: response.status,
     statusText: response.statusText,
     headers: cleanHeaders(response.headers),
@@ -354,5 +390,8 @@ export async function rewriteHtml(response: Response, ctx: RewriteContext): Prom
     return rewriteWithNative(response, ctx);
   }
 
+  if (typeof __COCPIT_WORKER_ONLY__ !== "undefined" && __COCPIT_WORKER_ONLY__) {
+    throw new Error("Native HTMLRewriter is required by the Worker build");
+  }
   return rewriteWithCheerio(response, ctx);
 }

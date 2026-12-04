@@ -17,10 +17,7 @@ function htmlResponse(html: string, status = 200, headers: Record<string, string
 
 describe("rewriteHtml", () => {
   it("injects canonical link when none exists", async () => {
-    const res = await rewriteHtml(
-      htmlResponse("<html><head><title>Hi</title></head></html>"),
-      ctx,
-    );
+    const res = await rewriteHtml(htmlResponse("<html><head><title>Hi</title></head></html>"), ctx);
     expect(await res.text()).toContain(
       '<link rel="canonical" href="https://vib.tools/tools/grouper">',
     );
@@ -28,9 +25,7 @@ describe("rewriteHtml", () => {
 
   it("replaces existing canonical link", async () => {
     const res = await rewriteHtml(
-      htmlResponse(
-        '<html><head><link rel="canonical" href="https://old.example/"></head></html>',
-      ),
+      htmlResponse('<html><head><link rel="canonical" href="https://old.example/"></head></html>'),
       ctx,
     );
     const body = await res.text();
@@ -60,9 +55,7 @@ describe("rewriteHtml", () => {
 
   it("does not double-prefix already prefixed paths", async () => {
     const res = await rewriteHtml(
-      htmlResponse(
-        '<html><head><link rel="stylesheet" href="/tools/grouper/x.css"></head></html>',
-      ),
+      htmlResponse('<html><head><link rel="stylesheet" href="/tools/grouper/x.css"></head></html>'),
       ctx,
     );
     const body = await res.text();
@@ -91,9 +84,7 @@ describe("rewriteHtml", () => {
     );
     const body = await res.text();
     expect(body).toContain('srcset="/tools/grouper/a.png 1x, /tools/grouper/b.png 2x"');
-    expect(body).toContain(
-      'srcset="data:image/svg+xml,<svg>,x 1x, /tools/grouper/c.png 2x"',
-    );
+    expect(body).toContain('srcset="data:image/svg+xml,<svg>,x 1x, /tools/grouper/c.png 2x"');
   });
 
   it("rewrites link rel=preload and rel=modulepreload but skips rel=alternate", async () => {
@@ -125,6 +116,14 @@ describe("rewriteHtml", () => {
 
     const gzRes = htmlResponse("<html></html>", 200, { "content-encoding": "gzip" });
     expect(await rewriteHtml(gzRes, ctx)).toBe(gzRes);
+  });
+
+  it("preserves whitespace inside body and after the explicit html end tag", async () => {
+    const input = "<html><head></head><body>Hi \n</body></html>\r\n ";
+    const res = await rewriteHtml(htmlResponse(input), ctx);
+    expect(await res.text()).toBe(
+      '<html><head><link rel="canonical" href="https://vib.tools/tools/grouper"></head><body>Hi \n</body></html>\r\n ',
+    );
   });
 
   it("preserves status and headers except content-length", async () => {

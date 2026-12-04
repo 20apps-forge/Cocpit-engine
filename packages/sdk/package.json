@@ -1,6 +1,6 @@
 {
   "name": "@cocpit/sdk",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Dependency-free browser analytics SDK for Cocpit (ESM, CJS, and IIFE).",
   "license": "MIT",
   "type": "module",

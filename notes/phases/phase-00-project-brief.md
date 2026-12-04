@@ -56,3 +56,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md` (already executed in commit `66
 # Definition of Done (final, external)
 - [x] All acceptance criteria met
 - [x] Phase status updated to DONE in `notes/02-PHASE-OVERVIEW.md`
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Historical project brief delivered. Product decisions and non-goals remain explicit; no new product scope.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

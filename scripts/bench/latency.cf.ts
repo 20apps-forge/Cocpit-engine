@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 import { Miniflare } from "miniflare";
 import { nearestRank } from "./cold-start.node";
 import type { LatencyResult } from "./latency.node";
@@ -54,9 +55,22 @@ export async function measureCfLatency(opts?: {
   });
   const originPort = (origin.address() as AddressInfo).port;
 
+  const bundle = await build({
+    entryPoints: [WORKER_SCRIPT],
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "neutral",
+    conditions: ["workerd", "worker", "browser"],
+    mainFields: ["module", "main"],
+    external: ["cheerio", "@hono/node-server"],
+  });
+  const script = bundle.outputFiles[0]?.text;
+  if (!script) throw new Error("Benchmark Worker bundle was not generated");
   const mf = new Miniflare({
     modules: true,
     scriptPath: WORKER_SCRIPT,
+    script,
     bindings: { TARGET: `http://127.0.0.1:${originPort}` },
     compatibilityDate: "2024-10-01",
     compatibilityFlags: ["nodejs_compat"],
@@ -64,7 +78,8 @@ export async function measureCfLatency(opts?: {
 
   try {
     for (let i = 0; i < warmupRuns; i += 1) {
-      await mf.dispatchFetch("https://vib.tools/tools/fixture");
+      const warmup = await mf.dispatchFetch("https://vib.tools/tools/fixture");
+      await warmup.text();
     }
 
     const samplesMs: number[] = [];

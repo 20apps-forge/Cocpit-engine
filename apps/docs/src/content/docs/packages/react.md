@@ -3,7 +3,7 @@ title: "@cocpit/react"
 description: StrictMode-safe and SSR-safe React bindings for @cocpit/sdk.
 ---
 
-`@cocpit/react` (`0.0.0`) wraps `@cocpit/sdk` in a React context provider and memoized hooks without external state-library dependencies.
+`@cocpit/react` (`0.1.0`, unpublished candidate) wraps `@cocpit/sdk` in a React context provider and memoized hooks without external state-library dependencies.
 
 ## Exported hooks and components
 

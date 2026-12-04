@@ -75,3 +75,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 # Gaps carried forward
 - [ ] Run `pnpm install` in an online environment to update `pnpm-lock.yaml` for `hono`, `@hono/node-server`, `cheerio`, `@cloudflare/workers-types`, and `wrangler`.
 - [ ] Verify `pnpm --filter @cocpit/core build`, `grep` checks on `dist/index.js`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, and example typechecks.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Existing engine/router/Node/Worker behavior qualified by Phase 01 core and native fixture suites. Dedicated Worker conditional export replaces the obsolete ordinary-index grep criterion; Node build intentionally retains Node fallback. Automatic SDK/custom injection, general auth/CORS middleware and operator-owned target/SSRF scope conflicts remain explicit; not implemented by recovery.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

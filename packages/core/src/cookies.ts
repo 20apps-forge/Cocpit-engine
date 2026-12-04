@@ -29,7 +29,7 @@ function computeParentDomain(mainDomain: string): string | undefined {
  * @returns Normalized cookie policy.
  */
 export function resolveCookiePolicy(
-  cookies: { mode?: CookieMode; parentDomain?: string } | undefined,
+  cookies: { mode?: CookieMode | undefined; parentDomain?: string | undefined } | undefined,
   mainDomain: string,
 ): CookiePolicy {
   const mode: CookieMode = cookies?.mode ?? "scoped";

@@ -66,3 +66,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Gaps carried forward
 - [ ] Run `pnpm install`, `pnpm --filter @cocpit-examples/nextjs-app test`, `pnpm --filter @cocpit-examples/docker-vps test`, `pnpm --filter @cocpit-examples/coolify test`, `pnpm lint`, and `pnpm typecheck` once verification is re-enabled.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Node, Next, Docker/VPS, Coolify test gates, PHP built SDK browser smoke and three actual local containers qualified. No external platform deployment or credential use.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

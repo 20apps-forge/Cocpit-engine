@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canDecode, decompressResponse } from "./decompress";
 
-async function compress(text: string, format: CompressionFormat): Promise<Uint8Array> {
+async function compress(text: string, format: CompressionFormat): Promise<Uint8Array<ArrayBuffer>> {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream(format));
   const buf = await new Response(stream).arrayBuffer();
   return new Uint8Array(buf);
@@ -70,6 +70,15 @@ describe("decompressResponse", () => {
     const out = await decompressResponse(res, { maxBytes: 100 });
     expect(out.decoded).toBe(false);
     expect(out.response).toBe(res);
+  });
+
+  it("returns readable original compressed bytes when decoded size exceeds the cap", async () => {
+    const gz = await compress("x".repeat(4096), "gzip");
+    const res = new Response(gz, { headers: { "content-encoding": "gzip" } });
+    const out = await decompressResponse(res, { maxBytes: 64 });
+    expect(out.decoded).toBe(false);
+    expect(out.response).toBe(res);
+    expect(new Uint8Array(await out.response.arrayBuffer())).toEqual(gz);
   });
 
   it("preserves content-type, cache-control, and etag after decode", async () => {

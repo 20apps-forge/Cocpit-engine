@@ -64,3 +64,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Gaps carried forward
 - [ ] Run `pnpm install`, `pnpm --filter @cocpit-docs/docs build`, `pnpm --filter @cocpit-docs/docs test`, `pnpm lint`, and `pnpm typecheck` once verification is re-enabled.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Phase 01 docs build/typecheck/link/browser passed. First versioned run identified Astro content-root inventory incompatibility; corrected explicit embedded exception, 30 generated real pages required on current candidate. Do not claim this residual closed before current CI.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

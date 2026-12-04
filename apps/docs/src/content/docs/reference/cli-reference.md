@@ -3,7 +3,7 @@ title: CLI Reference
 description: Commands, flags, exit codes, and examples for @cocpit/cli.
 ---
 
-`@cocpit/cli` (`0.0.0`) ships the `cocpit` binary with four non-interactive commands and zero external runtime dependencies.
+`@cocpit/cli` (`0.1.0`, unpublished candidate) ships the `cocpit` binary with four non-interactive commands and zero external runtime dependencies.
 
 ## Commands
 

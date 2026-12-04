@@ -56,7 +56,7 @@ export async function signSdkHmac(input: {
   const secretBytes = decodeSecret(input.secret);
   const key = await globalThis.crypto.subtle.importKey(
     "raw",
-    secretBytes,
+    new Uint8Array(secretBytes),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
@@ -66,10 +66,6 @@ export async function signSdkHmac(input: {
     new TextEncoder().encode(input.body),
   );
   const payload = `v1|${input.keyId}|${input.timestamp}|${toBase64Url(new Uint8Array(bodyDigest))}`;
-  const sig = await globalThis.crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(payload),
-  );
+  const sig = await globalThis.crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
   return toHex(new Uint8Array(sig));
 }

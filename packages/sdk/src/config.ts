@@ -19,6 +19,11 @@ export interface ResolvedSdkConfig extends Required<Pick<SdkOptions, "endpoint">
   hmac?: TransportHmac;
 }
 
+/** Input flags can be partial; resolved flags are always complete. */
+export type SdkConfigInput = Omit<Partial<ResolvedSdkConfig>, "autoTrack"> & {
+  autoTrack?: Partial<ResolvedSdkConfig["autoTrack"]>;
+};
+
 /**
  * Resolve SDK config from (in priority order):
  * 1. `init(options)` argument
@@ -32,13 +37,13 @@ export interface ResolvedSdkConfig extends Required<Pick<SdkOptions, "endpoint">
  * @returns Resolved SDK configuration.
  */
 export function resolveConfig(
-  options?: Partial<ResolvedSdkConfig>,
-  global?: Window & { __COCPIT__?: Partial<ResolvedSdkConfig> },
+  options?: SdkConfigInput,
+  global?: Window & { __COCPIT__?: SdkConfigInput },
 ): ResolvedSdkConfig {
   const win =
     global ??
     (typeof window !== "undefined"
-      ? (window as Window & { __COCPIT__?: Partial<ResolvedSdkConfig> })
+      ? (window as Window & { __COCPIT__?: SdkConfigInput })
       : undefined);
   const g = win?.__COCPIT__;
 

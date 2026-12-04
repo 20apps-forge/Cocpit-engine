@@ -38,6 +38,13 @@ describe("playground engine integration", () => {
 
     const unmatched = await engine.fetch(new Request("http://localhost:3000/tools/other"));
     expect(unmatched.status).toBe(404);
-    expect(await unmatched.json()).toEqual({ error: "ROUTE_NOT_FOUND", path: "/tools/other" });
+    const requestId = unmatched.headers.get("x-request-id");
+    expect(requestId).toBeTruthy();
+    expect(await unmatched.json()).toEqual({
+      error: "ROUTE_NOT_FOUND",
+      message: "No route matched",
+      requestId,
+      path: "/tools/other",
+    });
   });
 });

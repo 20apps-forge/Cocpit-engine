@@ -31,8 +31,10 @@ export async function nodeRewrite(input: {
   }
 
   const body = await out.text();
-  const headers = Object.fromEntries(out.headers.entries());
-  delete headers["content-length"];
+  const headers: Record<string, string> = {};
+  out.headers.forEach((value, key) => {
+    if (key !== "content-length") headers[key] = value;
+  });
 
   return { body, headers };
 }

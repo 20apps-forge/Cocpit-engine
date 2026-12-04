@@ -90,6 +90,12 @@ export async function proxyRequest(opts: ProxyOptions): Promise<Response> {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let timedOut = false;
+    const onAbort = () => controller.abort(request.signal.reason);
+    if (request.signal.aborted) {
+      onAbort();
+    } else {
+      request.signal.addEventListener("abort", onAbort, { once: true });
+    }
 
     if (timeoutMs > 0) {
       timer = setTimeout(() => {
@@ -118,6 +124,7 @@ export async function proxyRequest(opts: ProxyOptions): Promise<Response> {
       }
       throw err;
     } finally {
+      request.signal.removeEventListener("abort", onAbort);
       if (timer !== undefined) {
         clearTimeout(timer);
       }
@@ -129,7 +136,7 @@ export async function proxyRequest(opts: ProxyOptions): Promise<Response> {
   try {
     const response =
       opts.retry && isIdempotent
-        ? await withRetries(attemptFetch, opts.retry)
+        ? await withRetries(attemptFetch, opts.retry, { signal: request.signal })
         : await attemptFetch();
 
     breaker.success(targetStr);
@@ -138,8 +145,7 @@ export async function proxyRequest(opts: ProxyOptions): Promise<Response> {
     breaker.failure(targetStr);
     opts.logger?.error("Proxy request failed", {
       requestId,
-      target: targetStr,
-      message: err instanceof Error ? err.message : "Unknown error",
+      code: err instanceof ProxyTimeoutError ? "PROXY_TIMEOUT" : "PROXY_UPSTREAM_ERROR",
     });
     if (err instanceof ProxyTimeoutError) {
       throw err;

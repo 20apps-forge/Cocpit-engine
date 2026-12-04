@@ -83,19 +83,34 @@ async function main(): Promise<void> {
   if (!updateBaseline) {
     const tol = baselines.tolerance;
     const base = baselines.baselines;
-    if (base.coldStartNode.p50Ms > 0 && coldStartNode.p50Ms > base.coldStartNode.p50Ms * tol.coldStartP50Multiplier) {
+    if (
+      base.coldStartNode.p50Ms > 0 &&
+      coldStartNode.p50Ms > base.coldStartNode.p50Ms * tol.coldStartP50Multiplier
+    ) {
       status = "fail";
     }
-    if (base.latencyNode.p50Ms > 0 && latencyNode.p50Ms > base.latencyNode.p50Ms * tol.latencyNodeP50Multiplier) {
+    if (
+      base.latencyNode.p50Ms > 0 &&
+      latencyNode.p50Ms > base.latencyNode.p50Ms * tol.latencyNodeP50Multiplier
+    ) {
       status = "fail";
     }
-    if (base.latencyNode.p95Ms > 0 && latencyNode.p95Ms > base.latencyNode.p95Ms * tol.latencyNodeP95Multiplier) {
+    if (
+      base.latencyNode.p95Ms > 0 &&
+      latencyNode.p95Ms > base.latencyNode.p95Ms * tol.latencyNodeP95Multiplier
+    ) {
       status = "fail";
     }
-    if (base.latencyCf.p50Ms > 0 && latencyCf.p50Ms > base.latencyCf.p50Ms * tol.latencyCfP50Multiplier) {
+    if (
+      base.latencyCf.p50Ms > 0 &&
+      latencyCf.p50Ms > base.latencyCf.p50Ms * tol.latencyCfP50Multiplier
+    ) {
       status = "fail";
     }
-    if (base.latencyCf.p95Ms > 0 && latencyCf.p95Ms > base.latencyCf.p95Ms * tol.latencyCfP95Multiplier) {
+    if (
+      base.latencyCf.p95Ms > 0 &&
+      latencyCf.p95Ms > base.latencyCf.p95Ms * tol.latencyCfP95Multiplier
+    ) {
       status = "fail";
     }
   }
@@ -114,7 +129,10 @@ async function main(): Promise<void> {
 
   mkdirSync(ARCHIVE_DIR, { recursive: true });
   const safeTs = timestamp.replace(/[:.]/g, "-");
-  writeFileSync(resolve(ARCHIVE_DIR, `${safeTs}-${commit}.json`), `${JSON.stringify(run, null, 2)}\n`);
+  writeFileSync(
+    resolve(ARCHIVE_DIR, `${safeTs}-${commit}.json`),
+    `${JSON.stringify(run, null, 2)}\n`,
+  );
 
   if (updateBaseline) {
     const nextBaselines: BaselinesFile = {
@@ -151,13 +169,13 @@ async function main(): Promise<void> {
   }
 
   process.stdout.write(
-    [
+    `${[
       `Bundle sizes: ${bundleSizes.length} targets, ${sizeFails} fail, ${sizeWarnings} warning`,
       `Cold start:   p50=${coldStartNode.p50Ms}ms p95=${coldStartNode.p95Ms}ms`,
       `Node latency: p50=${latencyNode.p50Ms}ms p95=${latencyNode.p95Ms}ms p99=${latencyNode.p99Ms}ms (${latencyNode.runs} runs)`,
       `CF latency:   p50=${latencyCf.p50Ms}ms p95=${latencyCf.p95Ms}ms p99=${latencyCf.p99Ms}ms (${latencyCf.runs} runs)`,
       `Status: ${status}`,
-    ].join("\n") + "\n",
+    ].join("\n")}\n`,
   );
 
   if (status === "fail") {

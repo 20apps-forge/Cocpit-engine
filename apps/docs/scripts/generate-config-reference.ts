@@ -24,7 +24,7 @@ function unwrapType(schema: ZodTypeAny): {
   let required = true;
   let description = curr.description ?? "";
 
-  while (curr && curr._def) {
+  while (curr?._def) {
     if (!description && curr.description) {
       description = curr.description;
     }
@@ -87,7 +87,8 @@ function extractFields(
 }
 
 function renderTable(rows: FieldDoc[]): string {
-  const header = "| Field | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |";
+  const header =
+    "| Field | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |";
   const body = rows
     .map((r) => `| ${r.field} | ${r.type} | ${r.required} | ${r.defaultVal} | ${r.description} |`)
     .join("\n");

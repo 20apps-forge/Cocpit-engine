@@ -1,6 +1,6 @@
 {
   "name": "@cocpit/cli",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Zero-external-dependency CLI for scaffolding, running, and preparing Cocpit deployments.",
   "license": "MIT",
   "type": "module",

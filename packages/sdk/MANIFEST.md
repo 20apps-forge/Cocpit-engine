@@ -1,11 +1,13 @@
-# MANIFEST — `packages/sdk/`
+# MANIFEST — packages/sdk
 
-| Name | Type | Phase | Description |
+Direct tracked entries; generated node_modules, build output and untracked runtime data are excluded.
+
+| Name | Type | Phase / status | Description |
 | --- | --- | --- | --- |
-| `README.md` | file | active | — |
-| `dist` | folder | active | — |
-| `node_modules` | folder | active | — |
-| `package.json` | file | active | — |
-| `src` | folder | active | — |
-| `tsconfig.json` | file | active | — |
-| `tsup.config.ts` | file | active | — |
+| `CHANGELOG.md` | file | candidate | Version change history |
+| `MANIFEST.md` | file | tracked | Direct tracked-entry inventory |
+| `package.json` | file | tracked | Package metadata, scripts and dependency declarations |
+| `README.md` | file | tracked | Folder purpose and usage |
+| `src` | folder | tracked | Implementation sources for packages/sdk |
+| `tsconfig.json` | file | tracked | Configuration or data: tsconfig.json |
+| `tsup.config.ts` | file | tracked | Implementation or script: tsup.config |

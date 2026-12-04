@@ -18,7 +18,7 @@ export function createWorkerHandler(opts: EngineOptions): {
   const app = createEngine(opts);
 
   return {
-    fetch(request: Request, _env: unknown, _ctx: { waitUntil(p: Promise<unknown>): void }) {
+    async fetch(request: Request, _env: unknown, _ctx: { waitUntil(p: Promise<unknown>): void }) {
       return app.fetch(request);
     },
   };

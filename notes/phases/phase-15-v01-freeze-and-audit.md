@@ -32,3 +32,14 @@ Cross-links: [Phase Overview](../02-PHASE-OVERVIEW.md) | [Dependency Graph](../0
 
 # Gaps carried forward
 - [ ] Execute `notes/audit/final-green-run.md` + `pnpm changeset version` + local `git tag -a v0.1.0 -m "v0.1.0 freeze"`.
+
+## Approved consolidated recovery amendment (2026-12-04)
+
+See [FINAL-RECOVERY-01](../FINAL-RECOVERY-01.md). User approved a single cross-package recovery scope for existing v0.1 defects and acceptance gaps. All existing acceptance gates remain open until evidence passes; publication and live deployment forbidden.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Phase 01/PATCH-01 scoped recovery accepted. Phase 02 prepares six public 0.1.0 manifests, SDK constant and changelogs without publish/tag; historical changesets consumed manually under scope. First versioned run 29/35 plus Docker 3/3, residuals corrected. Exact current run 47228301668 remains controlling; no freeze, merge or final acceptance on earlier evidence.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

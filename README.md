@@ -1,16 +1,18 @@
 # Cocpit
 
-CI: pending workflow update · Version: `0.1.0` (freeze candidate) · License: MIT
+CI: [hosted qualification](https://github.com/20apps-forge/Cocpit-engine/actions/workflows/ci.yml) · Version: `0.1.0` (freeze candidate) · License: MIT
 
 > One engine. Many tools. Zero iframes.
 
-Cocpit is a multi-domain tool orchestration engine that lets a single main website natively serve tools and pages hosted on separate domains or subdomains without iframes, SEO loss, or ad-network rejection.
+Cocpit is a multi-domain tool orchestration engine that lets a single main website natively serve tools and pages hosted on separate domains or subdomains without iframes; actual search indexing, advertising compatibility and upstream behavior depend on the integration.
 
 ## What is Cocpit
 
 A request to `vib.tools/tools/grouper` is reverse-proxied by an edge or Node engine to `grouper.vib.tools`, while HTML, CSS, and sourcemap URLs are rewritten to resolve under `vib.tools`. Search engines and browsers see one cohesive site; each tool stays independently deployable on its own domain.
 
 ## Quick start
+
+This candidate is unpublished. Build the checked-out workspace using `pnpm install --frozen-lockfile` and `pnpm build`; use local workspace packages or packed artifacts, not registry installation of 0.1.0.
 
 ### Cloudflare Worker
 

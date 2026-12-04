@@ -76,3 +76,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 # Gaps carried forward
 - [ ] Run `pnpm install` in an online environment to update `pnpm-lock.yaml` for `size-limit` and `@size-limit/preset-small-lib`.
 - [ ] Verify `pnpm --filter @cocpit/sdk build`, `pnpm --filter @cocpit/sdk size`, `dist/cocpit-sdk.iife.js` grep checks, `pnpm test`, `pnpm lint`, and `pnpm typecheck`.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Existing browser SDK ESM/CJS/IIFE event delivery verified in both Phase 01 and first versioned run 47226923519, with password/ignored field exclusions and actual gzip budget. No blanket browser compatibility, automated SPA navigation or deferred feature claims.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

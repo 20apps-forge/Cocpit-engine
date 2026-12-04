@@ -1,51 +1,27 @@
 ---
 title: Cloudflare Quickstart
-description: Run and deploy a Cocpit Worker in five commands.
+description: Prepare and run the workspace Worker example locally.
 ---
 
-This guide mirrors `examples/cloudflare-worker` to proxy `/tools/grouper` on Cloudflare Workers using `createWorkerHandler`.
-
-## 1. Install and configure
+The unpublished 0.1.0 candidate includes `examples/cloudflare-worker` with a Worker entry, config and Wrangler configuration. Start with the workspace build in [Installation](/getting-started/installation/).
 
 ```bash
-pnpm add @cocpit/core@0.0.0 @cocpit/config@0.0.0
-pnpm add -D wrangler @cloudflare/workers-types typescript
+pnpm --filter @cocpit-examples/cloudflare-worker build
 ```
 
-Create `cocpit.config.ts`:
+Review the example's `cocpit.config.ts` and configure a trusted test upstream and main domain before running it. Its entry uses the Worker export:
 
 ```ts
-import { defineConfig } from "@cocpit/config";
-
-export default defineConfig({
-  mainDomain: "https://vib.tools",
-  routes: [{ path: "/tools/grouper", target: "https://grouper.vib.tools", label: "Grouper" }],
-});
-```
-
-## 2. Worker entry and `wrangler.toml`
-
-```ts
-// src/index.ts
 import { createWorkerHandler } from "@cocpit/core/cloudflare";
 import config from "../cocpit.config";
 
 export default createWorkerHandler({ config });
 ```
 
-```toml
-# wrangler.toml
-name = "cocpit-example-worker"
-main = "src/index.ts"
-compatibility_date = "2024-10-01"
-compatibility_flags = ["nodejs_compat"]
-```
-
-## 3. Run and deploy
+For a local Wrangler session:
 
 ```bash
-pnpm wrangler dev
-pnpm wrangler deploy
+pnpm --filter @cocpit-examples/cloudflare-worker dev
 ```
 
-See [Cloudflare Workers Deployment](/deployment/cloudflare-workers/) for production details.
+The native Worker rewrite path is covered by the hosted Miniflare fixture qualification; this is not a claim of a live Cloudflare deployment. Remote deployment requires separate authorization and account configuration. See [Cloudflare Workers Deployment](/deployment/cloudflare-workers/).

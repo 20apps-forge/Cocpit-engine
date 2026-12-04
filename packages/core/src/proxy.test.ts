@@ -97,6 +97,34 @@ describe("proxyRequest", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("propagates incoming abort to fetch and does not retry a cancelled request", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), {
+          once: true,
+        });
+        controller.abort(new Error("request cancelled"));
+      });
+    });
+    globalThis.fetch = fetchMock;
+
+    await expect(
+      proxyRequest({
+        request: new Request("https://vib.tools/tools/grouper", { signal: controller.signal }),
+        targetUrl: new URL("https://grouper.vib.tools/"),
+        retry: {
+          maxRetries: 2,
+          initialBackoffMs: 1,
+          backoffFactor: 1,
+          totalBudgetMs: 1000,
+          retryStatuses: [502, 503, 504],
+        },
+      }),
+    ).rejects.toMatchObject({ code: "PROXY_UPSTREAM_ERROR" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("forwards X-Request-Id on the upstream request", async () => {
     let forwardedId: string | null = null;
     globalThis.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {

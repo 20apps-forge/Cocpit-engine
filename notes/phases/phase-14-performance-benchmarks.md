@@ -65,3 +65,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 # Gaps carried forward
 - [ ] Add `.github/workflows/bench.yml` (requires `workflow` token scope).
 - [ ] Run `pnpm install`, `pnpm build`, `pnpm bench:update-baseline`, `pnpm bench:report`, `pnpm lint`, and `pnpm typecheck` once verification is re-enabled.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Verified Phase 01 measured benchmark data captured as frozen reference with original tolerances. First versioned run baseline regeneration and fresh benchmark/report gates passed. Hosted fixture measurements only; final versioned sample belongs to exact accepted run. Separate bench workflow not necessary; CI carries the gates.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

@@ -15,7 +15,7 @@ export function Toast({
     return null;
   }
   return (
-    <div className="toast-stack" role="status" aria-live="polite">
+    <output className="toast-stack" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className={`toast toast-${t.tone}`}>
           <span>{t.text}</span>
@@ -29,6 +29,6 @@ export function Toast({
           </button>
         </div>
       ))}
-    </div>
+    </output>
   );
 }

@@ -3,7 +3,7 @@ title: "@cocpit/types"
 description: Shared zero-dependency TypeScript contracts for all Cocpit packages.
 ---
 
-`@cocpit/types` (`0.0.0`) is the leaf package in the Cocpit monorepo. It exports TypeScript interfaces and discriminated unions only, with zero runtime code and zero dependencies.
+`@cocpit/types` (`0.1.0`, unpublished candidate) is the leaf package in the Cocpit monorepo. It exports TypeScript interfaces and discriminated unions only, with zero runtime code and zero dependencies.
 
 ## Key types
 

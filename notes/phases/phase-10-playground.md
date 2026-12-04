@@ -68,3 +68,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Gaps carried forward
 - [ ] Run `pnpm install`, `pnpm --filter @cocpit-playground/playground build`, `pnpm --filter @cocpit-playground/playground test`, `pnpm --filter @cocpit-playground/playground typecheck`, and `pnpm lint` once verification is re-enabled.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Playground existing tests and browser render passed; first versioned run also passed four exact before/after Chromium Toast raster and geometry pairs with controlled fixture state. Not independent reviewer approval or all possible UI states.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

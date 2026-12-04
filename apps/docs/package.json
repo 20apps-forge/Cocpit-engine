@@ -11,7 +11,7 @@
     "dev": "astro dev",
     "preview": "astro preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "node --input-type=module -e 'import ts from \"typescript\"; import { realpathSync } from \"node:fs\"; import { resolve } from \"node:path\"; const file=resolve(\"tsconfig.json\"); const host={...ts.sys,onUnRecoverableConfigFileDiagnostic(d){console.error(ts.flattenDiagnosticMessageText(d.messageText,\"\\n\"));process.exit(1)}}; const config=ts.getParsedCommandLineOfConfigFile(file,{},host); if(!config) process.exit(1); const vendor=realpathSync(\"node_modules/@astrojs/starlight\"); const roots=[...new Set([...config.fileNames,resolve(vendor,\"i18n.d.ts\"),resolve(vendor,\"locals.d.ts\")].map(p=>realpathSync(p)))]; const program=ts.createProgram({rootNames:roots,options:{...config.options,noEmit:true},projectReferences:config.projectReferences}); if(process.argv.includes(\"--listFilesOnly\")){for(const f of program.getSourceFiles())console.log(f.fileName);}else{const diagnostics=[...config.errors,...ts.getPreEmitDiagnostics(program)]; if(diagnostics.length) console.error(ts.formatDiagnosticsWithColorAndContext(diagnostics,{getCanonicalFileName:f=>f,getCurrentDirectory:ts.sys.getCurrentDirectory,getNewLine:()=>ts.sys.newLine})); if(diagnostics.some(d=>d.category===ts.DiagnosticCategory.Error))process.exitCode=1;}' --"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.28.0",
@@ -23,6 +23,7 @@
     "@types/node": "^22.7.5",
     "tsx": "^4.19.0",
     "typescript": "^5.6.3",
-    "vitest": "^2.1.2"
+    "vitest": "^2.1.2",
+    "zod": "^3.23.8"
   }
 }

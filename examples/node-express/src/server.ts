@@ -1,5 +1,5 @@
 import { serveNode } from "@cocpit/core/node";
-import config from "../cocpit.config";
+import config from "../cocpit.config.js";
 
 const handle = await serveNode({
   config,

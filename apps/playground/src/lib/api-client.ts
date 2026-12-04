@@ -59,10 +59,9 @@ export const apiClient = {
   },
 
   savePreset(name: string): Promise<{ ok: boolean }> {
-    return requestJson<{ ok: boolean }>(
-      `/api/playground/presets/${encodeURIComponent(name)}`,
-      { method: "POST" },
-    );
+    return requestJson<{ ok: boolean }>(`/api/playground/presets/${encodeURIComponent(name)}`, {
+      method: "POST",
+    });
   },
 
   loadPreset(name: string): Promise<{ routes: PlaygroundRoute[] }> {
@@ -72,10 +71,9 @@ export const apiClient = {
   },
 
   deletePreset(name: string): Promise<{ ok: boolean }> {
-    return requestJson<{ ok: boolean }>(
-      `/api/playground/presets/${encodeURIComponent(name)}`,
-      { method: "DELETE" },
-    );
+    return requestJson<{ ok: boolean }>(`/api/playground/presets/${encodeURIComponent(name)}`, {
+      method: "DELETE",
+    });
   },
 
   inspectPayload(input: {

@@ -1,6 +1,10 @@
-# MANIFEST — `examples/php-site/`
+# MANIFEST — examples/php-site
 
-| Name | Type | Phase | Description |
+Direct tracked entries; generated node_modules, build output and untracked runtime data are excluded.
+
+| Name | Type | Phase / status | Description |
 | --- | --- | --- | --- |
-| `README.md` | file | active | — |
-| `index.php` | file | active | — |
+| `collect.php` | file | tracked | Implementation or script: collect |
+| `index.php` | file | tracked | Implementation or script: index |
+| `MANIFEST.md` | file | tracked | Direct tracked-entry inventory |
+| `README.md` | file | tracked | Folder purpose and usage |

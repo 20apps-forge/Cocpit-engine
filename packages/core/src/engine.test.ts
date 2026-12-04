@@ -43,10 +43,12 @@ describe("applyRewriters", () => {
       order.push("css");
       return r;
     });
-    const mapSpy = vi.spyOn(sourcemapMod, "rewriteSourcemapComment").mockImplementation(async (r) => {
-      order.push("sourcemap");
-      return r;
-    });
+    const mapSpy = vi
+      .spyOn(sourcemapMod, "rewriteSourcemapComment")
+      .mockImplementation(async (r) => {
+        order.push("sourcemap");
+        return r;
+      });
 
     const res = new Response("body{}", { headers: { "content-type": "text/css" } });
     await applyRewriters(res, ctx, "text/css");
@@ -181,6 +183,31 @@ describe("createEngine hardening", () => {
     const text = await res.text();
     expect(text).not.toContain("secret internal stack");
     expect(JSON.parse(text)).toMatchObject({ error: "INTERNAL", message: "Internal error" });
+  });
+
+  it("does not expose upstream query or raw exception in proxy error responses or logs", async () => {
+    const error = vi.fn();
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error("private-exception-marker"));
+    const engine = createEngine({
+      config: baseConfig,
+      retry: null,
+      runtime: "node",
+      logger: { info: vi.fn(), error },
+    });
+    const res = await engine.fetch(
+      new Request("https://vib.tools/tools/grouper?token=private-query-marker", {
+        headers: { "x-request-id": "req-private" },
+      }),
+    );
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({
+      error: "PROXY_UPSTREAM_ERROR",
+      message: "Upstream request failed",
+      requestId: "req-private",
+    });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(error.mock.calls)).not.toContain("private-query-marker");
+    expect(JSON.stringify(error.mock.calls)).not.toContain("private-exception-marker");
   });
 
   it("decompresses gzip origin before rewriting HTML and removes content-encoding", async () => {
@@ -333,5 +360,49 @@ describe("createEngine security & cookies", () => {
     const engine = createEngine({ config: baseConfig, runtime: "node" });
     const res = await engine.fetch(new Request("https://vib.tools/tools/grouper"));
     expect(res.headers.get("content-security-policy")).toBe("script-src 'self' /app.js");
+  });
+});
+
+describe("existing redirect and collector integration contracts", () => {
+  it.each([
+    ["/login?next=1#form", "https://vib.tools/tools/grouper/login?next=1#form"],
+    ["https://grouper.vib.tools/login", "https://vib.tools/tools/grouper/login"],
+    ["login", "https://vib.tools/tools/grouper/login"],
+    ["https://external.example/login", "https://external.example/login"],
+  ])("maps upstream redirect %s", async (location, expected) => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 302, headers: { location } }));
+    const engine = createEngine({ config: baseConfig, runtime: "node" });
+    const response = await engine.fetch(new Request("https://vib.tools/tools/grouper/"));
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(expected);
+  });
+
+  it("enforces collector origin and authentication before delivering an event", async () => {
+    const onEvents = vi.fn();
+    const engine = createEngine({
+      config: { ...baseConfig, sdk: { endpoint: "/_cocpit/collect" } },
+      onEvents,
+      collector: {
+        originAllowlist: ["https://vib.tools"],
+        auth: (c) => c.req.header("authorization") === "Bearer fixture",
+      },
+    });
+    const request = (origin: string, authorization?: string) =>
+      new Request("https://vib.tools/_cocpit/collect", {
+        method: "POST",
+        headers: {
+          origin,
+          "content-type": "application/json",
+          ...(authorization ? { authorization } : {}),
+        },
+        body: JSON.stringify({ events: [{ id: "fixture", type: "custom", ts: "2026-12-04" }] }),
+      });
+    expect((await engine.fetch(request("https://other.example"))).status).toBe(403);
+    expect((await engine.fetch(request("https://vib.tools"))).status).toBe(401);
+    expect(onEvents).not.toHaveBeenCalled();
+    expect((await engine.fetch(request("https://vib.tools", "Bearer fixture"))).ok).toBe(true);
+    expect(onEvents).toHaveBeenCalledTimes(1);
   });
 });

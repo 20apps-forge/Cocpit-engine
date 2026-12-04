@@ -1,6 +1,6 @@
 {
   "name": "@cocpit/config",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Config schema, loader, and defineConfig() for Cocpit.",
   "license": "MIT",
   "type": "module",

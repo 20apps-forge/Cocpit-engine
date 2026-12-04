@@ -1,10 +1,12 @@
-# MANIFEST — project/logs/
+# MANIFEST — project/logs
 
-| Name | Type | Phase | Description |
+Direct tracked entries; generated node_modules, build output and untracked runtime data are excluded.
+
+| Name | Type | Phase / status | Description |
 | --- | --- | --- | --- |
-| `README.md` | file | active | Folder purpose and logging rules |
-| `MANIFEST.md` | file | active | This file listing |
-| `2026-12-03_scaffold.md` | file | done | Initial monorepo scaffold (`ad459d7`) |
-| `2026-12-03_workflow-docs.md` | file | done | notes/project/docs workflow structure |
-| `2026-12-03_project-brief.md` | file | done | A–Z project brief (project/00–20) + README update |
-| `2026-12-03_types-config.md` | file | done | @cocpit/types + @cocpit/config foundation packages |
+| `2026-12-03_project-brief.md` | file | tracked | Documentation: 2026 12 03 project brief |
+| `2026-12-03_scaffold.md` | file | tracked | Documentation: 2026 12 03 scaffold |
+| `2026-12-03_types-config.md` | file | tracked | Documentation: 2026 12 03 types config |
+| `2026-12-03_workflow-docs.md` | file | tracked | Documentation: 2026 12 03 workflow docs |
+| `MANIFEST.md` | file | tracked | Direct tracked-entry inventory |
+| `README.md` | file | tracked | Folder purpose and usage |

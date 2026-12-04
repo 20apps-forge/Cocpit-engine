@@ -53,8 +53,9 @@ export function generateEvents(opts: SeedOptions): CocpitEvent[] {
   const tools = opts.tools.length > 0 ? opts.tools : ["demo-tool", "fixture-tool", "grouper"];
   const nowMs = opts.now ?? Date.now();
   const nextRand = opts.seed !== undefined ? createRng(opts.seed) : () => Math.random();
-  const sessionPool = Array.from({ length: Math.max(3, Math.min(20, Math.ceil(opts.count / 5))) }, () =>
-    deterministicUuid(nextRand),
+  const sessionPool = Array.from(
+    { length: Math.max(3, Math.min(20, Math.ceil(opts.count / 5))) },
+    () => deterministicUuid(nextRand),
   );
 
   const out: CocpitEvent[] = [];
@@ -107,7 +108,8 @@ export function generateEvents(opts: SeedOptions): CocpitEvent[] {
       });
     } else {
       const message =
-        ERROR_MESSAGES[Math.floor(nextRand() * ERROR_MESSAGES.length)] ?? "NetworkError: fetch failed";
+        ERROR_MESSAGES[Math.floor(nextRand() * ERROR_MESSAGES.length)] ??
+        "NetworkError: fetch failed";
       out.push({
         id,
         ts,

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
 import { destroy, init } from "@cocpit/sdk";
 import { cleanup, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
@@ -38,7 +39,7 @@ describe("CocpitProvider", () => {
     expect(screen.getByText("hello-cocpit")).toBeInTheDocument();
   });
 
-  it("calls init() once on mount and destroy() on unmount", () => {
+  it("calls init() once on mount and destroy() on unmount", async () => {
     const { unmount } = render(
       <CocpitProvider config={{ endpoint: "/api/collect", tool: "demo" }}>
         <div />
@@ -46,6 +47,7 @@ describe("CocpitProvider", () => {
     );
     expect(init).toHaveBeenCalledTimes(1);
     unmount();
+    await Promise.resolve();
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 

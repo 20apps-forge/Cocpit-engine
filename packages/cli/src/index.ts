@@ -21,7 +21,8 @@ const COMMAND_HELP: Record<string, string> = {
   init: "Usage: cocpit init [--ts | --json] [--main-domain <url>] [--force] [--quiet] [--verbose]",
   "add-route": "Usage: cocpit add-route <path> <target> [--label <text>] [--quiet] [--verbose]",
   dev: "Usage: cocpit dev [--port <n>] [--host <h>] [--quiet] [--verbose]",
-  prepare: "Usage: cocpit prepare --platform=<cf|node|docker|nginx> [--force] [--quiet] [--verbose]",
+  prepare:
+    "Usage: cocpit prepare --platform=<cf|node|docker|nginx> [--force] [--quiet] [--verbose]",
 };
 
 /**
@@ -53,9 +54,7 @@ export async function runCli(argv: string[] = process.argv.slice(2)): Promise<nu
         await runInit({
           json: Boolean(flags.json),
           force: Boolean(flags.force),
-          ...(typeof flags["main-domain"] === "string"
-            ? { mainDomain: flags["main-domain"] }
-            : {}),
+          ...(typeof flags["main-domain"] === "string" ? { mainDomain: flags["main-domain"] } : {}),
           logger,
         });
         return 0;

@@ -5,5 +5,14 @@
   "access": "restricted",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["apps/*", "examples/*"]
+  "ignore": [
+    "@cocpit-dashboard/dashboard",
+    "@cocpit-docs/docs",
+    "@cocpit-playground/playground",
+    "@cocpit-examples/cloudflare-worker",
+    "@cocpit-examples/coolify",
+    "@cocpit-examples/docker-vps",
+    "@cocpit-examples/nextjs-app",
+    "@cocpit-examples/node-express"
+  ]
 }

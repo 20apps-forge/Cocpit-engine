@@ -1,12 +1,15 @@
-# MANIFEST — docs/
+# MANIFEST — docs
 
-| Name | Type | Phase | Description |
+Direct tracked entries; generated node_modules, build output and untracked runtime data are excluded.
+
+| Name | Type | Phase / status | Description |
 | --- | --- | --- | --- |
-| `README.md` | file | active | Folder purpose and documentation rules |
-| `MANIFEST.md` | file | active | This file listing |
-| `index.md` | file | active | Documentation landing page |
-| `getting-started/` | folder | active | Installation and first-time setup guides |
-| `guides/` | folder | active | Feature guides and references |
-| `workflows/` | folder | active | End-to-end usage workflows |
-| `settings/` | folder | active | Configuration and settings reference |
-| `help/` | folder | active | Troubleshooting, FAQ, limitations |
+| `BENCHMARKS.md` | file | tracked | Documentation: BENCHMARKS |
+| `getting-started` | folder | tracked | Tracked getting started resources within docs |
+| `guides` | folder | tracked | Tracked guides resources within docs |
+| `help` | folder | tracked | Tracked help resources within docs |
+| `index.md` | file | tracked | Documentation: index |
+| `MANIFEST.md` | file | tracked | Direct tracked-entry inventory |
+| `README.md` | file | tracked | Folder purpose and usage |
+| `settings` | folder | tracked | Tracked settings resources within docs |
+| `workflows` | folder | tracked | Tracked workflows resources within docs |

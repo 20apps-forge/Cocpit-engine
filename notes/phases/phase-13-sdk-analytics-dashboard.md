@@ -66,3 +66,10 @@ See `notes/templates/SESSION-PROMPT-TEMPLATE.md`.
 
 # Gaps carried forward
 - [ ] Run `pnpm install`, `pnpm --filter @cocpit-dashboard/dashboard build`, `pnpm --filter @cocpit-dashboard/dashboard test`, `pnpm --filter @cocpit-dashboard/dashboard seed --count=100`, `pnpm lint`, and `pnpm typecheck` once verification is re-enabled.
+
+
+## FINAL-RECOVERY-01 reconciliation — 2026-12-04
+
+Dashboard tests and browser render passed; seed 100 isolated JSONL events, four exact before/after Toast visual pairs passed first versioned run. Local read-only analytics harness only, no real backend deployment.
+
+Historical checklist retained without silently marking conflicting criteria complete. Final exact versioned status and artifact provenance are controlled by [the recovery acceptance record](../FINAL-RECOVERY-01.md) and [resume gate](../007_FINAL_ACCEPTANCE_AND_RESUME.md). Existing open questions remain open unless explicitly resolved with evidence.

@@ -1,8 +1,11 @@
-# MANIFEST — `infrastructure/`
+# MANIFEST — infrastructure
 
-| Name | Type | Phase | Description |
+Direct tracked entries; generated node_modules, build output and untracked runtime data are excluded.
+
+| Name | Type | Phase / status | Description |
 | --- | --- | --- | --- |
-| `README.md` | file | active | — |
-| `cloudflare` | folder | active | — |
-| `coolify` | folder | active | — |
-| `nginx` | folder | active | — |
+| `cloudflare` | folder | tracked | Tracked cloudflare resources within infrastructure |
+| `coolify` | folder | tracked | Tracked coolify resources within infrastructure |
+| `MANIFEST.md` | file | tracked | Direct tracked-entry inventory |
+| `nginx` | folder | tracked | Tracked nginx resources within infrastructure |
+| `README.md` | file | tracked | Folder purpose and usage |

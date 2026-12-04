@@ -15,11 +15,7 @@ export function FilterBar({
     <div className="filter-bar">
       <div className="field">
         <label htmlFor="filter-tool">Tool</label>
-        <select
-          id="filter-tool"
-          value={filter.tool}
-          onChange={(e) => setTool(e.target.value)}
-        >
+        <select id="filter-tool" value={filter.tool} onChange={(e) => setTool(e.target.value)}>
           <option value="">All tools</option>
           {tools.map((t) => (
             <option key={t} value={t}>
@@ -31,11 +27,7 @@ export function FilterBar({
 
       <div className="field">
         <label htmlFor="filter-type">Type</label>
-        <select
-          id="filter-type"
-          value={filter.type}
-          onChange={(e) => setType(e.target.value)}
-        >
+        <select id="filter-type" value={filter.type} onChange={(e) => setType(e.target.value)}>
           <option value="">All types</option>
           <option value="pageview">pageview</option>
           <option value="click">click</option>
@@ -55,12 +47,7 @@ export function FilterBar({
         />
       </div>
 
-      <button
-        type="button"
-        className="btn btn-secondary"
-        onClick={onRefresh}
-        disabled={refreshing}
-      >
+      <button type="button" className="btn btn-secondary" onClick={onRefresh} disabled={refreshing}>
         {refreshing ? "Refreshing..." : "Refresh"}
       </button>
     </div>

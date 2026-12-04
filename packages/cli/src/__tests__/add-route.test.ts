@@ -8,7 +8,10 @@ import { describe, expect, it } from "vitest";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BIN = resolve(HERE, "../../dist/index.js");
 
-function runBin(args: string[], cwd: string): Promise<{ code: number; stdout: string; stderr: string }> {
+function runBin(
+  args: string[],
+  cwd: string,
+): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolvePromise) => {
     const child = spawn(process.execPath, [BIN, ...args], { cwd });
     let stdout = "";
